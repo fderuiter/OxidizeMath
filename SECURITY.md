@@ -31,7 +31,7 @@ OxidizeMath enforces deterministic verification and dependency integrity checks 
   ```
 - **Cryptographic proof and interval trust anchor (`verification_trust.json`):** binds live Lean 4 proof digests and outward-rounded interval enclosures to workspace modules. Verify integrity locally without mutating tracked files:
   ```bash
-  cargo run -p xtask -- check-certificate --output-cert target/verification/Verification_Certificate.json
+  cargo run -p xtask -- check-certificate --check
   ```
 - **WebAssembly shell CSP and fault isolation:** `apps/math_explorer_gui/index.html` and `Trunk.toml` enforce a strict Content Security Policy verified by headless Chromium tests (`scripts/playwright_smoke.py`).
 

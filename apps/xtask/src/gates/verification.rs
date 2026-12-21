@@ -147,12 +147,8 @@ pub(crate) fn run_verification_with_mode(
 }
 
 pub(crate) fn check_certificate_requires_scientific(args: &[&str]) -> bool {
-    args.iter().any(|&arg| {
-        matches!(
-            arg,
-            "--write" | "--update-trust" | "--write-trust" | "--output-cert"
-        ) || arg.starts_with("--output-cert=")
-    })
+    args.iter()
+        .any(|&arg| matches!(arg, "--update-trust" | "--write-trust"))
 }
 
 pub(crate) fn check_security_requires_advisories(args: &[&str]) -> bool {

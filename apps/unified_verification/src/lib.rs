@@ -113,54 +113,43 @@ fn run_check_file_lengths_cli(ctx: &WorkspaceContext, args: &[String]) -> bool {
 pub(crate) fn parse_check_certificate_opts(
     args: &[String],
 ) -> Result<report::certificate::CheckCertificateOptions, String> {
-    let mut saw_check = false;
-    let mut saw_write = false;
-    let mut output_cert = None;
     let mut update_trust = false;
-    let mut allow_local_dev = false;
     let mut idx = 0usize;
     while idx < args.len() {
         let arg = args[idx].as_str();
         match arg {
-            "--check" => saw_check = true,
-            "--write" => saw_write = true,
+            "--check" => {}
             "--update-trust" | "--write-trust" => update_trust = true,
-            "--allow-local-dev" => allow_local_dev = true,
+            "--write" => {
+                return Err(
+                    "`check-certificate` is strictly read-only and no longer supports `--write`; use `verify-suite --output-cert <path>` to emit a signed Verification_Certificate.json"
+                        .to_string(),
+                );
+            }
             "--output-cert" => {
-                idx += 1;
-                let Some(next) = args.get(idx) else {
-                    return Err("Missing value for --output-cert <path>".to_string());
-                };
-                output_cert = Some(suite_cli::parse_non_empty_cert_path(next)?);
+                return Err(
+                    "`check-certificate` is strictly read-only and no longer supports `--output-cert`; use `verify-suite --output-cert <path>` to emit a signed Verification_Certificate.json"
+                        .to_string(),
+                );
             }
             _ if arg.starts_with("--output-cert=") => {
-                output_cert = Some(suite_cli::parse_non_empty_cert_path(
-                    &arg["--output-cert=".len()..],
-                )?);
+                return Err(
+                    "`check-certificate` is strictly read-only and no longer supports `--output-cert`; use `verify-suite --output-cert <path>` to emit a signed Verification_Certificate.json"
+                        .to_string(),
+                );
             }
             _ => {
                 return Err(
-                    "Usage: unified_verification check-certificate [--check | --write] [--output-cert <path>] [--write-trust | --update-trust] [--allow-local-dev]"
+                    "Usage: unified_verification check-certificate [--check] [--write-trust | --update-trust]"
                         .to_string(),
                 );
             }
         }
         idx += 1;
     }
-    if saw_write && saw_check {
-        return Err("Cannot combine `--write` with `--check` in `check-certificate`".to_string());
-    }
-    let mode = if saw_write {
-        report::ReportMode::Write
-    } else {
-        report::ReportMode::Check
-    };
     Ok(report::certificate::CheckCertificateOptions {
-        mode,
-        output_cert,
         update_trust,
         skip_redundant_static_debt: false,
-        allow_local_dev,
     })
 }
 
@@ -186,21 +175,17 @@ pub fn run_check_certificate_cli(ctx: &WorkspaceContext, args: &[String]) -> boo
     run_check_certificate_cli_with_cache_opt(ctx, args, false)
 }
 
-fn run_pyramid_cli_entry(
-    ctx: &WorkspaceContext,
-    cmd: &str,
-    args: &[String],
-    no_ast_cache: bool,
-) -> bool {
+fn run_pyramid_cli_entry(cmd: &str, args: &[String]) -> bool {
+    if args.iter().any(|a| a == "--write-certificate") {
+        eprintln!(
+            "Error: `{cmd}` no longer supports `--write-certificate`; use `verify-suite --output-cert <path>` to emit a signed Verification_Certificate.json"
+        );
+        return false;
+    }
     let update_trust = args
         .iter()
         .any(|a| a == "--update-trust" || a == "--write-trust");
-    let write_cert = args.iter().any(|a| a == "--write-certificate");
-    let mut ok = pyramid_cli::dispatch_pyramid_cmd_with_trust(cmd, update_trust);
-    if ok && cmd == "verify-pyramid" && write_cert {
-        ok = run_check_certificate_cli_with_cache_opt(ctx, &["--write".to_string()], no_ast_cache);
-    }
-    ok
+    pyramid_cli::dispatch_pyramid_cmd_with_trust(cmd, update_trust)
 }
 
 /// Dispatches a `unified_verification` CLI command against an explicit [`WorkspaceContext`].
@@ -249,9 +234,7 @@ pub fn dispatch_cli_in_workspace(ctx: &WorkspaceContext, args: &[String]) -> boo
         "lint-workflows" => ci_verification::workflow_linter::lint_workflows(),
         "check-docs" => doc_audit::run_doc_audit(sub_args),
         "list-examples" => doc_audit::list_registered_examples_cli(),
-        cmd if pyramid_cli::is_pyramid_command(cmd) => {
-            run_pyramid_cli_entry(ctx, cmd, sub_args, no_ast_cache)
-        }
+        cmd if pyramid_cli::is_pyramid_command(cmd) => run_pyramid_cli_entry(cmd, sub_args),
         _ => {
             eprintln!("Unknown command: {cmd}");
             false

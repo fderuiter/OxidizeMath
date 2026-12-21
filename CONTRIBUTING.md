@@ -132,9 +132,9 @@ cargo run -p xtask -- check-api-drift
 cargo run -p xtask -- regenerate-baseline
 cargo run -p unified_verification --release -- regenerate-baseline
 
-# Verify declarative trust and emit target/verification/Verification_Certificate.json without llvm-cov
-cargo run -p xtask -- check-certificate --output-cert target/verification/Verification_Certificate.json
-cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --output-cert target/verification/Verification_Certificate.json
+# Verify declarative verification_trust.json and [verify_suite] AST/WASM floors without llvm-cov (read-only)
+cargo run -p xtask -- check-certificate --check
+cargo run -p unified_verification --release -- check-certificate --check
 
 # Execute the full high-integrity verification suite in read-only --check mode and emit target/verification/Verification_Certificate.json
 cargo run -p xtask -- verify-suite --check --output-cert target/verification/Verification_Certificate.json

@@ -245,12 +245,19 @@ fn record_file_proof_bindings(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, PartialEq, Eq)]
+struct StaticRustProofBinding {
+    rust_modules: Vec<String>,
+    theorems: Vec<String>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn collect_static_rust_proof_bindings(
     workspace_root: &Path,
     digests: &BTreeMap<String, String>,
     proof_theorems: &BTreeMap<String, Vec<String>>,
     cache: &mut AstCache,
-) -> Result<BTreeMap<String, LeanProofBinding>, String> {
+) -> Result<BTreeMap<String, StaticRustProofBinding>, String> {
     let mut modules_by_proof: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut theorems_by_proof: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
@@ -295,14 +302,26 @@ fn collect_static_rust_proof_bindings(
             .collect();
         bindings.insert(
             proof_file.clone(),
-            LeanProofBinding {
-                kernel_verified: true,
+            StaticRustProofBinding {
                 rust_modules,
                 theorems,
             },
         );
     }
     Ok(bindings)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn static_bindings_match_trust(
+    live_bindings: &BTreeMap<String, StaticRustProofBinding>,
+    expected_bindings: &BTreeMap<String, LeanProofBinding>,
+) -> bool {
+    live_bindings.len() == expected_bindings.len()
+        && live_bindings.iter().all(|(proof, live)| {
+            expected_bindings.get(proof).is_some_and(|expected| {
+                expected.rust_modules == live.rust_modules && expected.theorems == live.theorems
+            })
+        })
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -332,7 +351,7 @@ pub fn verify_static_workspace_against_trust(
         }
         match collect_static_rust_proof_bindings(workspace_root, &digests, &theorems, cache) {
             Ok(live_bindings) => {
-                if live_bindings != trust.lean4_proof_bindings {
+                if !static_bindings_match_trust(&live_bindings, &trust.lean4_proof_bindings) {
                     diffs.push(format!(
                         "lean4_proof_bindings drift between Rust `formal_proof_verification!` macros and {TRUST_FILE_NAME}"
                     ));
@@ -352,69 +371,6 @@ pub fn verify_static_workspace_against_trust(
     _cache: &mut AstCache,
 ) -> Result<(), Vec<String>> {
     Ok(())
-}
-
-#[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]
-pub fn compute_static_pyramid_telemetry(
-    workspace_root: &Path,
-    trust: &VerificationTrustManifest,
-    cache: &mut AstCache,
-) -> Result<PyramidTelemetry, Vec<String>> {
-    verify_static_workspace_against_trust(workspace_root, trust, cache)?;
-    let t1 = scientific_verification::pyramid::run_tier1().map_err(|e| vec![e])?;
-    let t2 = scientific_verification::pyramid::run_tier2().map_err(|e| vec![e])?;
-    let t3 = scientific_verification::pyramid::run_tier3().map_err(|e| vec![e])?;
-    let t4 = scientific_verification::pyramid::run_tier4().map_err(|e| vec![e])?;
-    let intervals = scientific_verification::intervals::compute_certified_interval_enclosures()
-        .map_err(|e| vec![e])?;
-
-    let mut tier_counts = BTreeMap::new();
-    tier_counts.insert(t1.tier_name.to_string(), t1.passed_checks);
-    tier_counts.insert(t2.tier_name.to_string(), t2.passed_checks);
-    tier_counts.insert(t3.tier_name.to_string(), t3.passed_checks);
-    tier_counts.insert(t4.tier_name.to_string(), t4.passed_checks);
-    tier_counts.insert("Tier5_Interval".to_string(), intervals.bounds.len());
-    tier_counts.insert("Tier6_Formal".to_string(), trust.lean4_proof_digests.len());
-
-    Ok(PyramidTelemetry {
-        certified_solvers: t1.passed_checks,
-        max_interval_width: intervals.max_width,
-        tier_counts,
-        interval_bounds: intervals.bounds,
-        lean4_proof_digests: trust.lean4_proof_digests.clone(),
-        lean4_proof_bindings: trust.lean4_proof_bindings.clone(),
-    })
-}
-
-#[cfg(all(not(target_arch = "wasm32"), not(feature = "scientific")))]
-pub fn compute_static_pyramid_telemetry(
-    _workspace_root: &Path,
-    _trust: &VerificationTrustManifest,
-    _cache: &mut AstCache,
-) -> Result<PyramidTelemetry, Vec<String>> {
-    Err(vec![crate::pyramid_cli::scientific_feature_required_msg(
-        "check-certificate --output-cert",
-    )])
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn compute_static_pyramid_telemetry(
-    _workspace_root: &Path,
-    trust: &VerificationTrustManifest,
-    _cache: &mut AstCache,
-) -> Result<PyramidTelemetry, Vec<String>> {
-    let mut tier_counts = BTreeMap::new();
-    for key in oxidize_traceability::traceability::CANONICAL_PYRAMID_TIERS {
-        tier_counts.insert(key.to_string(), 1);
-    }
-    Ok(PyramidTelemetry {
-        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
-        max_interval_width: 0.0,
-        tier_counts,
-        interval_bounds: trust.interval_bounds.clone(),
-        lean4_proof_digests: trust.lean4_proof_digests.clone(),
-        lean4_proof_bindings: trust.lean4_proof_bindings.clone(),
-    })
 }
 
 pub(crate) fn verify_or_update_declarative_trust_in_dir(

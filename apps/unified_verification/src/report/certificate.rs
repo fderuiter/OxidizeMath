@@ -1,28 +1,25 @@
+#[cfg(all(test, any(target_arch = "wasm32", feature = "scientific")))]
+use super::trust::check_interval_bounds_parity;
 use super::trust::{
-    DEFAULT_OUTPUT_CERT_REL, TRUST_FILE_NAME, VerificationTrustManifest,
-    check_interval_bounds_parity, compute_static_pyramid_telemetry, load_trust_manifest,
+    DEFAULT_OUTPUT_CERT_REL, TRUST_FILE_NAME, VerificationTrustManifest, load_trust_manifest,
     validate_trust_manifest_bounds, verify_static_workspace_against_trust, write_trust_manifest,
 };
 use super::{
-    DebtSources, GateEvaluation, IntegrityReport, ReportMode, analyze_files_with_cache,
-    build_gate_errors, collect_debt_violations, collect_rs_files,
-    evaluate_integrity_gates_with_pyramid, find_unverified_crates_with_cache,
-    load_suite_and_debt_configs_strict,
+    DebtSources, GateEvaluation, IntegrityReport, analyze_files_with_cache,
+    build_static_gate_errors, collect_debt_violations, collect_rs_files,
+    find_unverified_crates_with_cache, load_suite_and_debt_configs_strict,
 };
 use oxidize_traceability::traceability::AstCache;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub const DEFAULT_CERT_PATH: &str = DEFAULT_OUTPUT_CERT_REL;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CheckCertificateOptions {
-    pub mode: ReportMode,
-    pub output_cert: Option<PathBuf>,
     pub update_trust: bool,
     pub skip_redundant_static_debt: bool,
-    pub allow_local_dev: bool,
 }
 
 pub(super) const REQUIRED_CERT_KEYS: [&str; 21] = [
@@ -174,6 +171,7 @@ pub fn validate_certificate_file_against_trust(
     validate_certificate_file_against_trust_with_mode(cert_path, trust, false)
 }
 
+#[cfg(all(test, any(target_arch = "wasm32", feature = "scientific")))]
 pub fn validate_certificate_file_against_trust_with_mode(
     cert_path: &Path,
     trust: &VerificationTrustManifest,
@@ -207,20 +205,7 @@ pub fn validate_certificate_file_against_trust_with_mode(
     }
 }
 
-fn resolve_native_coverage_baseline(min_floor: f64, target_cert: Option<&Path>) -> f64 {
-    let candidate = target_cert.unwrap_or_else(|| Path::new(DEFAULT_CERT_PATH));
-    if let Ok(raw) = fs::read_to_string(candidate)
-        && let Ok(existing) = parse_certificate_strict_keys(&raw, candidate)
-        && existing.native_execution_coverage_pct.is_finite()
-        && (min_floor..=100.0).contains(&existing.native_execution_coverage_pct)
-    {
-        return existing.native_execution_coverage_pct;
-    }
-    min_floor.max(50.0)
-}
-
 fn evaluate_fast_static_floors(
-    native_cov_pct: f64,
     wasm_cov_pct: f64,
     metrics: &super::FileMetrics,
     debt: &DebtSources<'_>,
@@ -242,7 +227,7 @@ fn evaluate_fast_static_floors(
         .fold(0.0_f64, f64::max);
 
     let mut report = IntegrityReport {
-        native_execution_coverage_pct: native_cov_pct,
+        native_execution_coverage_pct: 0.0,
         wasm_path_coverage_pct: wasm_cov_pct,
         total_assertion_density: ratio(metrics.total_asserts, metrics.total_funcs),
         verified_modules_density: ratio(metrics.verified_asserts, metrics.verified_funcs),
@@ -269,7 +254,7 @@ fn evaluate_fast_static_floors(
     };
     let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
         collect_debt_violations(metrics, debt, config);
-    let mut gate_errors = build_gate_errors(&report, config);
+    let mut gate_errors = build_static_gate_errors(&report, config);
     let ws_root = crate::manifest_cache::workspace_root_dir();
     if let Err(trust_diffs) = verify_static_workspace_against_trust(&ws_root, trust, cache) {
         gate_errors.extend(trust_diffs);
@@ -294,28 +279,6 @@ fn load_or_refresh_trust(update_trust: bool) -> Result<VerificationTrustManifest
     validate_trust_manifest_bounds(&manifest, &trust_path)?;
     write_trust_manifest(&manifest, &trust_path).map_err(|e| vec![e])?;
     Ok(manifest)
-}
-
-fn write_and_verify_emitted_certificate(
-    report: &IntegrityReport,
-    cert_path: &Path,
-    trust: &VerificationTrustManifest,
-    allow_local_dev: bool,
-) -> bool {
-    if let Err(err) = write_certificate_only_with_mode(report, cert_path, allow_local_dev) {
-        eprintln!("[!] {err}");
-        return false;
-    }
-    if let Err(diffs) =
-        validate_certificate_file_against_trust_with_mode(cert_path, trust, allow_local_dev)
-    {
-        eprintln!("\n[!] Emitted certificate validation failed:");
-        for diff in diffs {
-            eprintln!("  - {diff}");
-        }
-        return false;
-    }
-    true
 }
 
 pub fn check_ast_certificate_parity_with_cache(members: &[String], cache: &mut AstCache) -> bool {
@@ -357,23 +320,10 @@ fn load_sync_configs_and_trust(
     Some((config, debt_caps, trust))
 }
 
-fn finalize_sync_evaluation(
-    eval: &GateEvaluation,
-    target_cert: Option<&Path>,
-    trust: &VerificationTrustManifest,
-    allow_local_dev: bool,
-) -> bool {
+fn finalize_sync_evaluation(eval: &GateEvaluation) -> bool {
     if !eval.report.passed {
         super::print_gate_failures(eval);
         return false;
-    }
-    if let Some(cert_path) = target_cert {
-        return write_and_verify_emitted_certificate(
-            &eval.report,
-            cert_path,
-            trust,
-            allow_local_dev,
-        );
     }
     println!(
         "Declarative trust manifest ({TRUST_FILE_NAME}), Lean 4 proof bindings/digests, interval enclosures, and [verify_suite] quality floors verified."
@@ -395,21 +345,6 @@ fn collect_optional_static_debt(
             crate::entropy_guard::check_entropy_with_cache(&[], cache),
         )
     }
-}
-
-fn resolve_supported_target_cert(opts: &CheckCertificateOptions) -> Result<Option<&Path>, ()> {
-    let target_cert = opts
-        .output_cert
-        .as_deref()
-        .or_else(|| (opts.mode == ReportMode::Write).then(|| Path::new(DEFAULT_CERT_PATH)));
-    if target_cert.is_some() && !cfg!(any(target_arch = "wasm32", feature = "scientific")) {
-        eprintln!(
-            "[!] {}",
-            crate::pyramid_cli::scientific_feature_required_msg("check-certificate --output-cert")
-        );
-        return Err(());
-    }
-    Ok(target_cert)
 }
 
 fn evaluate_debt_cap_violations(
@@ -439,17 +374,11 @@ pub fn sync_ast_certificate_with_cache(
     let Some((config, debt_caps, trust)) = load_sync_configs_and_trust(opts.update_trust) else {
         return false;
     };
-    let Ok(target_cert) = resolve_supported_target_cert(opts) else {
-        return false;
-    };
     let rs_files = collect_rs_files();
     let metrics = analyze_files_with_cache(&rs_files, cache);
     let unverified = find_unverified_crates_with_cache(members, cache);
-    let (file_len_debt, entropy_debt) = collect_optional_static_debt(
-        members,
-        opts.skip_redundant_static_debt && target_cert.is_none(),
-        cache,
-    );
+    let (file_len_debt, entropy_debt) =
+        collect_optional_static_debt(members, opts.skip_redundant_static_debt, cache);
     let cap_violations = evaluate_debt_cap_violations(debt_caps.as_ref(), &metrics);
     let wasm_cov_pct = if metrics.wasm_paths > 0 {
         (metrics.wasm_covered as f64 / metrics.wasm_paths as f64) * 100.0
@@ -463,29 +392,6 @@ pub fn sync_ast_certificate_with_cache(
         extra_debt: &cap_violations,
     };
 
-    let native_cov =
-        resolve_native_coverage_baseline(config.min_native_execution_coverage_pct, target_cert);
-
-    let eval = if target_cert.is_some() {
-        let pyramid_res = compute_static_pyramid_telemetry(Path::new("."), &trust, cache);
-        evaluate_integrity_gates_with_pyramid(
-            native_cov,
-            wasm_cov_pct,
-            &metrics,
-            &debt,
-            &config,
-            pyramid_res,
-        )
-    } else {
-        evaluate_fast_static_floors(
-            native_cov,
-            wasm_cov_pct,
-            &metrics,
-            &debt,
-            &config,
-            &trust,
-            cache,
-        )
-    };
-    finalize_sync_evaluation(&eval, target_cert, &trust, opts.allow_local_dev)
+    let eval = evaluate_fast_static_floors(wasm_cov_pct, &metrics, &debt, &config, &trust, cache);
+    finalize_sync_evaluation(&eval)
 }

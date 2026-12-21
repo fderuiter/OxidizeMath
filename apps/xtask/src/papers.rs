@@ -69,8 +69,16 @@ pub fn compile_papers(args: &[String]) {
     generate_index_html(&tex_files, output_dir);
     if !opts.html_only {
         println!("=== Packaging Papers Release Archive ===");
-        let cert_path = resolve_or_generate_workspace_certificate(opts.cert_path.as_deref());
-        package_release_bundle_with_cert(output_dir, Some(&cert_path));
+        if opts.no_cert {
+            let _ = fs::remove_file(output_dir.join("Verification_Certificate.json"));
+        }
+        let cert_path =
+            resolve_or_generate_workspace_certificate(opts.cert_path.as_deref(), opts.no_cert)
+                .unwrap_or_else(|err| {
+                    eprintln!("Error: {err}");
+                    exit(1);
+                });
+        package_release_bundle_with_cert(output_dir, cert_path.as_deref());
     }
 }
 

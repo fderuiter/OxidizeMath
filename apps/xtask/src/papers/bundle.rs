@@ -6,6 +6,7 @@ use std::process::{Command, exit};
 pub(super) struct CompilePapersOptions {
     pub cert_path: Option<PathBuf>,
     pub html_only: bool,
+    pub no_cert: bool,
 }
 
 pub(super) fn parse_compile_papers_args(args: &[String]) -> Result<CompilePapersOptions, String> {
@@ -28,11 +29,17 @@ pub(super) fn parse_compile_papers_args(args: &[String]) -> Result<CompilePapers
         } else if arg == "--html-only" {
             opts.html_only = true;
             idx += 1;
+        } else if arg == "--no-cert" {
+            opts.no_cert = true;
+            idx += 1;
         } else {
             return Err(format!(
-                "Unknown compile-papers argument: `{arg}` (expected `--cert-path <path>` or `--html-only`)"
+                "Unknown compile-papers argument: `{arg}` (expected `--cert-path <path>`, `--no-cert`, or `--html-only`)"
             ));
         }
+    }
+    if opts.no_cert && opts.cert_path.is_some() {
+        return Err("Cannot combine `--no-cert` with `--cert-path`".to_string());
     }
     Ok(opts)
 }
@@ -144,35 +151,33 @@ pub(super) fn stage_bundle_certificate(
         return Ok(());
     }
 
+    Ok(())
+}
+
+/// Resolves an explicit or pre-existing `verify-suite` workspace certificate without ever invoking
+/// `check-certificate --output-cert`. Returns `Ok(None)` when `--no-cert` is requested.
+pub(super) fn resolve_or_generate_workspace_certificate(
+    explicit_cert_path: Option<&Path>,
+    no_cert: bool,
+) -> Result<Option<PathBuf>, String> {
+    if no_cert {
+        return Ok(None);
+    }
+    if let Some(explicit) = explicit_cert_path {
+        return Ok(Some(explicit.to_path_buf()));
+    }
     let ws_root = crate::gates::workspace_root();
     let default_cert = crate::gates::resolve_target_dir(&ws_root)
         .join("verification")
         .join("Verification_Certificate.json");
     if default_cert.is_file() && super::reject_if_symlink(&default_cert).is_ok() {
-        let _ = fs::copy(&default_cert, &dst);
+        return Ok(Some(default_cert));
     }
-    Ok(())
-}
-
-/// Ensures a workspace verification certificate exists before `compile_papers` packages the archive.
-pub(super) fn resolve_or_generate_workspace_certificate(
-    explicit_cert_path: Option<&Path>,
-) -> PathBuf {
-    if let Some(explicit) = explicit_cert_path {
-        return explicit.to_path_buf();
-    }
-    let ws_root = crate::gates::workspace_root();
-    let default_cert = crate::gates::resolve_target_dir(&ws_root)
-        .join("verification")
-        .join("Verification_Certificate.json");
-    if !default_cert.is_file() {
-        let cert_arg = default_cert.to_string_lossy().to_string();
-        crate::gates::run_scientific_verification_with_args(
-            "check-certificate",
-            &["--output-cert", cert_arg.as_str()],
-        );
-    }
-    default_cert
+    Err(format!(
+        "Missing verification certificate at {}. Generate one with `cargo run -p xtask -- verify-suite --check --output-cert {}`, pass `--cert-path <path>`, or pass `--no-cert` for draft compilation.",
+        default_cert.display(),
+        default_cert.display()
+    ))
 }
 
 /// Package compiled PDFs, index HTML, and optional verification certificate into a release tarball with SHA-256 checksums.
@@ -256,7 +261,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_parse_compile_papers_args_and_explicit_cert_staging() {
+    fn test_parse_compile_papers_args_and_resolution() {
         assert_eq!(
             parse_compile_papers_args(&[]).unwrap(),
             CompilePapersOptions::default()
@@ -272,6 +277,7 @@ mod tests {
                     "target/verification/Verification_Certificate.json"
                 )),
                 html_only: false,
+                no_cert: false,
             }
         );
         assert_eq!(
@@ -283,12 +289,39 @@ mod tests {
             CompilePapersOptions {
                 cert_path: Some(std::path::PathBuf::from("custom/cert.json")),
                 html_only: true,
+                no_cert: false,
             }
+        );
+        assert_eq!(
+            parse_compile_papers_args(&["--no-cert".to_string()]).unwrap(),
+            CompilePapersOptions {
+                cert_path: None,
+                html_only: false,
+                no_cert: true,
+            }
+        );
+        assert!(
+            parse_compile_papers_args(&[
+                "--no-cert".to_string(),
+                "--cert-path=custom/cert.json".to_string()
+            ])
+            .is_err()
         );
         assert!(parse_compile_papers_args(&["--cert-path".to_string()]).is_err());
         assert!(parse_compile_papers_args(&["--cert-path=".to_string()]).is_err());
         assert!(parse_compile_papers_args(&["--unknown".to_string()]).is_err());
+        assert_eq!(
+            resolve_or_generate_workspace_certificate(None, true),
+            Ok(None)
+        );
+        assert_eq!(
+            resolve_or_generate_workspace_certificate(Some(Path::new("custom/cert.json")), false),
+            Ok(Some(PathBuf::from("custom/cert.json")))
+        );
+    }
 
+    #[test]
+    fn test_explicit_cert_staging_and_bundle_packaging() {
         let tmp =
             std::env::temp_dir().join(format!("oxidize_bundle_cert_stage_{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);

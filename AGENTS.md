@@ -122,9 +122,9 @@ cargo run -p unified_verification --release -- traceability
 cargo run -p unified_verification --release -- verify-records --staged
 BASE_SHA="$(git merge-base HEAD origin/main)" HEAD_SHA="HEAD" cargo run -p unified_verification --release -- verify-records
 
-# Verify declarative verification_trust.json, ratcheted [verify_suite] AST/WASM floors, and dynamic certificate emission without llvm-cov
-cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --output-cert target/verification/Verification_Certificate.json
-cargo run -p xtask -- check-certificate --output-cert target/verification/Verification_Certificate.json
+# Verify declarative verification_trust.json and ratcheted [verify_suite] AST/WASM floors (strictly read-only; use verify-suite --output-cert to emit a certificate)
+cargo run -p unified_verification --release -- check-certificate --check
+cargo run -p xtask -- check-certificate --check
 
 # Run the 6-tier scientific verification pyramid
 cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-pyramid

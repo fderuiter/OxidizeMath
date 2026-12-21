@@ -109,14 +109,14 @@ fn test_verification_modes_separate_binaries_and_check_certificate_routing() {
 
     assert!(!check_certificate_requires_scientific(&[]));
     assert!(!check_certificate_requires_scientific(&["--check"]));
-    assert!(check_certificate_requires_scientific(&[
+    assert!(!check_certificate_requires_scientific(&[
         "--output-cert",
         "target/verification/Verification_Certificate.json"
     ]));
-    assert!(check_certificate_requires_scientific(&[
+    assert!(!check_certificate_requires_scientific(&[
         "--output-cert=target/cert.json"
     ]));
-    assert!(check_certificate_requires_scientific(&["--write"]));
+    assert!(!check_certificate_requires_scientific(&["--write"]));
     assert!(check_certificate_requires_scientific(&["--update-trust"]));
     assert!(check_certificate_requires_scientific(&["--write-trust"]));
 

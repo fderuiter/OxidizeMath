@@ -85,8 +85,8 @@ jobs:
         run: cargo build -p unified_verification --features scientific --bin unified_verification_scientific
       - name: Run Scientific Verification Pyramid
         run: cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- verify-pyramid
-      - name: Generate Pre-flight Verification Certificate
-        run: cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate --allow-local-dev --output-cert target/verification/Verification_Certificate.json
+      - name: Verify Declarative Trust & Quality Floors
+        run: cargo run -p unified_verification --features scientific --bin unified_verification_scientific -- check-certificate --check
 
   preflight-docs:
     name: Pre-flight Docs & Scripts
