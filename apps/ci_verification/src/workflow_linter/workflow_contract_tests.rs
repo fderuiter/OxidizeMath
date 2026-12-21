@@ -423,3 +423,42 @@ fn assert_pr_matrix_fail_fast_contracts(root: &Path) {
         "ci.yml build-desktop must exclude pull_request and merge_group: {desktop_if}"
     );
 }
+
+#[test]
+fn test_setup_lean_windows_installer_contract() {
+    let root = crate::workspace_root_dir();
+    let action_rel = ".github/actions/setup-lean/action.yml";
+    let action_yaml = load_workflow_yaml(&root, action_rel);
+    let steps = action_yaml
+        .get("runs")
+        .and_then(|r| r.get("steps"))
+        .and_then(Value::as_array)
+        .unwrap_or_else(|| panic!("{action_rel} missing runs.steps array"));
+    let run_script = steps
+        .iter()
+        .filter_map(|step| step.get("run").and_then(Value::as_str))
+        .find(|script| script.contains("command -v elan"))
+        .unwrap_or_else(|| panic!("{action_rel} missing Lean toolchain setup run step"));
+
+    for required in [
+        r#"[ "${RUNNER_OS_NAME:-}" = "Windows" ]"#,
+        "elan-x86_64-pc-windows-msvc.zip",
+        "299606d5465efeb44be5601366c4867e668ca0bad96cf3d4e25654f8e271853c",
+        "sha256sum",
+        "shasum",
+        "cygpath -w",
+        "Expand-Archive -LiteralPath $env:ELAN_ZIP_WIN -DestinationPath $env:ELAN_DIR_WIN -Force",
+        "elan-init.exe",
+    ] {
+        assert!(
+            run_script.contains(required),
+            "{action_rel} Windows installer missing required token: {required}"
+        );
+    }
+    for forbidden in ["unzip", "tar -xf"] {
+        assert!(
+            !run_script.contains(forbidden),
+            "{action_rel} must not invoke '{forbidden}' on Windows runners"
+        );
+    }
+}
