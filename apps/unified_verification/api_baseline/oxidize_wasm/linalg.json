@@ -6,10 +6,10 @@
         "signature": "impl WasmLinalgWorkspace { pub fn determinant (& mut self , _ : & [f64] , _ : usize) -> Result < f64 , WasmSdkError > }"
       },
       {
-        "signature": "impl WasmLinalgWorkspace { pub fn matrix_ptr (& self) -> usize }"
+        "signature": "impl WasmLinalgWorkspace { pub fn matrix_ptr (& mut self) -> Result < usize , WasmSdkError > }"
       },
       {
-        "signature": "impl WasmLinalgWorkspace { pub fn matrix_slice_mut (& mut self , _ : usize) -> & mut [f64] }"
+        "signature": "impl WasmLinalgWorkspace { pub fn matrix_slice_mut (& mut self , _ : usize) -> Result < & mut [f64] , WasmSdkError > }"
       },
       {
         "signature": "impl WasmLinalgWorkspace { pub fn max_dim (& self) -> usize }"

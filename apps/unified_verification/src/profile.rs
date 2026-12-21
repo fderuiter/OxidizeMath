@@ -1,5 +1,6 @@
 mod license_files;
 mod manifest_policy;
+mod npm_package;
 mod trunk_policy;
 mod version_sync;
 
@@ -312,6 +313,9 @@ pub(crate) fn check_profiles_in_dir_with_cache(
             passed = false;
         }
         if !check_polyglot_version_sync(ws_root, ws_ver) {
+            passed = false;
+        }
+        if !npm_package::check_wasm_npm_package_manifest(ws_root, ws_ver) {
             passed = false;
         }
     }

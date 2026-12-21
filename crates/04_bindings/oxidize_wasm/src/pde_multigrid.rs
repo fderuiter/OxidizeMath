@@ -3,6 +3,7 @@
 // [cite:engine_pde]
 
 use crate::error::WasmSdkError;
+use crate::memory::try_alloc_vec;
 use crate::pde::MAX_PDE_CELLS;
 use engine_pde::{GridBoundary, MultigridPoissonSolver, OwnedByteArena, PdeError};
 use math_scalars::ArenaLayout;
@@ -11,7 +12,7 @@ use wasm_bindgen::prelude::*;
 /// Optional feature-gated (`multigrid`) WebAssembly workspace exposing geometric V-cycle 2D
 /// Poisson solving from `engine_pde`.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmMultigridWorkspace {
     width: usize,
     height: usize,
@@ -46,12 +47,18 @@ impl WasmMultigridWorkspace {
         let mut layout = ArenaLayout::new();
         layout.reserve::<f64>(cap + 16)?;
         let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
+        let u = try_alloc_vec(
+            cells,
+            0.0_f64,
+            "E_MG_ALLOC",
+            "Failed to reserve multigrid solution buffer",
+        )?;
         Ok(Self {
             width,
             height,
             dx,
             dy,
-            u: vec![0.0; cells],
+            u,
             scratch,
             last_residual: 0.0,
         })

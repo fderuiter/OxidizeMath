@@ -4,6 +4,7 @@
 
 use crate::diffeq::MAX_SDE_DIM;
 use crate::error::WasmSdkError;
+use crate::memory::try_alloc_vec;
 use engine_diffeq::{
     BdfStepper, EventDetector, EventDirection, EventFunction, MAX_BDF_ORDER, OdeSystem,
     OwnedByteArena, try_hermite_interpolate,
@@ -42,7 +43,7 @@ impl EventFunction<f64> for ThresholdEvent {
 /// Optional feature-gated (`stiff-ode`) WebAssembly workspace exposing stiff Nordsieck BDF1–BDF5
 /// stepping and Hermite/Brent zero-crossing event detection from `engine_diffeq`.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmStiffOdeWorkspace {
     dim: usize,
     max_order: usize,
@@ -78,14 +79,25 @@ impl WasmStiffOdeWorkspace {
         let mut layout = ArenaLayout::new();
         layout.reserve::<f64>(cap + 16)?;
         let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
-        let history = vec![0.0; BdfStepper::<f64>::history_len(dim, max_order)];
+        let history = try_alloc_vec(
+            BdfStepper::<f64>::history_len(dim, max_order),
+            0.0_f64,
+            "E_STIFF_ODE_ALLOC",
+            "Failed to reserve BDF Nordsieck history buffer",
+        )?;
+        let state_buf = try_alloc_vec(
+            dim,
+            0.0_f64,
+            "E_STIFF_ODE_ALLOC",
+            "Failed to reserve stiff ODE state buffer",
+        )?;
         Ok(Self {
             dim,
             max_order,
             stepper,
             history,
             scratch,
-            state_buf: vec![0.0; dim],
+            state_buf,
         })
     }
 

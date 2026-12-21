@@ -27,6 +27,9 @@
         "signature": "impl WasmF32Buffer { pub fn len (& self) -> usize }"
       },
       {
+        "signature": "impl WasmF32Buffer { pub fn memory_view (& self) -> JsValue }"
+      },
+      {
         "signature": "impl WasmF32Buffer { pub fn try_new (_ : usize) -> Result < Self , WasmSdkError > }"
       },
       {
@@ -52,6 +55,9 @@
       },
       {
         "signature": "impl WasmF64Buffer { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmF64Buffer { pub fn memory_view (& self) -> JsValue }"
       },
       {
         "signature": "impl WasmF64Buffer { pub fn try_new (_ : usize) -> Result < Self , WasmSdkError > }"

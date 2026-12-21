@@ -2,6 +2,7 @@
 // [cite:engine_diffeq]
 
 use crate::error::WasmSdkError;
+use crate::memory::try_alloc_vec;
 use engine_diffeq::{
     BaoabLangevinSolver, BaoabParams, Dopri5Stepper, EulerMaruyamaSolver, LangevinSystem,
     OdeSystem, OwnedByteArena, OxidizeRng, SdeSystem, Sdirk2Stepper, StochasticCalculus,
@@ -93,7 +94,7 @@ impl LangevinSystem<f64> for HarmonicPotential {
 
 /// Reusable zero-allocation stochastic differential equation and BAOAB Langevin workspace.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmSdeWorkspace {
     state_dim: usize,
     wiener_dim: usize,
@@ -125,13 +126,25 @@ impl WasmSdeWorkspace {
         let mut layout = ArenaLayout::new();
         layout.reserve::<f64>(sde_cap.max(baoab_cap))?;
         let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
+        let state_buf = try_alloc_vec(
+            state_dim,
+            0.0_f64,
+            "E_SDE_ALLOC",
+            "Failed to reserve SDE state buffer",
+        )?;
+        let momentum_buf = try_alloc_vec(
+            state_dim,
+            0.0_f64,
+            "E_SDE_ALLOC",
+            "Failed to reserve SDE momentum buffer",
+        )?;
         Ok(Self {
             state_dim,
             wiener_dim,
             rng: OxidizeRng::from_seed(seed),
             scratch,
-            state_buf: vec![0.0; state_dim],
-            momentum_buf: vec![0.0; state_dim],
+            state_buf,
+            momentum_buf,
         })
     }
 
@@ -307,7 +320,7 @@ impl OdeSystem<f64> for LinearDecayOde {
 /// Reusable zero-allocation deterministic ODE workspace exposing adaptive Dormand-Prince 5(4)
 /// and L-stable SDIRK2 integrators from `engine_diffeq`.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmOdeWorkspace {
     dim: usize,
     scratch: OwnedByteArena,
@@ -332,10 +345,16 @@ impl WasmOdeWorkspace {
         let mut layout = ArenaLayout::new();
         layout.reserve::<f64>(dopri_cap.max(sdirk_cap) + 16)?;
         let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
+        let state_buf = try_alloc_vec(
+            dim,
+            0.0_f64,
+            "E_ODE_ALLOC",
+            "Failed to reserve ODE state buffer",
+        )?;
         Ok(Self {
             dim,
             scratch,
-            state_buf: vec![0.0; dim],
+            state_buf,
         })
     }
 

@@ -3,6 +3,7 @@
 // [cite:advanced_linear_algebra]
 
 use crate::error::WasmSdkError;
+use crate::memory::{try_alloc_vec, try_resize_vec};
 use engine_linalg::{
     CsrMatrixView, LinalgError, OwnedByteArena, cg_solve, cg_workspace_len, cholesky_solve,
     cholesky_workspace_len, lu_determinant, lu_factor_in_place, lu_inverse_workspace_len, lu_solve,
@@ -36,12 +37,11 @@ fn required_linalg_scratch(max_dim: usize) -> usize {
 
 /// Reusable zero-allocation linear algebra workspace for LU, Cholesky, QR, SVD, Tikhonov, and CG solves.
 ///
-/// Pre-allocates scratch buffers for matrices up to `max_dim x max_dim` once at construction.
-/// Callers can pass `Float64Array` slices directly (`&[f64]` / `&mut [f64]`) or populate the
-/// internal linear-memory matrix/vector buffers via [`Self::matrix_ptr`] / [`Self::rhs_ptr`] and
-/// read [`Self::solution_ptr`] with zero copies.
+/// Pre-allocates scratch and vector buffers for matrices up to `max_dim x max_dim` fallibly at
+/// construction while deferring the internal `mat_buf` and Jacobi SVD factor buffers (`u_buf`,
+/// `vt_buf`) until in-place or SVD methods run.
 #[wasm_bindgen]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct WasmLinalgWorkspace {
     max_dim: usize,
     scratch: OwnedByteArena,
@@ -55,7 +55,10 @@ pub struct WasmLinalgWorkspace {
 
 #[wasm_bindgen]
 impl WasmLinalgWorkspace {
-    /// Pre-allocates a reusable workspace supporting dense and sparse systems up to `max_dim`.
+    /// Fallibly pre-allocates a reusable workspace supporting dense and sparse systems up to `max_dim`.
+    ///
+    /// Internal matrix storage (`mat_buf`) and Jacobi SVD factor buffers (`u_buf`, `vt_buf`) are
+    /// deferred until in-place or SVD methods are invoked.
     #[wasm_bindgen(js_name = tryNew)]
     pub fn try_new(max_dim: usize) -> Result<Self, WasmSdkError> {
         if max_dim == 0 || max_dim > MAX_LINALG_DIM {
@@ -70,17 +73,69 @@ impl WasmLinalgWorkspace {
         let mut layout = ArenaLayout::new();
         layout.reserve::<f64>(scratch_len)?;
         let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
-        let mat_cap = max_dim * max_dim;
+        let pivots = try_alloc_vec(
+            max_dim,
+            0usize,
+            "E_LINALG_ALLOC",
+            "Failed to reserve linalg pivot buffer",
+        )?;
+        let rhs_buf = try_alloc_vec(
+            max_dim,
+            0.0_f64,
+            "E_LINALG_ALLOC",
+            "Failed to reserve linalg rhs buffer",
+        )?;
+        let sol_buf = try_alloc_vec(
+            max_dim,
+            0.0_f64,
+            "E_LINALG_ALLOC",
+            "Failed to reserve linalg solution buffer",
+        )?;
         Ok(Self {
             max_dim,
             scratch,
-            pivots: vec![0; max_dim],
-            mat_buf: vec![0.0; mat_cap],
-            rhs_buf: vec![0.0; max_dim],
-            sol_buf: vec![0.0; max_dim],
-            u_buf: vec![0.0; mat_cap],
-            vt_buf: vec![0.0; mat_cap],
+            pivots,
+            mat_buf: Vec::new(),
+            rhs_buf,
+            sol_buf,
+            u_buf: Vec::new(),
+            vt_buf: Vec::new(),
         })
+    }
+
+    fn ensure_mat_buf(&mut self) -> Result<(), WasmSdkError> {
+        let mat_cap = self.max_dim.checked_mul(self.max_dim).ok_or_else(|| {
+            WasmSdkError::invalid_argument(
+                "E_LINALG_ALLOC",
+                "Matrix buffer element count overflowed usize",
+                MAX_LINALG_DIM * MAX_LINALG_DIM,
+                usize::MAX,
+            )
+        })?;
+        try_resize_vec(
+            &mut self.mat_buf,
+            mat_cap,
+            0.0_f64,
+            "E_LINALG_ALLOC",
+            "Failed to reserve internal linalg matrix buffer",
+        )
+    }
+
+    fn ensure_svd_bufs(&mut self, u_len: usize, vt_len: usize) -> Result<(), WasmSdkError> {
+        try_resize_vec(
+            &mut self.u_buf,
+            u_len,
+            0.0_f64,
+            "E_LINALG_ALLOC",
+            "Failed to reserve Jacobi SVD left singular vector buffer",
+        )?;
+        try_resize_vec(
+            &mut self.vt_buf,
+            vt_len,
+            0.0_f64,
+            "E_LINALG_ALLOC",
+            "Failed to reserve Jacobi SVD right singular vector buffer",
+        )
     }
 
     /// Maximum matrix row/column dimension supported without reallocating.
@@ -90,11 +145,12 @@ impl WasmLinalgWorkspace {
         self.max_dim
     }
 
-    /// Byte offset of the internal `max_dim * max_dim` matrix buffer in WASM linear memory.
+    /// Byte offset of the internal `max_dim * max_dim` matrix buffer in WASM linear memory,
+    /// lazily reserving the matrix buffer on first access.
     #[wasm_bindgen(js_name = matrixPtr)]
-    #[must_use]
-    pub fn matrix_ptr(&self) -> usize {
-        self.mat_buf.as_ptr() as usize
+    pub fn matrix_ptr(&mut self) -> Result<usize, WasmSdkError> {
+        self.ensure_mat_buf()?;
+        Ok(self.mat_buf.as_ptr() as usize)
     }
 
     /// Byte offset of the internal `max_dim` right-hand-side buffer in WASM linear memory.
@@ -146,6 +202,7 @@ impl WasmLinalgWorkspace {
     #[wasm_bindgen(js_name = solveLuInPlace)]
     pub fn solve_lu_in_place(&mut self, n: usize) -> Result<(), WasmSdkError> {
         self.check_dim(n, n)?;
+        self.ensure_mat_buf()?;
         let mut ws = self.scratch.as_arena();
         lu_solve(
             &self.mat_buf[..n * n],
@@ -226,7 +283,7 @@ impl WasmLinalgWorkspace {
         Ok(())
     }
 
-    /// Computes thin Hestenes-Jacobi singular values `s_out` (`min(m, n)`) with zero heap allocations.
+    /// Computes thin Hestenes-Jacobi singular values `s_out` (`min(m, n)`) with lazy fallible factor buffers.
     #[wasm_bindgen(js_name = singularValuesJacobi)]
     pub fn singular_values_jacobi(
         &mut self,
@@ -237,13 +294,16 @@ impl WasmLinalgWorkspace {
     ) -> Result<(), WasmSdkError> {
         self.check_dim(m, n)?;
         let k = m.min(n);
+        let u_len = m * k;
+        let vt_len = k * n;
+        self.ensure_svd_bufs(u_len, vt_len)?;
         let mut ws = self.scratch.as_arena();
         svd_jacobi(
             a,
             (m, n),
-            &mut self.u_buf[..m * k],
+            &mut self.u_buf[..u_len],
             s_out,
-            &mut self.vt_buf[..k * n],
+            &mut self.vt_buf[..vt_len],
             64,
             &mut ws,
         )?;
@@ -275,11 +335,12 @@ impl WasmLinalgWorkspace {
 }
 
 impl WasmLinalgWorkspace {
-    /// Mutable slice view into the internal `n * n` matrix buffer for zero-copy Rust/WASM setup.
-    #[must_use]
-    pub fn matrix_slice_mut(&mut self, len: usize) -> &mut [f64] {
+    /// Mutable slice view into the internal `n * n` matrix buffer for zero-copy Rust/WASM setup,
+    /// lazily reserving the matrix buffer on first access.
+    pub fn matrix_slice_mut(&mut self, len: usize) -> Result<&mut [f64], WasmSdkError> {
+        self.ensure_mat_buf()?;
         let clamped = len.min(self.mat_buf.len());
-        &mut self.mat_buf[..clamped]
+        Ok(&mut self.mat_buf[..clamped])
     }
 
     /// Mutable slice view into the internal right-hand-side vector buffer.
@@ -294,5 +355,32 @@ impl WasmLinalgWorkspace {
     pub fn solution_slice(&self, len: usize) -> &[f64] {
         let clamped = len.min(self.sol_buf.len());
         &self.sol_buf[..clamped]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAX_LINALG_DIM, WasmLinalgWorkspace};
+
+    #[test]
+    fn try_new_2048_defers_matrix_and_svd_buffers_until_needed() {
+        let mut ws = WasmLinalgWorkspace::try_new(MAX_LINALG_DIM).expect("try_new(2048)");
+        assert_eq!(ws.mat_buf.capacity(), 0);
+        assert_eq!(ws.u_buf.capacity(), 0);
+        assert_eq!(ws.vt_buf.capacity(), 0);
+
+        let a = [4.0, 1.0, 1.0, 3.0];
+        let b = [1.0, 2.0];
+        let mut x = [0.0; 2];
+        ws.solve_lu(&a, &b, &mut x, 2).expect("slice LU solve");
+        assert_eq!(ws.mat_buf.capacity(), 0);
+        assert_eq!(ws.u_buf.capacity(), 0);
+        assert_eq!(ws.vt_buf.capacity(), 0);
+
+        let mut s = [0.0; 2];
+        ws.singular_values_jacobi(&a, 2, 2, &mut s)
+            .expect("lazy Jacobi SVD");
+        assert!(ws.u_buf.len() >= 4 && ws.vt_buf.len() >= 4);
+        assert_eq!(ws.mat_buf.capacity(), 0);
     }
 }

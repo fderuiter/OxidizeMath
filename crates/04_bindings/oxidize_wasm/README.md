@@ -6,7 +6,7 @@
 
 Standalone `#[wasm_bindgen]` binding crate packaging OxidizeMath's Tier 2 numerical engines (`engine_linalg`, `engine_diffeq`, `engine_pde`, and `math_commons::ast`) for external JavaScript, TypeScript, and Web Worker consumers without GUI (`eframe` / `egui`) dependencies.
 
-> **Note:** For the full workspace overview, see the [Project Root README](../../../README.md).
+> **Note:** For the full workspace overview, see the [Project Root README](https://github.com/fderuiter/OxidizeMath/blob/main/README.md).
 
 ## 1. Overview & Architecture
 
