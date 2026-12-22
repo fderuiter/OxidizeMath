@@ -54,7 +54,6 @@ BANNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 PROSE_DOUBLE_HYPHEN_RE = re.compile(r"(?:^|\s)--(?:\s|$)")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
-HTML_COMMENT_RE = re.compile(r"<!--.*?-->")
 MD_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 MD_ANCHOR_LINK_RE = re.compile(r"\]\(#([a-z0-9][a-z0-9_-]*)\)")
 HTML_ANCHOR_LINK_RE = re.compile(r'href="#([a-z0-9][a-z0-9_-]*)"')
@@ -63,9 +62,27 @@ HTML_CODE_RE = re.compile(r"<code>([^<]+)</code>")
 MD_CODE_RE = re.compile(r"`([^`]+)`")
 
 
-def _strip_inline_code_and_comments(line: str) -> str:
-    cleaned = HTML_COMMENT_RE.sub("", line)
-    return INLINE_CODE_RE.sub("", cleaned)
+def _strip_html_comments(line: str, in_comment: bool) -> tuple[str, bool]:
+    """Strip HTML comment spans from a line while tracking multi-line state."""
+    parts: list[str] = []
+    pos = 0
+    length = len(line)
+    while pos < length:
+        if in_comment:
+            end = line.find("-->", pos)
+            if end == -1:
+                return "".join(parts), True
+            pos = end + 3
+            in_comment = False
+        else:
+            start = line.find("<!--", pos)
+            if start == -1:
+                parts.append(line[pos:])
+                break
+            parts.append(line[pos:start])
+            pos = start + 4
+            in_comment = True
+    return "".join(parts), in_comment
 
 
 def _is_table_divider(line: str) -> bool:
@@ -73,14 +90,20 @@ def _is_table_divider(line: str) -> bool:
     return stripped.startswith("|") and set(stripped) <= set("|-: ")
 
 
-def _scan_line(path: Path, lineno: int, line: str, in_code_fence: bool) -> list[str]:
+def _scan_line(
+    path: Path,
+    lineno: int,
+    line: str,
+    uncommented_line: str,
+    in_code_fence: bool,
+) -> list[str]:
     issues: list[str] = []
     for label, pattern in BANNED_PATTERNS:
         match = pattern.search(line)
         if match:
             issues.append(f"{path}:{lineno}: found {label}: {match.group(0)!r}")
     if not in_code_fence and not _is_table_divider(line):
-        prose = _strip_inline_code_and_comments(line)
+        prose = INLINE_CODE_RE.sub("", uncommented_line)
         if PROSE_DOUBLE_HYPHEN_RE.search(prose):
             issues.append(f"{path}:{lineno}: found prose double hyphen '--'")
     return issues
@@ -90,15 +113,17 @@ def scan_file(path: Path) -> list[str]:
     """Scan a single Markdown or SVG file for banned punctuation and vocabulary."""
     issues: list[str] = []
     in_fence = False
+    in_html_comment = False
     is_svg = path.suffix.lower() == ".svg"
     for lineno, raw_line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         stripped = raw_line.strip()
-        if not is_svg and stripped.startswith("```"):
+        if not is_svg and not in_html_comment and stripped.startswith("```"):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
-        issues.extend(_scan_line(path, lineno, raw_line, in_fence))
+        uncommented, in_html_comment = _strip_html_comments(raw_line, in_html_comment)
+        issues.extend(_scan_line(path, lineno, raw_line, uncommented, in_fence))
     return issues
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import mimetypes
 import threading
@@ -60,7 +61,7 @@ def _select_encoded_payload(
 
 class _CacheableOriginHandler(http.server.SimpleHTTPRequestHandler):
     dist_dir: Path
-    resolved_dist: str
+    resolved_dist_path: Path
     csp: str
     origin_hits: list[tuple[str, int]]
     origin_lock: threading.Lock
@@ -105,7 +106,7 @@ class _CacheableOriginHandler(http.server.SimpleHTTPRequestHandler):
         clean_path = self.path.split("?")[0]
         rel_name = "index.html" if clean_path in ("", "/") else clean_path.lstrip("/")
         target = (self.dist_dir / rel_name).resolve()
-        if not str(target).startswith(self.resolved_dist) or not target.is_file():
+        if not target.is_relative_to(self.resolved_dist_path) or not target.is_file():
             self._send_404(clean_path)
             return
 
@@ -115,7 +116,11 @@ class _CacheableOriginHandler(http.server.SimpleHTTPRequestHandler):
         )
         no_store_wasm = bool(self.throttle_state.get("no_store_wasm")) and clean_path.endswith(".wasm")
         enc_tag = content_encoding or "identity"
-        etag = f'"{rel_name}-{enc_tag}-v{rev}-{len(payload)}"'
+        canonical_rel = target.relative_to(self.resolved_dist_path).as_posix()
+        etag_digest = hashlib.sha256(
+            f"{canonical_rel}:{enc_tag}:v{rev}:{len(payload)}".encode()
+        ).hexdigest()
+        etag = f'"{etag_digest}"'
         if not no_store_wasm and self.headers.get("If-None-Match") == etag:
             self._send_304(clean_path, etag)
             return
@@ -157,7 +162,7 @@ def _make_cacheable_origin_handler(
         (_CacheableOriginHandler,),
         {
             "dist_dir": dist_dir,
-            "resolved_dist": str(dist_dir.resolve()),
+            "resolved_dist_path": dist_dir.resolve(),
             "csp": csp,
             "origin_hits": origin_hits,
             "origin_lock": origin_lock,
