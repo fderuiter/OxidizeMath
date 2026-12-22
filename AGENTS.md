@@ -249,8 +249,12 @@ Release versioning is centralized in `[workspace.package].version` in root [Carg
 - **`README.md` & Manifest Guard (`check-profiles`)**: Updating `[workspace.package].version` requires updating the shields.io version badge and `oxidizemath` dependency snippet in [README.md](README.md). `check-profiles` enforces SemVer and WiX numeric bounds (`major <= 255`, `minor <= 255`, `patch <= 65535`, `revision <= 65535`), rejects `+build` metadata, enforces `version.workspace = true`, and rejects duplicate `[package.metadata.packager].version` keys.
 - **Tag Parity, Named Pre-Releases & Ephemeral Windows WiX Mapping (`check-release-tag`)**: Both `pre-flight` and `publish-release` run `check-release-tag` (binding `github.ref` and `github.ref_name` through step `env:` blocks) to reject any `v*` tag that diverges from `[workspace.package].version` or carries `+build` metadata, while `detect-changes` emits matching `is_prerelease` and `wix_version` outputs so `package` runs in parallel with `pre-flight`. Named SemVer pre-releases map `alpha.N` to `1000 + N`, `beta.N` to `10000 + N`, and `rc.N` to `20000 + N` (`<= 65535`), emitting `is_prerelease=true` and `wix_version=MAJOR.MINOR.PATCH-<revision>` (for example `0.5.0-rc.1` -> `0.5.0-20001` -> WiX `0.5.0.20001`). Linux `.deb` and macOS `.dmg` retain `0.5.0-rc.1`, while only the ephemeral Windows `wix` job transiently sets `[package.metadata.packager].version` during `cargo packager`.
 - **Staged & Idempotent GitHub Releases (`publish-release`)**: New releases stage assets with `gh release create --draft --verify-tag` (plus `--prerelease` when `is_prerelease=true`) before promoting with `gh release edit --draft=false --verify-tag`; re-runs detect existing draft or published releases with `gh release view` and overwrite assets safely via `gh release upload --clobber`.
+- **Release Cut GitHub App Credentials ([.github/workflows/release-cut.yml](.github/workflows/release-cut.yml))**: Because GitHub Actions suppresses downstream `pull_request` and `push` workflows for events created with `secrets.GITHUB_TOKEN`, both `prepare-release-pr` and `tag-release` keep job-level `GITHUB_TOKEN` permissions at `{ contents: read }` and mint short-lived, single-repository GitHub App installation tokens via a 40-character SHA-pinned `actions/create-github-app-token` step (`permission-contents: write` + `permission-pull-requests: write` for `prepare-release-pr`; `permission-contents: write` for `tag-release`). Create and install a dedicated GitHub App on `fderuiter/OxidizeMath` with **Repository permissions -> Contents: Read and write** and **Pull requests: Read and write**, then configure:
+  - Repository or `release` environment variable: `RELEASE_CUT_APP_ID` (bound via `vars.RELEASE_CUT_APP_ID`)
+  - Repository or `release` environment secret: `RELEASE_CUT_APP_PRIVATE_KEY` (PEM private key bound via `secrets.RELEASE_CUT_APP_PRIVATE_KEY`)
+  - Both jobs validate `vars.RELEASE_CUT_APP_ID` and `secrets.RELEASE_CUT_APP_PRIVATE_KEY` via step `env:` before minting and fail closed with a diagnostic error if either is missing (never falling back to `secrets.GITHUB_TOKEN`), so opened release PRs automatically trigger `Rust CI` (`CI Gate`), `CodeQL`, `Dependency Review`, and `README Maintenance`, and pushed `v*` tags automatically trigger `.github/workflows/ci.yml` and `.github/workflows/ci-release.yml`.
 
-Verify version synchronization and tag parity locally before cutting a release tag:
+Verify version synchronization, tag parity, and Release Cut workflow policies locally before cutting a release tag:
 
 ```bash
 # Verify [workspace.package].version bounds, member version.workspace = true inheritance, packager config, and README.md parity
@@ -264,6 +268,10 @@ cargo run -p xtask -- check-release-tag
 # Simulate release tag parity against [workspace.package].version (currently 0.5.0; exits non-zero on mismatch such as RELEASE_TAG=v0.6.0)
 RELEASE_TAG=v0.5.0 cargo run -p unified_verification --release -- check-release-tag
 RELEASE_TAG=v0.5.0 cargo run -p xtask -- check-release-tag
+
+# Verify Release Cut GitHub App token policy, SHA pinning, and workflow contract tests
+cargo run -p xtask -- lint-workflows
+cargo test -p ci_verification workflow_linter
 
 # Run fail-closed release asset staging and upstream SHA256SUMS verification tests
 bash scripts/ci/test_prepare_release_assets.sh
