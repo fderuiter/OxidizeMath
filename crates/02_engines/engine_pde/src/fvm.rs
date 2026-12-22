@@ -37,11 +37,7 @@ impl FluxLimiter {
             Self::None => 0.0,
             Self::Minmod => sign * abs_l.min(abs_r),
             Self::VanLeer => (2.0 * dl * dr) / (dl + dr),
-            Self::Superbee => {
-                let s1 = (2.0 * abs_l).min(abs_r);
-                let s2 = abs_l.min(2.0 * abs_r);
-                sign * s1.max(s2)
-            }
+            Self::Superbee => sign * (2.0 * abs_l).min(abs_r).max(abs_l.min(2.0 * abs_r)),
         }
     }
 }
@@ -290,15 +286,18 @@ fn sample_1d_cell(u: &[f64], i: isize, bc: GridBoundary<f64>) -> f64 {
         return u[i as usize];
     }
     match bc {
-        GridBoundary::Periodic => {
-            let wrapped = i.rem_euclid(n) as usize;
-            u[wrapped]
-        }
-        GridBoundary::Neumann | GridBoundary::SymmetricNeumann => {
-            let clamped = i.clamp(0, n - 1) as usize;
-            u[clamped]
-        }
+        GridBoundary::Periodic => u[i.rem_euclid(n) as usize],
+        GridBoundary::Neumann | GridBoundary::SymmetricNeumann => u[i.clamp(0, n - 1) as usize],
         GridBoundary::Dirichlet(v) => v,
+    }
+}
+
+#[inline]
+const fn skip_face(face: usize, len: usize, bc: GridBoundary<f64>) -> bool {
+    match bc {
+        GridBoundary::Periodic => face == len,
+        GridBoundary::Neumann | GridBoundary::SymmetricNeumann => face == 0 || face == len,
+        GridBoundary::Dirichlet(_) => false,
     }
 }
 
@@ -323,7 +322,7 @@ where
 
     // Loop over interior + boundary interfaces j = 0..=n (face between j-1 and j).
     for face in 0..=n {
-        if matches!(bc, GridBoundary::Periodic) && face == n {
+        if skip_face(face, n, bc) {
             continue;
         }
         let j = face as isize;
@@ -331,12 +330,8 @@ where
         let u_m = sample_1d_cell(u, j - 1, bc);
         let u_p = sample_1d_cell(u, j, bc);
         let u_pp = sample_1d_cell(u, j + 1, bc);
-
-        let slope_l = limiter.limited_slope(u_m - u_mm, u_p - u_m);
-        let slope_r = limiter.limited_slope(u_p - u_m, u_pp - u_p);
-        let ul = u_m + 0.5 * slope_l;
-        let ur = u_p - 0.5 * slope_r;
-
+        let ul = u_m + 0.5 * limiter.limited_slope(u_m - u_mm, u_p - u_m);
+        let ur = u_p - 0.5 * limiter.limited_slope(u_p - u_m, u_pp - u_p);
         let (f_face, alpha) = rusanov_flux(ul, ur, flux, speed);
         max_alpha = max_alpha.max(alpha);
 
@@ -427,7 +422,7 @@ where
     for y in 0..h {
         let yi = y as isize;
         for face in 0..=w {
-            if matches!(bc, GridBoundary::Periodic) && face == w {
+            if skip_face(face, w, bc) {
                 continue;
             }
             let xi = face as isize;
@@ -473,7 +468,7 @@ where
     for x in 0..w {
         let xi = x as isize;
         for face in 0..=h {
-            if matches!(bc, GridBoundary::Periodic) && face == h {
+            if skip_face(face, h, bc) {
                 continue;
             }
             let yi = face as isize;

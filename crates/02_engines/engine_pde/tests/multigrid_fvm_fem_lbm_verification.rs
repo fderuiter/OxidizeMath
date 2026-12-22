@@ -106,14 +106,14 @@ fn test_multigrid_poisson_2d_periodic_accuracy() {
 
 #[test]
 fn test_fvm_1d_burgers_shock_capturing() {
-    // 1D Inviscid Burgers: u_t + (0.5 u^2)_x = 0 with step shock u_L = 1.0, u_R = 0.0
-    // Exact shock speed s = (1.0 + 0.0) / 2 = 0.5.
+    // 1D Inviscid Burgers: u_t + (0.5 u^2)_x = 0 with localized top-hat pulse away from x = 0.
+    // Right shock moves at s = (1.0 + 0.0) / 2 = 0.5 while zero-flux walls conserve total mass.
     let n = 100_usize;
     let dx = 1.0 / (n as f64);
     let dt = 0.4 * dx;
     let mut u = vec![0.0_f64; n];
     for (i, slot) in u.iter_mut().enumerate() {
-        *slot = if i < 30 { 1.0 } else { 0.0 };
+        *slot = if (10..40).contains(&i) { 1.0 } else { 0.0 };
     }
     let init_tv: f64 = u.windows(2).map(|w| (w[1] - w[0]).abs()).sum();
     let fvm = FvmConservationStepper::new(FluxLimiter::VanLeer);
@@ -142,11 +142,12 @@ fn test_fvm_1d_burgers_shock_capturing() {
         "TVD violated: init_tv={init_tv}, final_tv={final_tv}"
     );
     assert!(u.iter().all(|&v| (-1e-12..=1.0 + 1e-12).contains(&v)));
-    let expected_x = 0.3 + 0.5 * t_final;
+    let expected_x = 0.4 + 0.5 * t_final;
     let shock_cell = u
         .iter()
-        .position(|&v| v < 0.5)
-        .expect("shock transition exists");
+        .rposition(|&v| v >= 0.5)
+        .expect("shock transition exists")
+        + 1;
     let measured_x = (shock_cell as f64) * dx;
     assert!(
         (measured_x - expected_x).abs() < 2.5 * dx,

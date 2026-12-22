@@ -262,8 +262,13 @@ impl D2Q9BgkStepper {
         uy0: f64,
         f_planes: &mut [f64],
     ) -> Result<(), PdeError> {
+        for (parameter, val) in [("rho0", rho0), ("ux0", ux0), ("uy0", uy0)] {
+            if !val.is_finite() {
+                return Err(PdeError::InvalidParameter { parameter });
+            }
+        }
         let cells = validate_lbm_dims(width, height)?;
-        let req = 9 * cells;
+        let req = checked_lbm_total(cells)?;
         if f_planes.len() < req {
             return Err(PdeError::BufferTooSmall {
                 buffer: "f_dst",
@@ -313,6 +318,7 @@ impl D2Q9BgkStepper {
             for x in 0..width {
                 let idx = flatten_2d_index(x, y, width);
                 if obstacles.is_some_and(|obs| obs[idx]) {
+                    rho_out[idx] = 0.0;
                     ux_out[idx] = 0.0;
                     uy_out[idx] = 0.0;
                     continue;
@@ -344,6 +350,7 @@ impl D2Q9BgkStepper {
             }
             all_finite &= row_finite_acc.is_finite();
         }
+        all_finite &= drag.is_finite() && lift.is_finite();
         Ok(LbmStepReport {
             drag_force: drag,
             lift_force: lift,
@@ -366,7 +373,7 @@ impl D2Q9BgkStepper {
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Result<LbmStepReport, PdeError> {
         let cells = validate_lbm_dims(width, height)?;
-        let total = 9 * cells;
+        let total = checked_lbm_total(cells)?;
         let mut ws = workspace.reborrow();
         let mut cur = ws.cursor();
         let f_tmp = carve_f64(&mut cur, total)?;
@@ -399,6 +406,13 @@ fn validate_lbm_dims(width: usize, height: usize) -> Result<usize, PdeError> {
         })
 }
 
+fn checked_lbm_total(cells: usize) -> Result<usize, PdeError> {
+    cells.checked_mul(9).ok_or(PdeError::InvalidGridDimension {
+        axis: "grid",
+        size: cells,
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn validate_lbm_buffers(
     width: usize,
@@ -411,10 +425,7 @@ fn validate_lbm_buffers(
     uy_len: usize,
 ) -> Result<usize, PdeError> {
     let cells = validate_lbm_dims(width, height)?;
-    let req9 = cells.checked_mul(9).ok_or(PdeError::InvalidGridDimension {
-        axis: "grid",
-        size: cells,
-    })?;
+    let req9 = checked_lbm_total(cells)?;
     for (buffer, required, actual) in [
         ("f_src", req9, src_len),
         ("f_dst", req9, dst_len),
