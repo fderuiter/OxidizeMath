@@ -8,7 +8,7 @@ use crate::csr::{
 use crate::error::GraphError;
 use crate::heap::IndexedMinHeap;
 use crate::shortest_path::validate_non_negative_weights;
-use math_memory::{ArenaLayout, SolverWorkspace};
+use math_memory::{ArenaLayout, FlagSlice, SolverWorkspace};
 use math_scalars::csr::{CsrStructureView, CsrView};
 
 const WEIGHT_TIE_TOL: f64 = 1e-12;
@@ -45,7 +45,8 @@ pub fn brandes_weighted_workspace_bytes(num_nodes: usize, num_edges: usize) -> u
         && layout.reserve::<f64>(num_nodes).is_ok()
         && layout.reserve::<f64>(num_nodes).is_ok()
         && layout.reserve::<usize>(num_nodes).is_ok()
-        && layout.reserve::<usize>(num_nodes).is_ok();
+        && layout.reserve::<usize>(num_nodes).is_ok()
+        && layout.reserve_flags(num_nodes).is_ok();
     if ok { layout.total_bytes() } else { usize::MAX }
 }
 
@@ -53,6 +54,73 @@ struct PredPool<'a> {
     head: &'a [usize],
     node: &'a [usize],
     next: &'a [usize],
+}
+
+struct WeightedBrandesScratch<'a> {
+    dist: &'a mut [f64],
+    stack: &'a mut [usize],
+    pred_head: &'a mut [usize],
+    pred_node: &'a mut [usize],
+    pred_next: &'a mut [usize],
+    sigma: &'a mut [f64],
+    settled: FlagSlice<'a>,
+    heap: IndexedMinHeap<'a>,
+}
+
+#[verified_engine::verified]
+fn dijkstra_weighted_source(
+    graph: CsrView<'_, f64>,
+    s: usize,
+    st: &mut WeightedBrandesScratch<'_>,
+) -> usize {
+    st.dist.fill(f64::INFINITY);
+    st.pred_head.fill(NO_VERTEX);
+    st.sigma.fill(0.0);
+    st.settled.clear();
+    st.heap.clear();
+    st.dist[s] = 0.0;
+    st.sigma[s] = 1.0;
+    st.heap.push_or_decrease(s, 0.0);
+    let mut sp = 0usize;
+    let mut pred_len = 0usize;
+
+    while let Some((v, dv)) = st.heap.pop_min() {
+        if st.settled.get(v) {
+            continue;
+        }
+        st.settled.set(v, true);
+        st.stack[sp] = v;
+        sp += 1;
+        let (cols, vals) = graph.row_entries(v);
+        for (&w, &weight) in cols.iter().zip(vals.iter()) {
+            if w == v || st.settled.get(w) {
+                continue;
+            }
+            let cand = dv + weight;
+            let dw = st.dist[w];
+            let tol = if dw.is_infinite() {
+                0.0
+            } else {
+                WEIGHT_TIE_TOL * cand.max(dw)
+            };
+            if dw.is_infinite() || cand + tol < dw {
+                st.dist[w] = cand;
+                st.sigma[w] = st.sigma[v];
+                st.pred_node[pred_len] = v;
+                st.pred_next[pred_len] = NO_VERTEX;
+                st.pred_head[w] = pred_len;
+                pred_len += 1;
+                st.heap.push_or_decrease(w, cand);
+            } else if cand.is_finite() && (cand - dw).abs() <= tol {
+                st.sigma[w] += st.sigma[v];
+                st.pred_node[pred_len] = v;
+                st.pred_next[pred_len] = st.pred_head[w];
+                st.pred_head[w] = pred_len;
+                pred_len += 1;
+            }
+        }
+    }
+    sp
 }
 
 fn accumulate_dependencies(
@@ -195,8 +263,9 @@ pub fn brandes_betweenness_unweighted_into(
 /// Reference: `docs/math_specs/engine_graph.md`.
 ///
 /// # Stability
-/// Equal-length shortest paths within `1e-12` tolerance accumulate multiplicity $\sigma_{st}$;
-/// strictly positive edge weights are recommended (zero-weight edges are permitted if acyclic).
+/// Equal-length shortest paths within relative `1e-12` tolerance accumulate multiplicity
+/// $\sigma_{st}$; strictly positive edge weights are recommended (zero-weight edges are permitted
+/// if acyclic).
 ///
 /// # Domain of Validity
 /// `graph` must be square with finite non-negative weights and `out.len() >= nrows`.
@@ -229,51 +298,26 @@ pub fn brandes_betweenness_weighted_into(
     let heap_keys = cur.alloc_slice::<f64>(n)?;
     let heap_nodes = cur.alloc_slice::<usize>(n)?;
     let heap_pos = cur.alloc_slice::<usize>(n)?;
-    let mut heap = IndexedMinHeap::new(heap_keys, heap_nodes, heap_pos);
+    let settled = cur.alloc_flags(n)?;
+    let mut scratch = WeightedBrandesScratch {
+        dist,
+        stack,
+        pred_head,
+        pred_node,
+        pred_next,
+        sigma,
+        settled,
+        heap: IndexedMinHeap::new(heap_keys, heap_nodes, heap_pos),
+    };
 
     for s in 0..n {
-        dist.fill(f64::INFINITY);
-        pred_head.fill(NO_VERTEX);
-        sigma.fill(0.0);
-        heap.clear();
-        dist[s] = 0.0;
-        sigma[s] = 1.0;
-        heap.push_or_decrease(s, 0.0);
-        let mut sp = 0usize;
-        let mut pred_len = 0usize;
-
-        while let Some((v, dv)) = heap.pop_min() {
-            if dv > dist[v] + WEIGHT_TIE_TOL {
-                continue;
-            }
-            stack[sp] = v;
-            sp += 1;
-            let (cols, vals) = graph.row_entries(v);
-            for (&w, &weight) in cols.iter().zip(vals.iter()) {
-                let cand = dv + weight;
-                if cand + WEIGHT_TIE_TOL < dist[w] {
-                    dist[w] = cand;
-                    sigma[w] = sigma[v];
-                    pred_node[pred_len] = v;
-                    pred_next[pred_len] = NO_VERTEX;
-                    pred_head[w] = pred_len;
-                    pred_len += 1;
-                    heap.push_or_decrease(w, cand);
-                } else if (cand - dist[w]).abs() <= WEIGHT_TIE_TOL {
-                    sigma[w] += sigma[v];
-                    pred_node[pred_len] = v;
-                    pred_next[pred_len] = pred_head[w];
-                    pred_head[w] = pred_len;
-                    pred_len += 1;
-                }
-            }
-        }
+        let sp = dijkstra_weighted_source(graph, s, &mut scratch);
         let preds = PredPool {
-            head: pred_head,
-            node: pred_node,
-            next: pred_next,
+            head: scratch.pred_head,
+            node: scratch.pred_node,
+            next: scratch.pred_next,
         };
-        accumulate_dependencies(s, &stack[..sp], &preds, sigma, delta, out);
+        accumulate_dependencies(s, &scratch.stack[..sp], &preds, scratch.sigma, delta, out);
     }
     scale_betweenness(out, n, undirected, normalized);
     Ok(())

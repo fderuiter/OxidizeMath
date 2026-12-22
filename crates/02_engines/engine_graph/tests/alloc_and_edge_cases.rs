@@ -94,3 +94,50 @@ fn planarity_handles_disconnected_and_articulation_nonplanar_blocks() {
     let mut arena = OwnedByteArena::with_capacity(planarity_workspace_bytes(9, g.nnz()) + 512);
     assert!(!is_planar_into(g.as_structure_view(), &mut arena).unwrap());
 }
+
+#[test]
+fn dfs_handles_disconnected_and_single_vertex_graphs() {
+    let single = build_unweighted_csr(1, &[], true).unwrap();
+    let mut arena = OwnedByteArena::with_capacity(dfs_workspace_bytes(1));
+    let mut order1 = [NO_VERTEX; 1];
+    let mut parent1 = [0usize; 1];
+    let v1 = dfs_into(
+        single.as_structure_view(),
+        0,
+        &mut order1,
+        &mut parent1,
+        &mut arena,
+    )
+    .unwrap();
+    assert_eq!(v1, 1);
+    assert_eq!(order1, [0]);
+    assert_eq!(parent1, [NO_VERTEX]);
+
+    let disc = build_unweighted_csr(5, &[(0, 1), (1, 2), (2, 0), (3, 4)], true).unwrap();
+    let mut arena5 = OwnedByteArena::with_capacity(dfs_workspace_bytes(5));
+    let mut order5 = [NO_VERTEX; 5];
+    let mut parent5 = [0usize; 5];
+    let v5 = dfs_into(
+        disc.as_structure_view(),
+        0,
+        &mut order5,
+        &mut parent5,
+        &mut arena5,
+    )
+    .unwrap();
+    assert_eq!(v5, 3);
+    assert_eq!(&order5[..3], &[0, 1, 2]);
+    assert_eq!(parent5, [NO_VERTEX, 0, 1, NO_VERTEX, NO_VERTEX]);
+}
+
+#[test]
+fn weighted_brandes_distinguishes_tiny_weight_paths_at_1e_13_scale() {
+    // Shortest path 0 -> 1 -> 2 has weight 2e-13; direct edge 0 -> 2 has weight 3e-13.
+    let g = build_directed_csr(3, &[(0, 1, 1e-13), (1, 2, 1e-13), (0, 2, 3e-13)]).unwrap();
+    let mut arena = OwnedByteArena::with_capacity(brandes_weighted_workspace_bytes(3, g.nnz()));
+    let mut btw = [0.0; 3];
+    brandes_betweenness_weighted_into(g.as_view(), false, false, &mut btw, &mut arena).unwrap();
+    assert!(btw[0].abs() < 1e-12);
+    assert!((btw[1] - 1.0).abs() < 1e-12, "btw = {btw:?}");
+    assert!(btw[2].abs() < 1e-12);
+}

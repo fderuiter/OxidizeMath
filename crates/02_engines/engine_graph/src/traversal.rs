@@ -24,7 +24,9 @@ pub fn bfs_workspace_bytes(num_nodes: usize) -> usize {
 #[must_use]
 pub fn dfs_workspace_bytes(num_nodes: usize) -> usize {
     let mut layout = ArenaLayout::new();
-    let ok = layout.reserve::<usize>(num_nodes).is_ok() && layout.reserve_flags(num_nodes).is_ok();
+    let ok = layout.reserve::<usize>(num_nodes).is_ok()
+        && layout.reserve::<usize>(num_nodes).is_ok()
+        && layout.reserve_flags(num_nodes).is_ok();
     if ok { layout.total_bytes() } else { usize::MAX }
 }
 
@@ -113,30 +115,36 @@ pub fn dfs_into(
     parent[..n].fill(NO_VERTEX);
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
-    let stack = cur.alloc_slice::<usize>(n)?;
+    let stack_node = cur.alloc_slice::<usize>(n)?;
+    let stack_edge_idx = cur.alloc_slice::<usize>(n)?;
     let mut visited = cur.alloc_flags(n)?;
 
     visited.set(source, true);
-    stack[0] = source;
+    order[0] = source;
+    stack_node[0] = source;
+    stack_edge_idx[0] = 0;
     let mut sp = 1usize;
-    let mut count = 0usize;
+    let mut count = 1usize;
 
     while sp > 0 {
-        sp -= 1;
-        let u = stack[sp];
-        order[count] = u;
-        count += 1;
+        let top = sp - 1;
+        let u = stack_node[top];
+        let edge_idx = stack_edge_idx[top];
         let neighbors = graph.row_cols(u);
-        let mut idx = neighbors.len();
-        while idx > 0 {
-            idx -= 1;
-            let v = neighbors[idx];
+        if edge_idx < neighbors.len() {
+            stack_edge_idx[top] = edge_idx + 1;
+            let v = neighbors[edge_idx];
             if !visited.get(v) {
                 visited.set(v, true);
                 parent[v] = u;
-                stack[sp] = v;
+                order[count] = v;
+                count += 1;
+                stack_node[sp] = v;
+                stack_edge_idx[sp] = 0;
                 sp += 1;
             }
+        } else {
+            sp -= 1;
         }
     }
     Ok(count)
