@@ -390,3 +390,86 @@ fn verified_zero_alloc_laplacian_fiedler_path_and_complete() {
     // Fiedler vector on P_4 is strictly monotonic across 0..3.
     assert!(fvec[0] > fvec[1] && fvec[1] > fvec[2] && fvec[2] > fvec[3]);
 }
+
+#[test]
+fn verified_zero_alloc_weighted_brandes_zero_and_tiny_weight_guards() {
+    let self_loop = build_undirected_csr_last_wins(3, &[(0, 0, 0.0), (0, 1, 1.0), (1, 2, 1.0)]);
+    let tiny = build_undirected_csr_last_wins(3, &[(0, 1, 1e-13), (1, 2, 1e-13)]);
+    let zero_edge = build_undirected_csr_last_wins(4, &[(0, 1, 1.0), (1, 2, 0.0), (2, 3, 1.0)]);
+    let zero_diamond =
+        build_directed_csr(4, &[(0, 1, 0.0), (0, 2, 0.0), (1, 3, 0.0), (2, 3, 0.0)]).unwrap();
+
+    let need = brandes_weighted_workspace_bytes(3, self_loop.nnz())
+        .max(brandes_weighted_workspace_bytes(3, tiny.nnz()))
+        .max(brandes_weighted_workspace_bytes(4, zero_edge.nnz()))
+        .max(brandes_weighted_workspace_bytes(4, zero_diamond.nnz()));
+    let mut arena = OwnedByteArena::with_capacity(need);
+    let (mut b_loop, mut b_tiny, mut b_zero, mut b_diam) = ([0.0; 3], [0.0; 3], [0.0; 4], [0.0; 4]);
+
+    let ((), metrics) = VerifiedEngine::run_verified(|| {
+        brandes_betweenness_weighted_into(
+            self_loop.as_view(),
+            true,
+            false,
+            &mut b_loop,
+            &mut arena,
+        )
+        .unwrap();
+        brandes_betweenness_weighted_into(tiny.as_view(), true, false, &mut b_tiny, &mut arena)
+            .unwrap();
+        brandes_betweenness_weighted_into(
+            zero_edge.as_view(),
+            true,
+            false,
+            &mut b_zero,
+            &mut arena,
+        )
+        .unwrap();
+        brandes_betweenness_weighted_into(
+            zero_diamond.as_view(),
+            false,
+            false,
+            &mut b_diam,
+            &mut arena,
+        )
+        .unwrap();
+    });
+
+    assert_eq!(metrics.heap_allocations, 0);
+    for (got, exp) in b_loop.iter().zip([0.0, 1.0, 0.0]) {
+        assert!((got - exp).abs() < 1e-12, "self_loop: {b_loop:?}");
+    }
+    for (got, exp) in b_tiny.iter().zip([0.0, 1.0, 0.0]) {
+        assert!((got - exp).abs() < 1e-12, "tiny: {b_tiny:?}");
+    }
+    for (got, exp) in b_zero.iter().zip([0.0, 2.0, 2.0, 0.0]) {
+        assert!((got - exp).abs() < 1e-12, "zero_edge: {b_zero:?}");
+    }
+    for (got, exp) in b_diam.iter().zip([0.0, 0.5, 0.5, 0.0]) {
+        assert!((got - exp).abs() < 1e-12, "zero_diamond: {b_diam:?}");
+    }
+}
+
+#[test]
+fn verified_zero_alloc_dfs_undirected_4_cycle_spanning_tree() {
+    let cycle = build_unweighted_csr(4, &[(0, 1), (1, 2), (2, 3), (3, 0)], true).unwrap();
+    let mut arena = OwnedByteArena::with_capacity(dfs_workspace_bytes(4));
+    let mut order = [NO_VERTEX; 4];
+    let mut parent = [0usize; 4];
+
+    let (visited, metrics) = VerifiedEngine::run_verified(|| {
+        dfs_into(
+            cycle.as_structure_view(),
+            0,
+            &mut order,
+            &mut parent,
+            &mut arena,
+        )
+        .unwrap()
+    });
+
+    assert_eq!(metrics.heap_allocations, 0);
+    assert_eq!(visited, 4);
+    assert_eq!(order, [0, 1, 2, 3]);
+    assert_eq!(parent, [NO_VERTEX, 0, 1, 2]);
+}
