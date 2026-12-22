@@ -74,6 +74,8 @@ pub mod jump;
 pub mod kalman;
 /// Multivariate Itô and Stratonovich Milstein strong-order-1.0 SDE solver.
 pub mod milstein;
+#[cfg(feature = "linalg")]
+mod nordsieck;
 /// Zero-allocation explicit ODE steppers (`Euler`, `Heun`, `RK4`) and Hermite dense output.
 pub mod ode_explicit;
 /// Zero-allocation stiff (`SDIRK2`) and Newton-converged symplectic (`ImplicitMidpoint`) ODE steppers.

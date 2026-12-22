@@ -3,6 +3,8 @@
 //! stepper with Nordsieck history representation over [`SolverWorkspace`].
 
 use crate::error::{DiffeqError, carve_real as carve_scalars};
+pub(crate) use crate::nordsieck::scaled_rms_norm;
+use crate::nordsieck::{bdf_beta, nordsieck_commit_step, nordsieck_predict_y_z1};
 use crate::ode_implicit::{
     build_linear_system, inf_norm, pivot_scratch_scalars, validate_implicit_args,
 };
@@ -13,102 +15,6 @@ use math_scalars::{RealField as Scalar, ScalarWorkspace};
 
 /// Maximum supported BDF order (BDF6 is not zero-stable).
 pub const MAX_BDF_ORDER: usize = 5;
-
-/// Gear Nordsieck corrector multiplier vectors $l^{(k)}$ normalized to $l_0 = 1$.
-/// Leading coefficient $\beta_k = 1 / l_1^{(k)}$.
-pub(crate) const NORDSIECK_L: [[f64; 6]; 5] = [
-    [1.0, 1.0, 0.0, 0.0, 0.0, 0.0],
-    [1.0, 1.5, 0.5, 0.0, 0.0, 0.0],
-    [1.0, 11.0 / 6.0, 1.0, 1.0 / 6.0, 0.0, 0.0],
-    [1.0, 25.0 / 12.0, 35.0 / 24.0, 5.0 / 12.0, 1.0 / 24.0, 0.0],
-    [
-        1.0,
-        137.0 / 60.0,
-        15.0 / 8.0,
-        17.0 / 24.0,
-        1.0 / 8.0,
-        1.0 / 120.0,
-    ],
-];
-
-/// Returns the BDF-$k$ leading coefficient $\beta_k = 1 / l_1^{(k)}$ for $1 \le k \le 5$.
-#[inline]
-pub(crate) fn bdf_beta<T: Scalar>(order: usize) -> T {
-    let idx = order.clamp(1, MAX_BDF_ORDER) - 1;
-    T::ONE / T::from_f64(NORDSIECK_L[idx][1])
-}
-
-/// Rescales Nordsieck history columns $1 \dots \text{order}$ by $(dt / dt_{\text{prev}})^j$.
-#[verified_engine::verified]
-pub(crate) fn nordsieck_rescale<T: Scalar>(history: &mut [T], d: usize, order: usize, ratio: T) {
-    let mut scale = ratio;
-    for j in 1..=order {
-        let start = j * d;
-        for v in &mut history[start..start + d] {
-            *v *= scale;
-        }
-        scale *= ratio;
-    }
-}
-
-/// Applies the upper-triangular Pascal matrix $P_k$ in place to predict $z_n^{(0)} = P_k z_{n-1}$.
-#[verified_engine::verified]
-pub(crate) fn nordsieck_predict<T: Scalar>(history: &mut [T], d: usize, order: usize) {
-    for j in 0..order {
-        for i in (j..order).rev() {
-            let dst = i * d;
-            let src = (i + 1) * d;
-            for k in 0..d {
-                history[dst + k] += history[src + k];
-            }
-        }
-    }
-}
-
-/// Applies the Nordsieck corrector update $z_{n,j} = z_{n,j}^{(0)} + l_j^{(k)} e_n$.
-#[verified_engine::verified]
-pub(crate) fn nordsieck_correct<T: Scalar>(history: &mut [T], corr: &[T], d: usize, order: usize) {
-    let coeffs = &NORDSIECK_L[order.clamp(1, MAX_BDF_ORDER) - 1];
-    for (j, &lj_f64) in coeffs.iter().enumerate().take(order + 1) {
-        let lj = T::from_f64(lj_f64);
-        let start = j * d;
-        for k in 0..d {
-            history[start + k] += lj * corr[k];
-        }
-    }
-}
-
-/// Initializes the next Nordsieck column when ramping order from `order` to `order + 1`.
-#[verified_engine::verified]
-pub(crate) fn nordsieck_seed_next_order<T: Scalar>(
-    history: &mut [T],
-    corr: &[T],
-    d: usize,
-    order: usize,
-) {
-    let coeffs = &NORDSIECK_L[order.clamp(1, MAX_BDF_ORDER) - 1];
-    let scale = T::from_f64(coeffs[order]) / T::from_f64((order + 1) as f64);
-    let next_start = (order + 1) * d;
-    for k in 0..d {
-        history[next_start + k] = scale * corr[k];
-    }
-}
-
-/// Computes the RMS scaled error norm of `corr` against `atol + rtol * |y|`.
-#[verified_engine::verified]
-pub(crate) fn scaled_rms_norm<T: Scalar>(y: &[T], corr: &[T], rtol: T, atol: T) -> T {
-    let d = y.len();
-    if d == 0 {
-        return T::ZERO;
-    }
-    let mut sum_sq = T::ZERO;
-    for i in 0..d {
-        let sc = atol + rtol * y[i].abs();
-        let ratio = corr[i] / sc;
-        sum_sq += ratio * ratio;
-    }
-    (sum_sq / T::from_f64(d as f64)).sqrt()
-}
 
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
@@ -388,13 +294,6 @@ impl<T: Scalar> BdfStepper<T> {
                 actual: history.len(),
             });
         }
-        if !self.initialized {
-            self.try_init_history(system, t, dt, y, history)?;
-        } else if self.last_dt > T::ZERO && (dt - self.last_dt).abs() > T::EPSILON * self.last_dt {
-            nordsieck_rescale(history, d, self.order, dt / self.last_dt);
-            self.last_dt = dt;
-        }
-
         let mut ws = workspace.reborrow();
         let mut cur = ws.cursor();
         let y_pred = carve_scalars::<T>(&mut cur, d)?;
@@ -405,12 +304,28 @@ impl<T: Scalar> BdfStepper<T> {
         let newton_buf = carve_scalars::<T>(&mut cur, newton_len)?;
         let mut newton_ws = ScalarWorkspace::new(newton_buf);
 
-        nordsieck_predict(history, d, self.order);
-        y_pred.copy_from_slice(&history[..d]);
-        z1_pred.copy_from_slice(&history[d..2 * d]);
+        let needs_rescale = self.initialized
+            && self.last_dt > T::ZERO
+            && (dt - self.last_dt).abs() > T::EPSILON * self.last_dt;
+        let ratio = if needs_rescale {
+            dt / self.last_dt
+        } else {
+            T::ONE
+        };
+        let active_order = if !self.initialized {
+            system.rhs(t, &y[..d], z1_pred);
+            for i in 0..d {
+                z1_pred[i] *= dt;
+                y_pred[i] = y[i] + z1_pred[i];
+            }
+            1
+        } else {
+            nordsieck_predict_y_z1(history, d, self.order, ratio, y_pred, z1_pred);
+            self.order
+        };
         y_curr.copy_from_slice(y_pred);
 
-        let beta = bdf_beta::<T>(self.order);
+        let beta = bdf_beta::<T>(active_order);
         let iters = solve_bdf_newton(
             system,
             eval_jac,
@@ -424,15 +339,23 @@ impl<T: Scalar> BdfStepper<T> {
             self.max_iters,
             &mut newton_ws,
         )?;
-        for i in 0..d {
-            corr[i] = y_curr[i] - y_pred[i];
-        }
-        nordsieck_correct(history, corr, d, self.order);
-        if self.order < self.max_order {
-            nordsieck_seed_next_order(history, corr, d, self.order);
-            self.order += 1;
-        }
-        y[..d].copy_from_slice(&history[..d]);
+        nordsieck_commit_step(
+            &mut self.initialized,
+            &mut self.order,
+            self.max_order,
+            &mut self.last_dt,
+            d,
+            req,
+            dt,
+            needs_rescale,
+            ratio,
+            y_pred,
+            z1_pred,
+            y_curr,
+            corr,
+            history,
+            y,
+        );
         let error_norm = scaled_rms_norm(&y[..d], corr, self.rtol, self.atol);
         Ok(StepOutcome {
             dt_used: dt,
