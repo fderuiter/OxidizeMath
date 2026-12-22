@@ -57,6 +57,9 @@
         "signature": "impl WorkspacePackageMeta { pub fn is_gui_crate (& self) -> bool }"
       },
       {
+        "signature": "impl WorkspacePackageMeta { pub fn is_security_mandatory (& self) -> bool }"
+      },
+      {
         "signature": "impl WorkspacePackageMeta { pub fn is_security_required (& self) -> bool }"
       },
       {

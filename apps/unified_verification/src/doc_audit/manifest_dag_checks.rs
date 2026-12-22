@@ -2,7 +2,7 @@
 
 use super::manifest_model::PackageManifest;
 use crate::dag_gate::{DagTier, effective_dag_tier, pure01_subrank};
-use oxidize_traceability::workspace::{ReleaseRole, TierKind};
+use oxidize_traceability::workspace::{MaturityLevel, ReleaseRole, TierKind, WorkspacePackageMeta};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn is_tooling_pkg(name: &str) -> bool {
@@ -115,6 +115,20 @@ pub(super) fn audit_manifest_tier_dependencies(
 ) -> Vec<String> {
     let mut violations = Vec::new();
     for pkg in packages.values() {
+        let ws_meta = WorkspacePackageMeta {
+            member_path: pkg.member_dir.clone(),
+            package_name: pkg.name.clone(),
+            metadata: pkg.metadata.clone(),
+            is_vendored_patch: is_vendored_pkg(pkg),
+        };
+        if ws_meta.is_security_mandatory() && !ws_meta.is_security_required() {
+            violations.push(format!(
+                "{}/Cargo.toml: [package.metadata.oxidize].security_required cannot be `false` for `{}` (`{}` maturity in mandatory tier/role); set `security_required = true` and add `tests/security_*.rs`",
+                pkg.member_dir,
+                pkg.name,
+                pkg.metadata.maturity.map_or("unknown", MaturityLevel::as_str)
+            ));
+        }
         if let Some(dir_tier) = TierKind::from_member_path(&pkg.member_dir)
             && let Some(decl_tier) = pkg.metadata.tier
             && dir_tier != decl_tier

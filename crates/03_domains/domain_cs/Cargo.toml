@@ -21,7 +21,7 @@ math_contract = true
 maturity = "Validated"
 wasm_target = true
 theory_verified = true
-security_required = false
+security_required = true
 
 [dependencies]
 engine_linalg = { version = "0.5.0", path = "../../02_engines/engine_linalg" }

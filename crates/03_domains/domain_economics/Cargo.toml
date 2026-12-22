@@ -21,7 +21,7 @@ math_contract = true
 maturity = "Validated"
 wasm_target = true
 theory_verified = true
-security_required = false
+security_required = true
 
 [dependencies]
 math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics", features = ["derive"] }

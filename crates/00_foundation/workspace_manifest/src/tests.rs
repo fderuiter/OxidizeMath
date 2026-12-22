@@ -291,3 +291,92 @@ fn discovers_all_eight_workspace_gui_crates_with_accurate_features() {
     assert!(physics.declares_feature("physics"));
     assert!(physics.declares_feature("climate"));
 }
+
+fn make_security_pkg(
+    tier: Option<TierKind>,
+    role: FacadeRole,
+    maturity: Option<MaturityLevel>,
+    security_required: Option<bool>,
+) -> WorkspacePackageMeta {
+    WorkspacePackageMeta {
+        member_path: "crates/test".into(),
+        package_name: "test_pkg".into(),
+        metadata: OxidizeMetadata {
+            tier,
+            facade_role: role,
+            maturity,
+            security_required,
+            ..OxidizeMetadata::default()
+        },
+        is_vendored_patch: false,
+    }
+}
+
+#[test]
+fn security_required_defaults_on_for_engine_and_domain_roles() {
+    let engine_default = make_security_pkg(
+        Some(TierKind::Engines02),
+        FacadeRole::Engine,
+        Some(MaturityLevel::Validated),
+        None,
+    );
+    assert!(engine_default.is_security_required());
+    assert!(engine_default.is_security_mandatory());
+
+    let domain_default = make_security_pkg(
+        Some(TierKind::Domains03),
+        FacadeRole::Domain,
+        Some(MaturityLevel::Certified),
+        None,
+    );
+    assert!(domain_default.is_security_required());
+    assert!(domain_default.is_security_mandatory());
+
+    let foundation_default = make_security_pkg(
+        Some(TierKind::Foundation00),
+        FacadeRole::Foundation,
+        Some(MaturityLevel::Certified),
+        None,
+    );
+    assert!(!foundation_default.is_security_required());
+    assert!(!foundation_default.is_security_mandatory());
+
+    let foundation_opt_in = make_security_pkg(
+        Some(TierKind::Foundation00),
+        FacadeRole::Foundation,
+        Some(MaturityLevel::Certified),
+        Some(true),
+    );
+    assert!(foundation_opt_in.is_security_required());
+    assert!(!foundation_opt_in.is_security_mandatory());
+}
+
+#[test]
+fn security_mandatory_distinguishes_experimental_and_self_exempt_crates() {
+    let experimental_engine = make_security_pkg(
+        Some(TierKind::Engines02),
+        FacadeRole::Engine,
+        Some(MaturityLevel::Experimental),
+        Some(false),
+    );
+    assert!(!experimental_engine.is_security_required());
+    assert!(!experimental_engine.is_security_mandatory());
+
+    let self_exempt = make_security_pkg(
+        Some(TierKind::Domains03),
+        FacadeRole::Domain,
+        Some(MaturityLevel::Validated),
+        Some(false),
+    );
+    assert!(!self_exempt.is_security_required());
+    assert!(self_exempt.is_security_mandatory());
+
+    let pure_domain = make_security_pkg(
+        Some(TierKind::Pure01),
+        FacadeRole::Domain,
+        Some(MaturityLevel::Validated),
+        None,
+    );
+    assert!(pure_domain.is_security_required());
+    assert!(pure_domain.is_security_mandatory());
+}
