@@ -8,7 +8,7 @@ use crate::multigrid_kernels::{
     rb_gauss_seidel_sweep, restrict_2d,
 };
 use crate::poisson::PoissonReport;
-use crate::poisson_kernels::project_zero_mean;
+use crate::poisson_kernels::{CgWeighting, project_zero_mean};
 use math_commons::math_kernel::types::{Scalar, flatten_2d_index};
 use math_memory::SolverWorkspace;
 use math_scalars::GridBoundary;
@@ -127,7 +127,7 @@ impl MultigridPoissonSolver {
         };
         let singular = dirichlet_val.is_none();
         let b0 = &mut buf[levels[0].b_off..levels[0].b_off + cells];
-        init_fine_system(rhs, u, b0, width, height, dirichlet_val, singular);
+        init_fine_system(rhs, u, b0, width, height, bc);
         let b_norm = l2_norm(b0);
         let target = self.tol * if b_norm > 1.0 { b_norm } else { 1.0 };
 
@@ -309,15 +309,30 @@ fn build_hierarchy(
     (levels, count, offset)
 }
 
+#[inline]
+const fn level_weighting(w: usize, h: usize, bc: GridBoundary<f64>) -> CgWeighting {
+    if matches!(bc, GridBoundary::SymmetricNeumann) {
+        CgWeighting::Trapezoidal2D {
+            width: w,
+            height: h,
+        }
+    } else {
+        CgWeighting::Uniform
+    }
+}
+
 fn init_fine_system(
     rhs: &[f64],
     u: &mut [f64],
     b0: &mut [f64],
     w: usize,
     h: usize,
-    dirichlet_val: Option<f64>,
-    singular: bool,
+    bc: GridBoundary<f64>,
 ) {
+    let dirichlet_val = match bc {
+        GridBoundary::Dirichlet(v) => Some(v),
+        _ => None,
+    };
     for y in 0..h {
         for x in 0..w {
             let idx = flatten_2d_index(x, y, w);
@@ -331,8 +346,8 @@ fn init_fine_system(
             }
         }
     }
-    if singular {
-        project_zero_mean(b0);
+    if dirichlet_val.is_none() {
+        level_weighting(w, h, bc).project_weighted_zero_mean(b0);
         project_zero_mean(&mut u[..w * h]);
     }
 }
@@ -429,6 +444,9 @@ fn smooth_and_restrict(
     let r_f = &left[cur.r_off..cur.r_off + n_cur];
     let b_c = &mut right[..n_next];
     restrict_2d(r_f, b_c, cur.w, cur.h, next.w, next.h, bc);
+    if !bc.is_dirichlet() {
+        level_weighting(next.w, next.h, bc).project_weighted_zero_mean(b_c);
+    }
 }
 
 fn prolongate_and_smooth(

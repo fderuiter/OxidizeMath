@@ -81,6 +81,10 @@ name = "multigrid_fvm_fem_lbm_verification"
 required-features = ["std", "linalg"]
 
 [[test]]
+name = "neumann_and_lbm_regressions"
+required-features = ["std"]
+
+[[test]]
 name = "pde_and_spde_verification"
 required-features = ["std"]
 
