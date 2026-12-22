@@ -2,15 +2,13 @@
 //! `#![no_std]` zero-allocation index-1 mass-matrix Differential-Algebraic Equation (`DAE`)
 //! solver ($M y' = f(t, y)$) with consistent algebraic initialization and Newton-converged BDF steps.
 
-use crate::bdf::{
-    MAX_BDF_ORDER, bdf_beta, nordsieck_correct, nordsieck_predict, nordsieck_rescale,
-    nordsieck_seed_next_order, scaled_rms_norm,
-};
+use crate::bdf::MAX_BDF_ORDER;
 use crate::dae_kernels::{fd_dae_jacobian, is_algebraic_row, solve_dae_bdf_newton};
 use crate::error::{DiffeqError, carve_real as carve_scalars};
+use crate::nordsieck::{bdf_beta, nordsieck_commit_step, nordsieck_predict_y_z1, scaled_rms_norm};
 use crate::ode_implicit::{inf_norm, pivot_scratch_scalars, validate_implicit_args};
 use crate::system::StepOutcome;
-use engine_linalg::{lu_factor_in_place, lu_solve_factored, mat_idx};
+use engine_linalg::{lu_factor_in_place, lu_solve_factored};
 use math_memory::SolverWorkspace;
 use math_scalars::{RealField as Scalar, ScalarWorkspace};
 
@@ -200,14 +198,7 @@ impl<T: Scalar> DaeSolver<T> {
                 return Ok(iter);
             }
             eval_jac(system, t0, y_work, jac, &mut fd_ws)?;
-            mat.fill(T::ZERO);
-            for i in 0..d {
-                if is_algebraic_row(mass, i, d) {
-                    mat[i * d..(i + 1) * d].copy_from_slice(&jac[i * d..(i + 1) * d]);
-                } else {
-                    mat[mat_idx(i, i, d)] = T::ONE;
-                }
-            }
+            build_consistent_init_matrix(mass, jac, d, mat, iter)?;
             lu_factor_in_place(mat, d, pivots, T::EPSILON * T::from_f64(16.0))
                 .map_err(|_| DiffeqError::ConvergenceFailed { iterations: iter })?;
             for r in rhs_val.iter_mut() {
@@ -318,13 +309,6 @@ impl<T: Scalar> DaeSolver<T> {
                 actual: history.len(),
             });
         }
-        if !self.initialized {
-            self.try_init_history(system, dt, y, history)?;
-        } else if self.last_dt > T::ZERO && (dt - self.last_dt).abs() > T::EPSILON * self.last_dt {
-            nordsieck_rescale(history, d, self.order, dt / self.last_dt);
-            self.last_dt = dt;
-        }
-
         let mut ws = workspace.reborrow();
         let mut cur = ws.cursor();
         let mass = carve_scalars::<T>(&mut cur, d * d)?;
@@ -337,12 +321,25 @@ impl<T: Scalar> DaeSolver<T> {
         let mut newton_ws = ScalarWorkspace::new(newton_buf);
 
         system.mass_matrix(mass);
-        nordsieck_predict(history, d, self.order);
-        y_pred.copy_from_slice(&history[..d]);
-        z1_pred.copy_from_slice(&history[d..2 * d]);
+        let needs_rescale = self.initialized
+            && self.last_dt > T::ZERO
+            && (dt - self.last_dt).abs() > T::EPSILON * self.last_dt;
+        let ratio = if needs_rescale {
+            dt / self.last_dt
+        } else {
+            T::ONE
+        };
+        let active_order = if !self.initialized {
+            y_pred.copy_from_slice(&y[..d]);
+            z1_pred.fill(T::ZERO);
+            1
+        } else {
+            nordsieck_predict_y_z1(history, d, self.order, ratio, y_pred, z1_pred);
+            self.order
+        };
         y_curr.copy_from_slice(y_pred);
 
-        let beta = bdf_beta::<T>(self.order);
+        let beta = bdf_beta::<T>(active_order);
         let iters = solve_dae_bdf_newton(
             system,
             eval_jac,
@@ -357,15 +354,23 @@ impl<T: Scalar> DaeSolver<T> {
             self.max_iters,
             &mut newton_ws,
         )?;
-        for i in 0..d {
-            corr[i] = y_curr[i] - y_pred[i];
-        }
-        nordsieck_correct(history, corr, d, self.order);
-        if self.order < self.max_order {
-            nordsieck_seed_next_order(history, corr, d, self.order);
-            self.order += 1;
-        }
-        y[..d].copy_from_slice(&history[..d]);
+        nordsieck_commit_step(
+            &mut self.initialized,
+            &mut self.order,
+            self.max_order,
+            &mut self.last_dt,
+            d,
+            req,
+            dt,
+            needs_rescale,
+            ratio,
+            y_pred,
+            z1_pred,
+            y_curr,
+            corr,
+            history,
+            y,
+        );
         let error_norm = scaled_rms_norm(&y[..d], corr, self.rtol, self.atol);
         Ok(StepOutcome {
             dt_used: dt,
@@ -375,4 +380,29 @@ impl<T: Scalar> DaeSolver<T> {
             evals: iters,
         })
     }
+}
+
+#[verified_engine::verified]
+fn build_consistent_init_matrix<T: Scalar>(
+    mass: &[T],
+    jac: &[T],
+    d: usize,
+    mat: &mut [T],
+    iter: usize,
+) -> Result<(), DiffeqError> {
+    for i in 0..d {
+        let row = i * d;
+        if is_algebraic_row(mass, i, d) {
+            mat[row..row + d].copy_from_slice(&jac[row..row + d]);
+        } else {
+            let row_norm = inf_norm(&mass[row..row + d]);
+            if !row_norm.is_finite() || row_norm <= T::ZERO {
+                return Err(DiffeqError::ConvergenceFailed { iterations: iter });
+            }
+            for j in 0..d {
+                mat[row + j] = mass[row + j] / row_norm;
+            }
+        }
+    }
+    Ok(())
 }

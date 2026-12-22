@@ -11,6 +11,8 @@ use math_scalars::mat_idx;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 
+mod stiff_dae_bvp_event_regressions;
+
 #[global_allocator]
 static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 

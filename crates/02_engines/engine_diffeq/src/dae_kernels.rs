@@ -53,8 +53,16 @@ pub(crate) fn is_algebraic_row<T: Scalar>(mass: &[T], row: usize, d: usize) -> b
 
 #[verified_engine::verified]
 fn build_dae_matrix<T: Scalar>(mass: &[T], jac: &[T], coeff: T, d: usize, mat: &mut [T]) {
-    for idx in 0..(d * d) {
-        mat[idx] = mass[idx] - coeff * jac[idx];
+    for i in 0..d {
+        let row = i * d;
+        if is_algebraic_row(mass, i, d) {
+            mat[row..row + d].copy_from_slice(&jac[row..row + d]);
+        } else {
+            for j in 0..d {
+                let idx = row + j;
+                mat[idx] = mass[idx] - coeff * jac[idx];
+            }
+        }
     }
 }
 
@@ -72,14 +80,44 @@ fn eval_dae_residual<T: Scalar>(
 ) {
     let d = y_curr.len();
     for i in 0..d {
-        let mut m_dot = T::ZERO;
-        let row = i * d;
-        for j in 0..d {
-            let diff = y_curr[j] - y_pred[j] + beta * z1_pred[j];
-            m_dot += mass[row + j] * diff;
+        if is_algebraic_row(mass, i, d) {
+            res[i] = rhs_val[i];
+        } else {
+            let mut m_dot = T::ZERO;
+            let row = i * d;
+            for j in 0..d {
+                let diff = y_curr[j] - y_pred[j] + beta * z1_pred[j];
+                m_dot += mass[row + j] * diff;
+            }
+            res[i] = m_dot - beta_dt * rhs_val[i];
         }
-        res[i] = m_dot - beta_dt * rhs_val[i];
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[verified_engine::verified]
+fn check_post_update_residual<T: Scalar, S: DaeSystem<T> + ?Sized>(
+    system: &S,
+    mass: &[T],
+    t_next: T,
+    y_curr: &[T],
+    y_pred: &[T],
+    z1_pred: &[T],
+    beta: T,
+    beta_dt: T,
+    tol: T,
+    rhs_val: &mut [T],
+    res: &mut [T],
+    iter: usize,
+) -> Result<bool, DiffeqError> {
+    system.rhs(t_next, y_curr, rhs_val);
+    eval_dae_residual(mass, rhs_val, y_curr, y_pred, z1_pred, beta, beta_dt, res);
+    let res_norm = inf_norm(res);
+    let threshold = tol * (T::ONE + inf_norm(y_curr));
+    if !res_norm.is_finite() || !threshold.is_finite() {
+        return Err(DiffeqError::ConvergenceFailed { iterations: iter });
+    }
+    Ok(res_norm <= threshold)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -123,7 +161,7 @@ where
         if !y_norm.is_finite() || !res_norm.is_finite() || !threshold.is_finite() {
             return Err(DiffeqError::ConvergenceFailed { iterations: iter });
         }
-        if res_norm <= threshold {
+        if iter > 1 && res_norm <= threshold {
             return Ok(iter);
         }
         eval_jac(system, t_next, y_curr, jac, &mut fd_ws)?;
@@ -138,10 +176,16 @@ where
         for i in 0..d {
             y_curr[i] += delta[i];
         }
-        if !inf_norm(delta).is_finite() || !inf_norm(y_curr).is_finite() {
+        let delta_norm = inf_norm(delta);
+        if !delta_norm.is_finite() || !inf_norm(y_curr).is_finite() {
             return Err(DiffeqError::ConvergenceFailed { iterations: iter });
         }
-        if inf_norm(delta) <= threshold {
+        if delta_norm <= threshold
+            && check_post_update_residual(
+                system, mass, t_next, y_curr, y_pred, z1_pred, beta, beta_dt, tol, rhs_val, res,
+                iter,
+            )?
+        {
             return Ok(iter);
         }
     }
