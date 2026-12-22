@@ -20,7 +20,7 @@ math_contract = true
 maturity = "Validated"
 wasm_target = true
 theory_verified = false
-security_required = false
+security_required = true
 
 [features]
 default = []
@@ -90,6 +90,10 @@ required-features = ["std"]
 
 [[test]]
 name = "stencil_strang_fourier_regressions"
+required-features = ["std"]
+
+[[test]]
+name = "security_boundaries"
 required-features = ["std"]
 
 [lints]

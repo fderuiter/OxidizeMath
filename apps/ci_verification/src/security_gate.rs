@@ -41,6 +41,27 @@ pub(crate) fn parse_check_security_args(args: &[String]) -> Result<SecurityGateO
     Ok(opts)
 }
 
+fn validate_mandatory_security_packages(
+    packages: &[workspace_manifest::WorkspacePackageMeta],
+) -> Result<(), String> {
+    let violations: Vec<String> = packages
+        .iter()
+        .filter(|pkg| pkg.is_security_mandatory() && !pkg.is_security_required())
+        .map(|pkg| {
+            let maturity = pkg.metadata.maturity.map_or("unknown", |m| m.as_str());
+            format!(
+                "[!] Crate `{}` ({}) is `{maturity}` in a mandatory tier/role and cannot set `security_required = false`",
+                pkg.package_name, pkg.member_path
+            )
+        })
+        .collect();
+    if violations.is_empty() {
+        Ok(())
+    } else {
+        Err(violations.join("\n"))
+    }
+}
+
 fn load_security_policy(
     ws_root: &Path,
     explicit_whitelist: Option<&Path>,
@@ -60,16 +81,17 @@ fn load_security_policy(
             target_path.display()
         ));
     };
-    if cfg.required_security_crates.is_empty()
-        && let Ok(packages) = workspace_manifest::discover_workspace_packages_std(ws_root)
-    {
-        let mut derived: Vec<String> = packages
-            .into_iter()
-            .filter(workspace_manifest::WorkspacePackageMeta::is_security_required)
-            .map(|p| p.package_name)
-            .collect();
-        derived.sort();
-        cfg.required_security_crates = derived;
+    if let Ok(packages) = workspace_manifest::discover_workspace_packages_std(ws_root) {
+        validate_mandatory_security_packages(&packages)?;
+        if cfg.required_security_crates.is_empty() {
+            let mut derived: Vec<String> = packages
+                .into_iter()
+                .filter(workspace_manifest::WorkspacePackageMeta::is_security_required)
+                .map(|p| p.package_name)
+                .collect();
+            derived.sort();
+            cfg.required_security_crates = derived;
+        }
     }
     if cfg.allowed_sources.is_empty()
         || cfg.allowed_licenses.is_empty()
@@ -132,6 +154,38 @@ pub(crate) fn discover_crate_security_suites(
 
     if violations.is_empty() {
         Ok(suites)
+    } else {
+        Err(violations)
+    }
+}
+
+pub(crate) fn detect_orphaned_security_suites(
+    ws_root: &Path,
+    required_crates: &[String],
+) -> Result<(), Vec<String>> {
+    let packages = workspace_manifest::discover_workspace_packages_std(ws_root).map_err(|err| {
+        vec![format!(
+            "[!] Failed to discover workspace packages while checking orphaned security suites: {err}"
+        )]
+    })?;
+    let mut violations = Vec::new();
+    for pkg in packages {
+        if required_crates.iter().any(|k| k == &pkg.package_name) {
+            continue;
+        }
+        let tests_dir = ws_root.join(&pkg.member_path).join("tests");
+        let stems = collect_security_test_stems(&tests_dir);
+        if !stems.is_empty() {
+            violations.push(format!(
+                "[!] Crate `{}` ({}) is not `security_required = true` but contains orphaned `tests/security_*.rs` suites: {}",
+                pkg.package_name,
+                pkg.member_path,
+                stems.join(", ")
+            ));
+        }
+    }
+    if violations.is_empty() {
+        Ok(())
     } else {
         Err(violations)
     }
@@ -272,6 +326,13 @@ pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGat
             None
         }
     };
+
+    if let Err(errs) = detect_orphaned_security_suites(ws_root, &cfg.required_security_crates) {
+        for err in errs {
+            eprintln!("{err}");
+        }
+        all_passed = false;
+    }
 
     if !opts.skip_network
         && !vulnerabilities::check_osv_vulnerabilities_in_workspace(

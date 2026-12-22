@@ -119,3 +119,41 @@ fn test_check_profiles_rejects_vendored_bounds_and_dev_build_cycles() {
     );
     assert!(!check_profiles_in_dir(&temp_dir, &members, false));
 }
+
+#[test]
+fn test_check_profiles_rejects_mandatory_security_self_exemption() {
+    let temp_dir = TempTestDir::new("profile_mandatory_security_exemption");
+    let members = [
+        "crates/02_engines/engine_exempt",
+        "crates/03_domains/domain_exp",
+    ];
+    fs::write(
+        temp_dir.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/02_engines/engine_exempt\", \"crates/03_domains/domain_exp\"]\n[workspace.package]\nversion = \"0.4.0\"\n[profile.release]\noverflow-checks = true\n",
+    )
+    .unwrap();
+    write_member(
+        &temp_dir,
+        "crates/02_engines/engine_exempt",
+        "[package]\nname = \"engine_exempt\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"02_engines\"\nrelease_role = \"release\"\nfacade_role = \"engine\"\nmaturity = \"Validated\"\nsecurity_required = false\n[lints]\nworkspace = true\n",
+    );
+    write_member(
+        &temp_dir,
+        "crates/03_domains/domain_exp",
+        "[package]\nname = \"domain_exp\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\nfacade_role = \"domain\"\nmaturity = \"Experimental\"\nsecurity_required = false\n[lints]\nworkspace = true\n",
+    );
+
+    let model = WorkspaceManifestModel::load(&temp_dir).unwrap();
+    let violations = model.audit_tier_dependencies();
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("engine_exempt") && v.contains("security_required")),
+        "Expected mandatory security_required violation for engine_exempt: {violations:?}"
+    );
+    assert!(
+        !violations.iter().any(|v| v.contains("domain_exp")),
+        "Experimental crate should remain optional: {violations:?}"
+    );
+    assert!(!check_profiles_in_dir(&temp_dir, &members, false));
+}

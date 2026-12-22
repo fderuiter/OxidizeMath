@@ -364,9 +364,36 @@ impl WorkspacePackageMeta {
     }
 
     /// Returns `true` when this crate requires `tests/security_*.rs` suites.
+    ///
+    /// Defaults to `true` for [`FacadeRole::Engine`] and [`FacadeRole::Domain`] crates
+    /// (matching [`Self::has_math_contract`]).
     #[must_use]
     pub fn is_security_required(&self) -> bool {
-        self.metadata.security_required.unwrap_or(false)
+        self.metadata.security_required.unwrap_or(matches!(
+            self.metadata.facade_role,
+            FacadeRole::Engine | FacadeRole::Domain
+        ))
+    }
+
+    /// Returns `true` when workspace policy mandates `security_required = true` for this crate.
+    ///
+    /// Any crate in [`TierKind::Engines02`] or [`TierKind::Domains03`] (or with
+    /// [`FacadeRole::Engine`] / [`FacadeRole::Domain`]) at [`MaturityLevel::Validated`] or
+    /// [`MaturityLevel::Certified`] maturity cannot self-exempt from Tier 5 security suites.
+    #[must_use]
+    pub fn is_security_mandatory(&self) -> bool {
+        let in_mandatory_tier_or_role = matches!(
+            self.effective_tier(),
+            Some(TierKind::Engines02 | TierKind::Domains03)
+        ) || matches!(
+            self.metadata.facade_role,
+            FacadeRole::Engine | FacadeRole::Domain
+        );
+        let in_mandatory_maturity = matches!(
+            self.metadata.maturity,
+            Some(MaturityLevel::Validated | MaturityLevel::Certified)
+        );
+        in_mandatory_tier_or_role && in_mandatory_maturity
     }
 }
 

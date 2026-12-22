@@ -44,13 +44,97 @@ fn test_workspace_security_policy_lockfile_licenses_and_suite_discovery() {
     let suites =
         discover_crate_security_suites(&ws_root, &cfg.required_security_crates).expect("suites");
     assert_eq!(suites.len(), cfg.required_security_crates.len());
-    assert!(suites.len() >= 17);
+    assert!(suites.len() >= 29);
     for (krate, stems) in &suites {
         assert!(
             !stems.is_empty(),
             "Expected non-empty security_* stems for {krate}"
         );
     }
+}
+
+#[test]
+fn test_load_security_policy_rejects_mandatory_self_exemption() {
+    let temp = TempTestDir::new("security_policy_self_exemption");
+    fs::create_dir_all(temp.join("crates/02_engines/engine_demo/src")).unwrap();
+    fs::create_dir_all(temp.join("crates/02_engines/engine_exp/src")).unwrap();
+    fs::write(
+        temp.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/02_engines/engine_demo\", \"crates/02_engines/engine_exp\"]\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.join("verification_whitelist.toml"),
+        "[security]\nallowed_sources = [\"registry+https://github.com/rust-lang/crates.io-index\"]\nallowed_licenses = [\"MIT\"]\nmax_duplicate_crate_families = 5\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.join("crates/02_engines/engine_demo/Cargo.toml"),
+        "[package]\nname = \"engine_demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"02_engines\"\nfacade_role = \"engine\"\nmaturity = \"Validated\"\nsecurity_required = false\n",
+    )
+    .unwrap();
+    fs::write(temp.join("crates/02_engines/engine_demo/src/lib.rs"), "").unwrap();
+    fs::write(
+        temp.join("crates/02_engines/engine_exp/Cargo.toml"),
+        "[package]\nname = \"engine_exp\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"02_engines\"\nfacade_role = \"engine\"\nmaturity = \"Experimental\"\nsecurity_required = false\n",
+    )
+    .unwrap();
+    fs::write(temp.join("crates/02_engines/engine_exp/src/lib.rs"), "").unwrap();
+
+    let err = load_security_policy(&temp, None).unwrap_err();
+    assert!(
+        err.contains("engine_demo") && err.contains("security_required = false"),
+        "Expected self-exemption rejection for engine_demo, got: {err}"
+    );
+    assert!(
+        !err.contains("engine_exp"),
+        "Experimental crate should be allowed to opt out: {err}"
+    );
+}
+
+#[test]
+fn test_detect_orphaned_security_suites_rejects_non_required_crate_with_security_tests() {
+    let temp = TempTestDir::new("security_orphaned_suites");
+    fs::create_dir_all(temp.join("crates/03_domains/domain_ok/tests")).unwrap();
+    fs::create_dir_all(temp.join("crates/00_foundation/orphan_crate/tests")).unwrap();
+    fs::write(
+        temp.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/03_domains/domain_ok\", \"crates/00_foundation/orphan_crate\"]\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.join("crates/03_domains/domain_ok/Cargo.toml"),
+        "[package]\nname = \"domain_ok\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"03_domains\"\nfacade_role = \"domain\"\nmaturity = \"Validated\"\nsecurity_required = true\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.join("crates/03_domains/domain_ok/tests/security_boundaries.rs"),
+        "#[test]\nfn ok() {}\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.join("crates/00_foundation/orphan_crate/Cargo.toml"),
+        "[package]\nname = \"orphan_crate\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"00_foundation\"\nfacade_role = \"none\"\nmaturity = \"Validated\"\nsecurity_required = false\n",
+    )
+    .unwrap();
+    fs::write(
+        temp.join("crates/00_foundation/orphan_crate/tests/security_hidden.rs"),
+        "#[test]\nfn orphan() {}\n",
+    )
+    .unwrap();
+
+    let errs = detect_orphaned_security_suites(&temp, &["domain_ok".to_string()]).unwrap_err();
+    assert_eq!(errs.len(), 1);
+    assert!(errs[0].contains("orphan_crate"));
+    assert!(errs[0].contains("security_hidden"));
+
+    assert!(
+        detect_orphaned_security_suites(
+            &temp,
+            &["domain_ok".to_string(), "orphan_crate".to_string()]
+        )
+        .is_ok()
+    );
 }
 
 #[test]
