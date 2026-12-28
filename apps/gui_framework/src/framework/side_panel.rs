@@ -116,7 +116,7 @@ pub fn pane_side_panel_records(ctx: &egui::Context) -> Vec<PaneSidePanelRecord> 
     })
 }
 
-/// Pane-scoped wrapper around [`egui::SidePanel`] providing vertical scrolling, a collapse toggle,
+/// Pane-scoped wrapper around [`egui::Panel`] providing vertical scrolling, a collapse toggle,
 /// and a responsive `35%` enclosing-pane width cap that preserves positive central canvas width.
 pub struct PaneSidePanel {
     id: egui::Id,
