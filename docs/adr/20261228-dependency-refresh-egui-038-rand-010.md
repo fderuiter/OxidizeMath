@@ -29,9 +29,11 @@ Four Dependabot pull requests and one security alert were open and could not be 
    - `labelled_by` clears a control's own label, so the DOM overlay resolves names through the linked node.
    - Live regions are emitted from a plain background `Ui`, because `Area` content is absent from the accessibility tree on its first frame.
 8. **Record the `rand` trait rename with `regenerate-baseline --allow-breaking-certified`.** `rand_core` 0.10 renamed `RngCore` to `Rng`, which changes four generic bounds in the Certified `EvolutionEngine`, `DoubleBufferedEvolutionEngine`, and `LangevinBaoab2D` APIs. The workspace version stays at 0.5.0; the next release that includes this change must be a breaking (minor) bump.
+9. **Raise the compressed GUI bundle budget from 5 MB to 5.5 MB (5,767,168 bytes).** `egui` 0.38 replaces its text stack with `vello_cpu`, `harfrust`, `read-fonts`, and `skrifa`, which it does not make optional. The `gzip -9` bundle grows from 4,871,479 to 5,537,340 bytes; first-party code is nearly unchanged, and further `wasm-opt` passes save almost nothing. The 250 KB `oxidize_wasm` SDK budget is unchanged.
 
 ## Consequences
 
+- First visits to the web app download about 14% more, and about 230 KB of `gzip` headroom remains under the new budget.
 - Callers that implement or pass `rand` 0.8 generators to the APIs above must move to `rand` 0.10.
 - Public GUI framework signatures that took `&egui::Context` to show panels now take `&mut egui::Ui`; the sharded API baseline is regenerated.
 - Seeded `ChaCha8Rng` streams are unchanged. Values sampled through `rand` distributions can differ where upstream changed its algorithms.

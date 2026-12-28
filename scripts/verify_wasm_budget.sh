@@ -7,11 +7,11 @@ if [ "${1:-}" = "--sdk" ]; then
     MAX_BYTES="${3:-256000}" # 250 KB strict SDK budget (250 * 1024 = 256,000 bytes)
 else
     DIST_DIR="${1:-apps/math_explorer_gui/dist}"
-    MAX_BYTES="${2:-5242880}" # 5 MB default GUI threshold
+    MAX_BYTES="${2:-5767168}" # 5.5 MB default GUI (5.5 * 1024 * 1024) threshold
 fi
 
-if [ "$MAX_BYTES" -eq 5242880 ]; then
-    BUDGET_LABEL="5 MB"
+if [ "$MAX_BYTES" -eq 5767168 ]; then
+    BUDGET_LABEL="5.5 MB"
 elif [ "$MAX_BYTES" -eq 256000 ]; then
     BUDGET_LABEL="250 KB"
 else
