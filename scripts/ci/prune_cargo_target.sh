@@ -62,7 +62,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cargo metadata --format-version 1 --locked --offline \
+# Not `--offline`: when Cargo.lock changes, crates this job never compiled are absent
+# from the restored registry cache and metadata must fetch their manifests.
+cargo metadata --format-version 1 --locked \
   | extract_allowlist \
   | tr -d '\r' \
   | tr '-' '_' \
