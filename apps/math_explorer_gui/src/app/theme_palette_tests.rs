@@ -348,6 +348,7 @@ fn assert_visible_on_black(pixels: &[egui::Color32]) {
         .all(|&c| contrast_ratio(c, egui::Color32::BLACK) >= 3.0));
 }
 
+#[cfg(all(feature = "pure_math", feature = "physics", feature = "biology"))]
 #[test]
 fn test_high_contrast_rasters_and_progress_bars_meet_wcag() {
     for mode in ALL_THEMES {
