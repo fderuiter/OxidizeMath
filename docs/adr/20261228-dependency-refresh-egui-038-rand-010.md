@@ -16,7 +16,7 @@ Four Dependabot pull requests and one security alert were open and could not be 
 ## Decision
 
 1. **Move each peer-locked family in one change.** `rand`, `rand_chacha`, and `rand_core` move to 0.10; `eframe`, `egui`, `egui_glow`, `emath`, and `epaint_default_fonts` move to 0.38 with `accesskit_consumer` 0.39. `muda` moves to 0.22 and `rfd` to 0.18.
-2. **Refresh the whole lockfile under the existing 7-day cooldown.** Releases younger than seven days stay out.
+2. **Refresh the whole lockfile under the existing 7-day cooldown.** Releases younger than seven days stay out. The one exception is `zbus` 5.19.1, which backports the fix for RUSTSEC-2026-0724; it carries a short-lived allowlist entry because the advisory range does not list the backport yet.
 3. **Adopt the `egui` 0.38 root `Ui` model.** `eframe::App::ui` receives the root `Ui`, and panels are shown inside it. `PanelState` is keyed by the parent `Ui` scope, so splitter helpers take that `Ui`.
 4. **Select `eframe` features explicitly** so the `wgpu` renderer is not pulled in beside `glow`.
 5. **Remove Pillow** instead of ignoring the alert. Playwright's `clip` option crops, and the standard library `zlib` recompresses losslessly.

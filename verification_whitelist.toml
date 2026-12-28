@@ -324,6 +324,13 @@ review_by = "2027-05-01"
 expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
+id = "RUSTSEC-2026-0724"
+crate = "zbus"
+reason = "Fixed in the locked 5.19.1 backport; the advisory range still lists only 6.9.0 as patched, so remove this entry once it is corrected"
+review_by = "2027-01-31"
+expires_on = "2027-02-28"
+
+[[security.ignored_advisories]]
 id = "RUSTSEC-2026-0370"
 crate = "zvariant"
 reason = "Informational unmaintained notice; standalone crate merged upstream into zbus workspace"

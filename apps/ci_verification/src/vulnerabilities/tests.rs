@@ -213,17 +213,17 @@ fn test_static_only_build_fails_closed_on_osv_advisory_checks() {
 #[test]
 fn test_whitelisted_advisories_enforce_crate_binding_and_documented_reasons() {
     let entries = load_ignored_advisories_from_whitelist(None).expect("load whitelist advisories");
-    assert_eq!(entries.len(), 9);
+    assert_eq!(entries.len(), 8);
     assert!(entries.iter().all(|e| !e.reason.trim().is_empty()));
 
     let res_json = serde_json::json!({
         "results": [
-            { "vulns": [{ "id": "RUSTSEC-2024-0436" }] },
+            { "vulns": [{ "id": "RUSTSEC-2026-0192" }] },
             { "vulns": [{ "id": "RUSTSEC-2026-0543" }] }
         ]
     });
     let matching_pkgs = vec![
-        ("paste".to_string(), "1.0.15".to_string()),
+        ("ttf-parser".to_string(), "0.25.1".to_string()),
         ("chrono".to_string(), "0.4.38".to_string()),
     ];
     assert!(parse_advisories_with_allowlist(
@@ -238,7 +238,7 @@ fn test_whitelisted_advisories_enforce_crate_binding_and_documented_reasons() {
     ];
     assert!(
         !parse_advisories_with_allowlist(&res_json, &mismatched_pkgs, &entries),
-        "Advisory allowlist entry bound to `paste` must not silence `other-crate`"
+        "Advisory allowlist entry bound to `ttf-parser` must not silence `other-crate`"
     );
 
     let custom_allowlist = vec![IgnoredAdvisoryEntry {
