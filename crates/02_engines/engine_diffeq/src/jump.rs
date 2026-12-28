@@ -6,34 +6,30 @@ pub use math_commons::math_kernel::types::ssa_sample_event;
 mod tests {
     use super::ssa_sample_event;
     use math_rng::OxidizeRng;
-    use rand_core::RngCore;
+    use rand_core::TryRng;
 
     struct EndpointWordRng(u64);
 
-    impl RngCore for EndpointWordRng {
+    impl TryRng for EndpointWordRng {
+        type Error = core::convert::Infallible;
+
         #[verified_engine::verified]
-        fn next_u32(&mut self) -> u32 {
+        fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
             let w = self.0 as u32;
             debug_assert_eq!(u64::from(w), self.0 & 0xffff_ffff);
-            w
+            Ok(w)
         }
 
         #[verified_engine::verified]
-        fn next_u64(&mut self) -> u64 {
+        fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
             let w = self.0;
             debug_assert_eq!(w, self.0);
-            w
+            Ok(w)
         }
 
         #[verified_engine::verified]
-        fn fill_bytes(&mut self, dest: &mut [u8]) {
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
             dest.fill(0);
-            debug_assert!(dest.first().is_none_or(|&b| b == 0));
-        }
-
-        #[verified_engine::verified]
-        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-            self.fill_bytes(dest);
             debug_assert!(dest.first().is_none_or(|&b| b == 0));
             Ok(())
         }

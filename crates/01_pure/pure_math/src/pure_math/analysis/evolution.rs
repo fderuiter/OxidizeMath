@@ -5,7 +5,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
-use rand::RngCore;
+use rand::Rng;
 use thiserror::Error;
 
 /// Enumeration `EvolutionError` classifying EvolutionError variants.
@@ -29,7 +29,7 @@ pub enum EvolutionError {
 /// Merges the AI optimizer and Physics solver hierarchies.
 pub trait EvolutionEngine<State, AuxState> {
     /// Explicit hook for fused streaming and collision steps, or gradient updates.
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut State,
         aux: &mut AuxState,
@@ -39,7 +39,7 @@ pub trait EvolutionEngine<State, AuxState> {
 
     /// Evolve the state over a fixed number of iterations.
     /// Strictly enforces fixed loop bounds via const generics to comply with NASA Power of 10.
-    fn evolve<R: RngCore + ?Sized, const ITERS: usize>(
+    fn evolve<R: Rng + ?Sized, const ITERS: usize>(
         &mut self,
         state: &mut State,
         aux: &mut AuxState,
@@ -64,7 +64,7 @@ pub trait DoubleBufferedEvolutionEngine<State: DoubleBufferedState, AuxState>:
     EvolutionEngine<State, AuxState>
 {
     /// Native double buffered step: delegates to step and then swaps buffers.
-    fn step_buffered<R: RngCore + ?Sized>(
+    fn step_buffered<R: Rng + ?Sized>(
         &mut self,
         state: &mut State,
         aux: &mut AuxState,
@@ -103,7 +103,7 @@ where
     Sys: OdeSystem<State>,
     Sol: Solver<State>,
 {
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut State,
         _aux: &mut (),

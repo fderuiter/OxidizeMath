@@ -9,10 +9,10 @@ use math_commons::math_kernel::types::{sample_open_unit, sample_standard_normal}
 use math_commons::special_functions::{
     ln_beta, ln_gamma, reg_incomplete_beta, reg_lower_incomplete_gamma,
 };
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Marsaglia-Tsang `#![no_std]` Gamma(shape, rate=1) sampler without recursion or heap allocation.
-pub(crate) fn sample_gamma_unit<R: RngCore + ?Sized>(shape: f64, rng: &mut R) -> f64 {
+pub(crate) fn sample_gamma_unit<R: Rng + ?Sized>(shape: f64, rng: &mut R) -> f64 {
     let (eff_shape, boost) = if shape < 1.0 {
         let u = sample_open_unit::<f64, R>(rng);
         (shape + 1.0, pow(u, 1.0 / shape))
@@ -124,7 +124,7 @@ impl Quantile<f64> for Beta {
 }
 
 impl SeededSampler<f64> for Beta {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         let x = sample_gamma_unit(self.alpha, rng);
         let y = sample_gamma_unit(self.beta, rng);
         if x + y <= 0.0 { 0.5 } else { x / (x + y) }
@@ -241,7 +241,7 @@ impl Quantile<f64> for Gamma {
 }
 
 impl SeededSampler<f64> for Gamma {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         sample_gamma_unit(self.shape, rng) / self.rate
     }
 }
@@ -321,7 +321,7 @@ impl Quantile<f64> for Exponential {
 }
 
 impl SeededSampler<f64> for Exponential {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         -log(sample_open_unit::<f64, R>(rng)) / self.rate
     }
 }

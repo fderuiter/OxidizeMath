@@ -4,7 +4,7 @@
 use math_commons::special_functions::ln_gamma;
 use math_rng::RngScalar;
 use math_scalars::{ComplexField, RealField};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Upper threshold for exact Knuth Poisson sampling before switching to Hörmann PTRS.
 const POISSON_KNUTH_MAX: f64 = 10.0;
@@ -12,7 +12,7 @@ const POISSON_KNUTH_MAX: f64 = 10.0;
 const POISSON_PTRS_MAX: f64 = 1.0e12;
 
 #[verified_engine::verified]
-pub(crate) fn sample_standard_normal<R: RngCore + ?Sized>(rng: &mut R) -> f64 {
+pub(crate) fn sample_standard_normal<R: Rng + ?Sized>(rng: &mut R) -> f64 {
     let u1 = f64::sample_open(rng);
     let u2 = f64::sample_closed_open(rng);
     let r = ComplexField::sqrt(-2.0 * ComplexField::ln(u1));
@@ -20,7 +20,7 @@ pub(crate) fn sample_standard_normal<R: RngCore + ?Sized>(rng: &mut R) -> f64 {
 }
 
 #[verified_engine::verified]
-pub(crate) fn sample_gamma<R: RngCore + ?Sized>(shape: f64, rng: &mut R) -> f64 {
+pub(crate) fn sample_gamma<R: Rng + ?Sized>(shape: f64, rng: &mut R) -> f64 {
     if !shape.is_finite() || shape <= 0.0 {
         return 0.0;
     }
@@ -57,7 +57,7 @@ pub(crate) fn sample_gamma<R: RngCore + ?Sized>(shape: f64, rng: &mut R) -> f64 
 }
 
 #[verified_engine::verified]
-fn sample_poisson_knuth<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
+fn sample_poisson_knuth<R: Rng + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
     let limit = ComplexField::exp(-lambda);
     let mut k = 0.0;
     let mut prod = 1.0;
@@ -72,7 +72,7 @@ fn sample_poisson_knuth<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
 }
 
 #[verified_engine::verified]
-fn sample_poisson_ptrs<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
+fn sample_poisson_ptrs<R: Rng + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
     let slam = ComplexField::sqrt(lambda);
     let loglam = ComplexField::ln(lambda);
     let b = 0.931 + 2.53 * slam;
@@ -101,7 +101,7 @@ fn sample_poisson_ptrs<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
 }
 
 #[verified_engine::verified]
-pub(crate) fn sample_poisson<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
+pub(crate) fn sample_poisson<R: Rng + ?Sized>(lambda: f64, rng: &mut R) -> f64 {
     if !lambda.is_finite() || lambda <= 0.0 {
         return 0.0;
     }
@@ -116,12 +116,7 @@ pub(crate) fn sample_poisson<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> f
 }
 
 #[verified_engine::verified]
-fn sample_cir_moment_matched<R: RngCore + ?Sized>(
-    df: f64,
-    c: f64,
-    v_decay: f64,
-    rng: &mut R,
-) -> f64 {
+fn sample_cir_moment_matched<R: Rng + ?Sized>(df: f64, c: f64, v_decay: f64, rng: &mut R) -> f64 {
     let mean = c * df + v_decay;
     let var = 2.0 * c * (c * df + 2.0 * v_decay);
     if !mean.is_finite() || !var.is_finite() || var <= 0.0 {
@@ -145,7 +140,7 @@ fn sample_cir_moment_matched<R: RngCore + ?Sized>(
 /// Poisson-Gamma mixture for $d \le 1$, with an overflow-safe moment-matched fallback when
 /// $\lambda > 10^{12}$ or non-finite.
 #[verified_engine::verified]
-pub(crate) fn sample_cir_transition<R: RngCore + ?Sized>(
+pub(crate) fn sample_cir_transition<R: Rng + ?Sized>(
     df: f64,
     c: f64,
     v_decay: f64,

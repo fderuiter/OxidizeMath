@@ -26,7 +26,7 @@ use oxidize_core::mesh::{
     ColoredMesh, Point3D, VertexColor, build_uv_sphere, export_colored_mesh_to_ply_binary,
     export_mesh_to_obj_string, export_mesh_to_stl_binary, extrude_polyline_tube,
 };
-use oxidize_core::rng::{OxidizeRng, RngCore};
+use oxidize_core::rng::{OxidizeRng, Rng};
 
 // Initialize a deterministic random provider
 let mut rng = OxidizeRng::new(42);

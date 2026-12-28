@@ -9,7 +9,7 @@ use super::niederreiter_data::{
 use crate::rng::BASE_SEED;
 use crate::scalar::{RngScalar, fill_cranley_patterson_shifts};
 use crate::scramble::dyadic_53_to_shifted_open;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Zero-allocation 64D base-2 Niederreiter `(t, s)`-sequence generator over borrowed slices.
 #[derive(Debug)]
@@ -137,7 +137,7 @@ impl<'a> NiederreiterView<'a> {
 
     /// Draws fresh `[0, 1)` Cranley-Patterson shifts (and refreshes any active scramble seed), resetting `index` to `0`.
     #[inline]
-    pub fn apply_cranley_patterson_shift<R: RngCore + ?Sized>(&mut self, rng: &mut R) {
+    pub fn apply_cranley_patterson_shift<R: Rng + ?Sized>(&mut self, rng: &mut R) {
         if self.scramble_seed.is_some() {
             self.scramble_seed = Some(rng.next_u64());
         }
@@ -323,7 +323,7 @@ impl NiederreiterSequence {
 
     /// Draws fresh `[0, 1)` Cranley-Patterson shifts (and refreshes any active scramble seed), resetting `index` to `0`.
     #[inline]
-    pub fn apply_cranley_patterson_shift<R: RngCore + ?Sized>(&mut self, rng: &mut R) {
+    pub fn apply_cranley_patterson_shift<R: Rng + ?Sized>(&mut self, rng: &mut R) {
         if self.scramble_seed.is_some() {
             self.scramble_seed = Some(rng.next_u64());
         }

@@ -5,7 +5,7 @@ use crate::fourier_stepper::check_non_neg;
 use crate::spde_stencil::helpers::validate_boundary;
 use math_commons::math_kernel::types::{Scalar, fill_standard_normal, flatten_2d_index};
 use math_memory::SolverWorkspace;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Spatio-temporal stochastic forcing structure for continuum SPDE steppers.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,7 +82,7 @@ fn validate_noise_2d_params(
 /// # Errors
 /// Returns [`PdeError`] if `dx <= 0`, `dt < 0`, any parameter is non-finite, or `workspace` lacks `field.len()` scalars.
 #[verified_engine::verified]
-pub fn try_inject_additive_noise_1d<R: RngCore + ?Sized>(
+pub fn try_inject_additive_noise_1d<R: Rng + ?Sized>(
     field: &mut [f64],
     dx: f64,
     dt: f64,
@@ -121,7 +121,7 @@ pub fn try_inject_additive_noise_1d<R: RngCore + ?Sized>(
 /// # Panics
 /// Panics if `dx <= 0`, `dt < 0`, or `workspace` is too small; prefer [`try_inject_additive_noise_1d`].
 #[verified_engine::verified]
-pub fn inject_additive_noise_1d<R: RngCore + ?Sized>(
+pub fn inject_additive_noise_1d<R: Rng + ?Sized>(
     field: &mut [f64],
     dx: f64,
     dt: f64,
@@ -140,7 +140,7 @@ pub fn inject_additive_noise_1d<R: RngCore + ?Sized>(
 /// Returns [`PdeError`] if `field` or `workspace` is undersized or `dx`/`dy`/`dt` is invalid.
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-pub fn try_inject_additive_noise_2d<R: RngCore + ?Sized>(
+pub fn try_inject_additive_noise_2d<R: Rng + ?Sized>(
     field: &mut [f64],
     width: usize,
     height: usize,
@@ -185,7 +185,7 @@ pub fn try_inject_additive_noise_2d<R: RngCore + ?Sized>(
 /// Panics if `field` or `workspace` is undersized or spacings/step are invalid; prefer [`try_inject_additive_noise_2d`].
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-pub fn inject_additive_noise_2d<R: RngCore + ?Sized>(
+pub fn inject_additive_noise_2d<R: Rng + ?Sized>(
     field: &mut [f64],
     width: usize,
     height: usize,
@@ -208,7 +208,7 @@ pub fn inject_additive_noise_2d<R: RngCore + ?Sized>(
 /// # Errors
 /// Returns [`PdeError`] if `dx <= 0`, `dt < 0`, any parameter is non-finite, or `workspace` lacks `field.len()` scalars.
 #[verified_engine::verified]
-pub fn try_inject_conserved_flux_noise_1d<R: RngCore + ?Sized>(
+pub fn try_inject_conserved_flux_noise_1d<R: Rng + ?Sized>(
     field: &mut [f64],
     dx: f64,
     dt: f64,
@@ -262,7 +262,7 @@ pub fn try_inject_conserved_flux_noise_1d<R: RngCore + ?Sized>(
 /// # Panics
 /// Panics if `dx <= 0`, `dt < 0`, or `workspace` is too small; prefer [`try_inject_conserved_flux_noise_1d`].
 #[verified_engine::verified]
-pub fn inject_conserved_flux_noise_1d<R: RngCore + ?Sized>(
+pub fn inject_conserved_flux_noise_1d<R: Rng + ?Sized>(
     field: &mut [f64],
     dx: f64,
     dt: f64,
@@ -281,7 +281,7 @@ pub fn inject_conserved_flux_noise_1d<R: RngCore + ?Sized>(
 /// Returns [`PdeError`] if `field` or `workspace` is undersized or `dx`/`dy`/`dt` is invalid.
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-pub fn try_inject_conserved_flux_noise_2d<R: RngCore + ?Sized>(
+pub fn try_inject_conserved_flux_noise_2d<R: Rng + ?Sized>(
     field: &mut [f64],
     width: usize,
     height: usize,
@@ -326,7 +326,7 @@ pub fn try_inject_conserved_flux_noise_2d<R: RngCore + ?Sized>(
 /// prefer [`try_inject_conserved_flux_noise_2d`].
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
-pub fn inject_conserved_flux_noise_2d<R: RngCore + ?Sized>(
+pub fn inject_conserved_flux_noise_2d<R: Rng + ?Sized>(
     field: &mut [f64],
     width: usize,
     height: usize,
@@ -405,7 +405,7 @@ fn zero_boundary_normal_fluxes_2d(fx: &mut [f64], fy: &mut [f64], width: usize, 
     }
 }
 
-pub(crate) fn try_apply_noise_1d<R: RngCore + ?Sized>(
+pub(crate) fn try_apply_noise_1d<R: Rng + ?Sized>(
     u: &mut [f64],
     dx: f64,
     dt: f64,
@@ -426,7 +426,7 @@ pub(crate) fn try_apply_noise_1d<R: RngCore + ?Sized>(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn try_apply_noise_2d<R: RngCore + ?Sized>(
+pub(crate) fn try_apply_noise_2d<R: Rng + ?Sized>(
     u: &mut [f64],
     width: usize,
     height: usize,

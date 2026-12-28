@@ -32,7 +32,7 @@ pub mod qmc;
 /// # Example
 ///
 /// ```rust
-/// use math_rng::{BASE_SEED, OxidizeRng, RngCore};
+/// use math_rng::{BASE_SEED, OxidizeRng, Rng};
 ///
 /// let mut a = OxidizeRng::new(BASE_SEED);
 /// let mut b = OxidizeRng::new(BASE_SEED);
@@ -74,7 +74,7 @@ pub use qmc::{
 };
 #[cfg(feature = "alloc")]
 pub use qmc::{HaltonSequence, NiederreiterSequence, SobolSequence};
-pub use rand_core::{CryptoRng, RngCore, SeedableRng};
+pub use rand_core::{CryptoRng, Rng, SeedableRng, TryCryptoRng, TryRng};
 pub use rng::{BASE_SEED, OxidizeRng};
 pub use scalar::{
     RngError, RngScalar, fill_cranley_patterson_shifts, sample_bounded_u64, sample_bounded_usize,

@@ -8,7 +8,7 @@ use crate::fourier_kernels::{
 };
 use crate::spde_noise::{try_inject_additive_noise_1d, try_inject_additive_noise_2d};
 use math_memory::{ByteArena, SolverWorkspace};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Kardar-Parisi-Zhang (KPZ) and Edwards-Wilkinson semi-implicit Fourier steppers.
 pub mod kpz;
@@ -116,7 +116,7 @@ impl SemiImplicitFourierStepper {
     /// with 2/3-rule dealiasing and exact $k = 0$ mass conservation.
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn try_step_cahn_hilliard_1d<R: RngCore + ?Sized>(
+    pub fn try_step_cahn_hilliard_1d<R: Rng + ?Sized>(
         &self,
         phi: &mut [f64],
         mobility: f64,
@@ -179,7 +179,7 @@ impl SemiImplicitFourierStepper {
     /// Advances the 1D Cahn-Hilliard SPDE with 2/3-rule dealiasing; prefer [`Self::try_step_cahn_hilliard_1d`].
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn step_cahn_hilliard_1d<R: RngCore + ?Sized>(
+    pub fn step_cahn_hilliard_1d<R: Rng + ?Sized>(
         &self,
         phi: &mut [f64],
         mobility: f64,
@@ -196,7 +196,7 @@ impl SemiImplicitFourierStepper {
     /// Fallibly advances the 2D Cahn-Hilliard SPDE on a radix-2 `width x height` periodic grid with 2/3-rule dealiasing.
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn try_step_cahn_hilliard_2d<R: RngCore + ?Sized>(
+    pub fn try_step_cahn_hilliard_2d<R: Rng + ?Sized>(
         &self,
         phi: &mut [f64],
         width: usize,
@@ -273,7 +273,7 @@ impl SemiImplicitFourierStepper {
     /// Advances the 2D Cahn-Hilliard SPDE on a radix-2 `width x height` periodic grid; prefer [`Self::try_step_cahn_hilliard_2d`].
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn step_cahn_hilliard_2d<R: RngCore + ?Sized>(
+    pub fn step_cahn_hilliard_2d<R: Rng + ?Sized>(
         &self,
         phi: &mut [f64],
         width: usize,

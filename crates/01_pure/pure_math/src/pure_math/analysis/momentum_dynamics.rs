@@ -29,7 +29,7 @@
 use super::evolution::{EvolutionEngine, EvolutionError};
 use math_commons::math_kernel::types::sample_standard_normal_pair;
 use math_scalars::Vec2 as Vector2;
-use rand::RngCore;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 /// Minimum safe particle mass preventing division-by-zero in kinetic velocity derivatives.
@@ -256,7 +256,7 @@ where
     G: FnMut(Vector2<f64>) -> Vector2<f64>,
 {
     #[verified_engine::verified]
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut PhasePoint2D,
         aux: &mut G,
@@ -271,7 +271,7 @@ where
 
 impl EvolutionEngine<PhasePoint2D, Vector2<f64>> for HamiltonianLeapfrog2D {
     #[verified_engine::verified]
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut PhasePoint2D,
         aux: &mut Vector2<f64>,
@@ -338,7 +338,7 @@ impl LangevinBaoab2D {
         dt: f64,
     ) -> Result<(), EvolutionError>
     where
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
         G: FnMut(Vector2<f64>) -> Vector2<f64>,
         K: FnMut(f64) -> f64,
     {
@@ -399,7 +399,7 @@ where
     G: FnMut(Vector2<f64>) -> Vector2<f64>,
 {
     #[verified_engine::verified]
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut PhasePoint2D,
         aux: &mut G,

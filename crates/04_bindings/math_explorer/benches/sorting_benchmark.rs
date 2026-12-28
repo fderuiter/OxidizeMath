@@ -2,7 +2,7 @@
 use criterion::{Criterion, criterion_group, criterion_main};
 use math_explorer::cs::algorithms::sorting::divide_conquer::{merge_sort, quick_sort};
 use math_explorer::cs::algorithms::sorting::linear::radix_sort;
-use math_explorer::rand::Rng;
+use math_explorer::rand::RngExt;
 use math_explorer::rng::OxidizeRng;
 use std::hint::black_box;
 
@@ -21,7 +21,7 @@ fn criterion_benchmark(c: &mut Criterion) {
     let mut rng = OxidizeRng::default();
     let mut radix_data = Vec::with_capacity(100_000);
     for _ in 0..100_000 {
-        radix_data.push(rng.r#gen::<u32>() as u64); // avoid overflow
+        radix_data.push(rng.random::<u32>() as u64); // avoid overflow
     }
     group.bench_function("radix_sort", |b| {
         b.iter(|| radix_sort(black_box(&radix_data)))

@@ -145,7 +145,7 @@ serde = [
     "pure_math?/serde",
     "nalgebra?/serde-serialize",
     "num-complex?/serde",
-    "rand?/serde1",
+    "rand?/serde",
 ]
 
 [dev-dependencies]

@@ -2,12 +2,12 @@
 //! delegating to Tier 2 `engine_prob`.
 
 use engine_prob::{ContinuousDistribution, SeededSampler};
-use math_rng::RngCore;
+use math_rng::Rng;
 
 /// Deterministic sampling trait replacing `rand::distributions::Distribution`.
 pub trait RandDistribution<T> {
     /// Draws a single variate from `rng`.
-    fn sample<R: RngCore + ?Sized>(&self, rng: &mut R) -> T;
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> T;
 }
 
 /// Probability density trait matching the continuous valuation interface.
@@ -100,7 +100,7 @@ impl Distribution<f64> for Uniform {
 }
 
 impl RandDistribution<f64> for Uniform {
-    fn sample<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         self.inner.sample_with_rng(rng)
     }
 }
@@ -148,7 +148,7 @@ impl Distribution<f64> for Exp {
 }
 
 impl RandDistribution<f64> for Exp {
-    fn sample<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         self.inner.sample_with_rng(rng)
     }
 }
@@ -196,7 +196,7 @@ impl Distribution<f64> for Beta {
 }
 
 impl RandDistribution<f64> for Beta {
-    fn sample<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         self.inner.sample_with_rng(rng)
     }
 }

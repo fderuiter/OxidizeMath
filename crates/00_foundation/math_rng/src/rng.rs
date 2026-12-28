@@ -6,8 +6,9 @@ use crate::scalar::{
     RngScalar, sample_bounded_u64, sample_bounded_usize, sample_closed_open, sample_open,
     sample_symmetric_open,
 };
+use core::convert::Infallible;
 use rand_chacha::ChaCha8Rng;
-use rand_core::{CryptoRng, Error as RandError, RngCore, SeedableRng};
+use rand_core::{SeedableRng, TryCryptoRng, TryRng};
 
 /// Standard canonical base seed for reproducible simulations across native and WASM targets.
 pub const BASE_SEED: u64 = 0x0001_D1CE_CAFE_BABE;
@@ -199,26 +200,23 @@ impl SeedableRng for OxidizeRng {
     }
 }
 
-impl RngCore for OxidizeRng {
+impl TryRng for OxidizeRng {
+    type Error = Infallible;
+
     #[inline]
-    fn next_u32(&mut self) -> u32 {
-        self.inner.next_u32()
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        self.inner.try_next_u32()
     }
 
     #[inline]
-    fn next_u64(&mut self) -> u64 {
-        self.inner.next_u64()
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        self.inner.try_next_u64()
     }
 
     #[inline]
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        self.inner.fill_bytes(dest);
-    }
-
-    #[inline]
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), RandError> {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         self.inner.try_fill_bytes(dest)
     }
 }
 
-impl CryptoRng for OxidizeRng {}
+impl TryCryptoRng for OxidizeRng {}

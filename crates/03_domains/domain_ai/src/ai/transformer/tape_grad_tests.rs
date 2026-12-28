@@ -6,7 +6,7 @@ use crate::ai::transformer::{Decoder, Encoder, EncoderLayer};
 use engine_linalg::DenseVector as RowDVector;
 use engine_symbolic::tape_workspace_bytes;
 use math_memory::OwnedByteArena;
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 use verified_engine::engine::VerifiedEngine;
 
 fn random_matrix(rows: usize, cols: usize, rng: &mut impl Rng) -> DMatrix<f64> {

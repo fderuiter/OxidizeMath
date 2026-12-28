@@ -245,11 +245,6 @@ allowlist = [
 ]
 
 [[unused_dependencies]]
-crate = "oxidize_core"
-dependency = "getrandom"
-reason = "Activates the getrandom js backend feature on wasm32-unknown-unknown for rand without direct Rust imports"
-
-[[unused_dependencies]]
 crate = "crates/04_bindings/markdown_tests"
 dependency = "unified_verification"
 reason = "Required in [dev-dependencies] by workspace library doctest harness policy so Markdown doctests can import unified_verification"

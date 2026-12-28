@@ -20,7 +20,7 @@ use oxidizemath::biology::diffusion::FiniteDifference2D;
 use oxidizemath::biology::diffusion::SpatialDiffusion;
 use oxidizemath::biology::morphogenesis::ReactionKinetics;
 use oxidizemath::biology::morphogenesis::TuringSystem;
-use oxidizemath::rand::Rng;
+use oxidizemath::rand::RngExt;
 use oxidizemath::rng::OxidizeRng;
 use std::sync::Arc;
 
@@ -421,8 +421,8 @@ impl MorphogenesisTool {
             for y in y0..=y1 {
                 for x in x0..=x1 {
                     let idx = flatten_2d_index(x, y, width);
-                    let u_val = 0.50_f64 + rng.gen_range(-0.02_f64..=0.02_f64);
-                    let v_val = 0.25_f64 + rng.gen_range(-0.02_f64..=0.02_f64);
+                    let u_val = 0.50_f64 + rng.random_range(-0.02_f64..=0.02_f64);
+                    let v_val = 0.25_f64 + rng.random_range(-0.02_f64..=0.02_f64);
                     system.u_mut()[idx] = u_val.clamp(0.0, 1.0);
                     system.v_mut()[idx] = v_val.clamp(0.0, 1.0);
                 }

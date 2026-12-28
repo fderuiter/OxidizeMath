@@ -4,7 +4,7 @@
 use super::super::super::evolution::{EvolutionEngine, EvolutionError};
 use super::{Adam, AdamState, AdamState2D, OptimizationError, Optimizer, SGD};
 use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField, Vec2 as Vector2};
-use rand::RngCore;
+use rand::Rng;
 
 #[inline]
 pub(super) fn check_vector_dims(expected: usize, actual: usize) -> Result<(), OptimizationError> {
@@ -131,7 +131,7 @@ fn adam_step_slices<T: RealField + Copy>(
 }
 
 impl<T: RealField + Copy> EvolutionEngine<DMatrix<T>, DMatrix<T>> for SGD<T> {
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut DMatrix<T>,
         aux: &mut DMatrix<T>,
@@ -151,7 +151,7 @@ impl<T: RealField + Copy> EvolutionEngine<DMatrix<T>, DMatrix<T>> for SGD<T> {
 }
 
 impl<T: RealField + Copy> EvolutionEngine<DVector<T>, DVector<T>> for SGD<T> {
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut DVector<T>,
         aux: &mut DVector<T>,
@@ -172,7 +172,7 @@ impl<T: RealField + Copy> EvolutionEngine<DVector<T>, DVector<T>> for SGD<T> {
 
 impl<T: RealField + Copy> EvolutionEngine<Vector2<T>, Vector2<T>> for SGD<T> {
     #[verified_engine::verified]
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut Vector2<T>,
         aux: &mut Vector2<T>,
@@ -269,7 +269,7 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash> Adam<T, Key> {
 impl<T: RealField + Copy, Key: Eq + std::hash::Hash>
     EvolutionEngine<DMatrix<T>, (DMatrix<T>, &mut AdamState<T>)> for Adam<T, Key>
 {
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut DMatrix<T>,
         aux: &mut (DMatrix<T>, &mut AdamState<T>),
@@ -290,7 +290,7 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash>
 impl<T: RealField + Copy, Key: Eq + std::hash::Hash>
     EvolutionEngine<DVector<T>, (DVector<T>, &mut AdamState<T>)> for Adam<T, Key>
 {
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut DVector<T>,
         aux: &mut (DVector<T>, &mut AdamState<T>),
@@ -312,7 +312,7 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash>
     EvolutionEngine<Vector2<T>, (Vector2<T>, &mut AdamState2D<T>)> for Adam<T, Key>
 {
     #[verified_engine::verified]
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut Vector2<T>,
         aux: &mut (Vector2<T>, &mut AdamState2D<T>),

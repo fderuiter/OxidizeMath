@@ -3,7 +3,7 @@ use crate::error::{DiffeqError, carve_scalars};
 use crate::system::{SdeSystem, StochasticCalculus};
 use math_commons::math_kernel::types::{Scalar, fill_standard_normal, flatten_2d_index};
 use math_memory::{ByteArena, SolverWorkspace};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Multivariate Euler-Maruyama (Itô) and Euler-Heun (Stratonovich) stochastic integrator for
 /// $dX_t = f(t, X_t)\,dt + G(t, X_t)\,dW_t$.
@@ -54,7 +54,7 @@ impl EulerMaruyamaSolver {
     /// Returns [`DiffeqError::InvalidStepSize`] if `dt < 0` or non-finite, [`DiffeqError::BufferTooSmall`]
     /// if `state.len() < system.state_dim()`, or [`DiffeqError::Math`] if `workspace` is undersized.
     #[verified_engine::verified]
-    pub fn try_step<T: Scalar, S: SdeSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn try_step<T: Scalar, S: SdeSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         t: T,
@@ -94,7 +94,7 @@ impl EulerMaruyamaSolver {
     /// # Panics
     /// Panics if `dt < 0`, `state` is undersized, or `workspace` is too small; prefer [`Self::try_step`].
     #[verified_engine::verified]
-    pub fn step<T: Scalar, S: SdeSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn step<T: Scalar, S: SdeSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         t: T,

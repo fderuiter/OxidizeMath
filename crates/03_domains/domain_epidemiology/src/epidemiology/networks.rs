@@ -1,7 +1,7 @@
 mod builder;
 pub use builder::{NetworkEpidemicModelBuilder, NetworkModelError};
 
-use math_rng::{RngCore as Rng, sample_bounded_usize, sample_closed_open};
+use math_rng::{Rng, sample_bounded_usize, sample_closed_open};
 use std::f32::consts::TAU;
 
 /// Calculates R0 for a heterogeneous network.

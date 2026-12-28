@@ -1,5 +1,5 @@
 use super::types::ClinicalTrialError;
-use math_rng::{RngCore as Rng, sample_bounded_usize};
+use math_rng::{Rng, sample_bounded_usize};
 use std::collections::HashMap;
 
 /// Represents the group assignment for a patient in a clinical trial.

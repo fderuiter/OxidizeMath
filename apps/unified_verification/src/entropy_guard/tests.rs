@@ -287,6 +287,16 @@ fn test_ast_terminal_segment_matching_and_deterministic_identifiers() {
     assert!(has_match(&violations, "'random()'", "at line 3"));
     assert!(has_match(&violations, "'thread_rng()'", "at line 4"));
     assert!(has_match(&violations, "'SystemTime::now()'", "at line 5"));
+
+    let rand_010_rs = write_fixture(
+        &dir,
+        "unseeded_rand_010.rs",
+        "pub fn bad() {\n    let _a = rand::rng();\n    let _b: u8 = rand::make_rng();\n}\n",
+    );
+    let violations = check_entropy(&[rand_010_rs.to_str().unwrap().to_string()]);
+    assert_eq!(violations.len(), 2, "Expected 2 violations: {violations:?}");
+    assert!(has_match(&violations, "'rand::rng()'", "at line 2"));
+    assert!(has_match(&violations, "'make_rng()'", "at line 3"));
 }
 
 #[test]

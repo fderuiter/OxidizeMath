@@ -101,7 +101,7 @@ pub(super) const TRAIT_CONTRACT_ALLOWLIST: &[&str] = &[
     "Rem",
     "RemAssign",
     "Ring",
-    "RngCore",
+    "Rng",
     "Scalar",
     "SdeSystem",
     "SeedableRng",

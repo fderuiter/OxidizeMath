@@ -8,7 +8,7 @@ use crate::traits::{DiscreteDistribution, LogDensity, Quantile, SeededSampler};
 use alloc::vec::Vec;
 use libm::log;
 use math_commons::math_kernel::types::sample_categorical_index;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 fn validate_weights(weights: &[f64]) -> Result<f64, ProbError> {
     if weights.is_empty() {
@@ -105,7 +105,7 @@ impl Quantile<u64> for Categorical<'_> {
 }
 
 impl SeededSampler<u64> for Categorical<'_> {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         sample_categorical_index(self.weights, rng).unwrap_or(0) as u64
     }
 }
@@ -188,7 +188,7 @@ impl Quantile<u64> for CategoricalOwned {
 
 #[cfg(feature = "alloc")]
 impl SeededSampler<u64> for CategoricalOwned {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         self.as_view().sample_with_rng(rng)
     }
 }

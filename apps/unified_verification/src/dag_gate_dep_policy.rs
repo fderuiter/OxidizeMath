@@ -38,7 +38,7 @@ const FORBIDDEN_EXTERNAL_DEPS: &[(&str, &str)] = &[
 const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[
     (
         "rand",
-        "Use `math_rng` (`OxidizeRng`, `RngCore`, `sample_closed_open`, `sample_symmetric_open`, `sample_bounded_usize`) or `oxidize_core::rng` instead of depending directly on `rand`.",
+        "Use `math_rng` (`OxidizeRng`, `Rng`, `sample_closed_open`, `sample_symmetric_open`, `sample_bounded_usize`) or `oxidize_core::rng` instead of depending directly on `rand`.",
     ),
     (
         "num-complex",

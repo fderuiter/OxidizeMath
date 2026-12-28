@@ -16,7 +16,7 @@ mod ui;
 use crate::framework::CalloutManager;
 use crate::oxidize_core::rng::{OxidizeRng, BASE_SEED};
 use egui_plot::PlotPoint;
-use oxidizemath::math_rng::RngCore;
+use oxidizemath::math_rng::Rng;
 use oxidizemath::pure_math::statistics::bootstrap::{sample_median_in_place, BootstrapWorkspace};
 use oxidizemath::pure_math::statistics::kelly::{
     drawdown_constrained_kelly, expected_growth_rate, expected_value, kelly_fraction,

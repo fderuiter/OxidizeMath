@@ -47,11 +47,11 @@
 //! // 2. Initialize with Random Noise
 //! // A uniform state would be stable without noise
 //! use math_explorer::rng::OxidizeRng;
-//! use math_explorer::rand::Rng;
+//! use math_explorer::rand::RngExt;
 //! let mut rng = OxidizeRng::default();
 //! for i in 0..n {
-//!     system.u_mut()[i] = 1.0 + rng.gen_range(-0.1..0.1); // Add some perturbation
-//!     system.v_mut()[i] = 0.5 + rng.gen_range(-0.1..0.1);
+//!     system.u_mut()[i] = 1.0 + rng.random_range(-0.1..0.1); // Add some perturbation
+//!     system.v_mut()[i] = 0.5 + rng.random_range(-0.1..0.1);
 //! }
 //!
 //! // 3. Run Simulation

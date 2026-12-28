@@ -1,6 +1,6 @@
 //! Chunked branchless red-black Metropolis sweep helpers for [`super::SpinLattice`].
 
-use math_rng::RngCore;
+use math_rng::Rng;
 
 const TWO_POW_32: f64 = 4_294_967_296.0;
 const SWEEP_CHUNK: usize = 32;

@@ -6,7 +6,7 @@ use crate::pure_math::analysis::stochastic::{GillespieSolver, StochasticError, S
 use math_scalars::RealField;
 use num_traits::ToPrimitive;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
+use rand::RngExt;
 
 impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     /// Generates a sample trajectory `(time, state)` from the CTMC via Gillespie's algorithm.
@@ -162,7 +162,7 @@ impl ContinuousMarkovChain<f64> {
                 sojourn_times[state] += max_time - time;
                 break;
             }
-            let u = rng.r#gen::<f64>().max(f64::MIN_POSITIVE);
+            let u = rng.random::<f64>().max(f64::MIN_POSITIVE);
             let dt = -u.ln() / rate;
             if time + dt >= max_time {
                 sojourn_times[state] += max_time - time;
@@ -207,7 +207,7 @@ impl ContinuousMarkovChain<f64> {
 
     #[verified_engine::verified]
     fn step_jump_oxidize(&self, state: usize, total_rate: f64, rng: &mut OxidizeRng) -> usize {
-        let target = rng.r#gen::<f64>() * total_rate;
+        let target = rng.random::<f64>() * total_rate;
         let mut cumulative = 0.0_f64;
         let mut fallback = state;
         for j in 0..self.num_states {

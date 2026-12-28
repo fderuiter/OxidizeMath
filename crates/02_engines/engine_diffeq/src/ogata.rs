@@ -5,7 +5,7 @@
 use crate::error::DiffeqError;
 use math_rng::RngScalar;
 use math_scalars::ComplexField;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// A single simulated arrival event from a multivariate Hawkes point process.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -170,7 +170,7 @@ impl OgataThinningSolver {
     /// Returns [`DiffeqError::InvalidParameter`] if `horizon <= 0` or non-finite, or
     /// [`DiffeqError::BufferTooSmall`] if `excitation_scratch.len() < params.dim() * params.dim()`.
     #[verified_engine::verified]
-    pub fn try_simulate_into<R: RngCore + ?Sized>(
+    pub fn try_simulate_into<R: Rng + ?Sized>(
         params: &HawkesParams<'_>,
         horizon: f64,
         rng: &mut R,

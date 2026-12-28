@@ -3,7 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "no_std_engine"))]
 
 use math_scalars::RealField;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 const INV_TWO_POW_53_F64: f64 = 1.0 / ((1_u64 << 53) as f64);
 
@@ -20,13 +20,13 @@ pub trait RngScalar: RealField {
     fn from_dyadic_53_open(raw_53: u64) -> Self;
 
     /// Draws a uniform scalar on `[0, 1)` using full IEEE-754 significand precision.
-    fn sample_closed_open<R: RngCore + ?Sized>(rng: &mut R) -> Self;
+    fn sample_closed_open<R: Rng + ?Sized>(rng: &mut R) -> Self;
 
     /// Draws a strictly open uniform scalar on `(0, 1)` safe for `ln()` and `probit()` transforms.
-    fn sample_open<R: RngCore + ?Sized>(rng: &mut R) -> Self;
+    fn sample_open<R: Rng + ?Sized>(rng: &mut R) -> Self;
 
     /// Draws a symmetric open uniform scalar on `(-1, 1)`.
-    fn sample_symmetric_open<R: RngCore + ?Sized>(rng: &mut R) -> Self;
+    fn sample_symmetric_open<R: Rng + ?Sized>(rng: &mut R) -> Self;
 }
 
 impl<T: RealField> RngScalar for T {
@@ -53,21 +53,21 @@ impl<T: RealField> RngScalar for T {
     }
 
     #[inline]
-    fn sample_closed_open<R: RngCore + ?Sized>(rng: &mut R) -> Self {
+    fn sample_closed_open<R: Rng + ?Sized>(rng: &mut R) -> Self {
         let u = T::uniform_closed_open_from_u64(rng.next_u64());
         debug_assert!(u >= T::ZERO && u < T::ONE);
         u
     }
 
     #[inline]
-    fn sample_open<R: RngCore + ?Sized>(rng: &mut R) -> Self {
+    fn sample_open<R: Rng + ?Sized>(rng: &mut R) -> Self {
         let u = T::uniform_open_from_u64(rng.next_u64());
         debug_assert!(u > T::ZERO && u < T::ONE);
         u
     }
 
     #[inline]
-    fn sample_symmetric_open<R: RngCore + ?Sized>(rng: &mut R) -> Self {
+    fn sample_symmetric_open<R: Rng + ?Sized>(rng: &mut R) -> Self {
         let u = Self::sample_open(rng);
         let sym = T::TWO * u - T::ONE;
         debug_assert!(sym > -T::ONE && sym < T::ONE);
@@ -77,19 +77,19 @@ impl<T: RealField> RngScalar for T {
 
 /// Samples a uniform floating-point scalar in `[0, 1)`.
 #[inline]
-pub fn sample_closed_open<T: RngScalar, R: RngCore + ?Sized>(rng: &mut R) -> T {
+pub fn sample_closed_open<T: RngScalar, R: Rng + ?Sized>(rng: &mut R) -> T {
     T::sample_closed_open(rng)
 }
 
 /// Samples a strictly open uniform floating-point scalar in `(0, 1)`.
 #[inline]
-pub fn sample_open<T: RngScalar, R: RngCore + ?Sized>(rng: &mut R) -> T {
+pub fn sample_open<T: RngScalar, R: Rng + ?Sized>(rng: &mut R) -> T {
     T::sample_open(rng)
 }
 
 /// Samples a symmetric open uniform floating-point scalar in `(-1, 1)`.
 #[inline]
-pub fn sample_symmetric_open<T: RngScalar, R: RngCore + ?Sized>(rng: &mut R) -> T {
+pub fn sample_symmetric_open<T: RngScalar, R: Rng + ?Sized>(rng: &mut R) -> T {
     T::sample_symmetric_open(rng)
 }
 
@@ -141,10 +141,7 @@ impl math_diagnostics::Diagnostic for RngError {
 
 /// Fallible companion to [`sample_bounded_u64`] returning [`RngError::ZeroUpperBound`] if `upper == 0`.
 #[inline]
-pub fn try_sample_bounded_u64<R: RngCore + ?Sized>(
-    rng: &mut R,
-    upper: u64,
-) -> Result<u64, RngError> {
+pub fn try_sample_bounded_u64<R: Rng + ?Sized>(rng: &mut R, upper: u64) -> Result<u64, RngError> {
     if upper == 0 {
         return Err(RngError::ZeroUpperBound);
     }
@@ -171,13 +168,13 @@ pub fn try_sample_bounded_u64<R: RngCore + ?Sized>(
 ///
 /// Panics if `upper == 0`. Prefer [`try_sample_bounded_u64`] when `upper` is caller-supplied.
 #[inline]
-pub fn sample_bounded_u64<R: RngCore + ?Sized>(rng: &mut R, upper: u64) -> u64 {
+pub fn sample_bounded_u64<R: Rng + ?Sized>(rng: &mut R, upper: u64) -> u64 {
     try_sample_bounded_u64(rng, upper).expect("sample_bounded_u64 upper bound must be > 0")
 }
 
 /// Fallible companion to [`sample_bounded_usize`] returning [`RngError::ZeroUpperBound`] if `upper == 0`.
 #[inline]
-pub fn try_sample_bounded_usize<R: RngCore + ?Sized>(
+pub fn try_sample_bounded_usize<R: Rng + ?Sized>(
     rng: &mut R,
     upper: usize,
 ) -> Result<usize, RngError> {
@@ -196,16 +193,13 @@ pub fn try_sample_bounded_usize<R: RngCore + ?Sized>(
 ///
 /// Panics if `upper == 0`. Prefer [`try_sample_bounded_usize`] when `upper` is caller-supplied.
 #[inline]
-pub fn sample_bounded_usize<R: RngCore + ?Sized>(rng: &mut R, upper: usize) -> usize {
+pub fn sample_bounded_usize<R: Rng + ?Sized>(rng: &mut R, upper: usize) -> usize {
     try_sample_bounded_usize(rng, upper).expect("sample_bounded_usize upper bound must be > 0")
 }
 
 /// Fills `shifts` with independent `[0, 1)` Cranley-Patterson shift scalars without heap allocation.
 #[inline]
-pub fn fill_cranley_patterson_shifts<T: RngScalar, R: RngCore + ?Sized>(
-    shifts: &mut [T],
-    rng: &mut R,
-) {
+pub fn fill_cranley_patterson_shifts<T: RngScalar, R: Rng + ?Sized>(shifts: &mut [T], rng: &mut R) {
     for slot in shifts.iter_mut() {
         *slot = T::sample_closed_open(rng);
     }
@@ -214,14 +208,14 @@ pub fn fill_cranley_patterson_shifts<T: RngScalar, R: RngCore + ?Sized>(
 /// Draws a standard normal $\mathcal{N}(0, 1)$ `f64` variate via Wichura's AS 241 minimax
 /// rational inverse-CDF (`probit`) transform on a single open-unit uniform draw (`0`-ULP `libm::sqrt` `#![no_std]`).
 #[inline]
-pub fn sample_standard_normal_f64<R: RngCore + ?Sized>(rng: &mut R) -> f64 {
+pub fn sample_standard_normal_f64<R: Rng + ?Sized>(rng: &mut R) -> f64 {
     let u: f64 = sample_open(rng);
     acklam_probit_f64(u)
 }
 
 /// Draws a standard normal $\mathcal{N}(0, 1)$ variate converted to `T`.
 #[inline]
-pub fn sample_standard_normal<T: RngScalar, R: RngCore + ?Sized>(rng: &mut R) -> T {
+pub fn sample_standard_normal<T: RngScalar, R: Rng + ?Sized>(rng: &mut R) -> T {
     T::from_unit_f64(sample_standard_normal_f64(rng))
 }
 

@@ -6,7 +6,7 @@ use super::core::{CorrelationMatrix, Probability};
 use super::transforms::{fast_norm_cdf, fast_norm_inv};
 use crate::error::CopulaError;
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
-use math_rng::RngCore;
+use math_rng::Rng;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::statistics::qmc::{HaltonView, MAX_HALTON_DIM};
 
