@@ -30,6 +30,6 @@ fn test_wasm_optics_wave_tab_and_presets() {
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1024.0, 768.0))),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
     assert!(out.platform_output.accesskit_update.is_some());
 }

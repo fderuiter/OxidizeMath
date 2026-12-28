@@ -4,6 +4,7 @@ use crate::wasm_startup::{
     is_safe_mode_quarantine_active, mark_boot_initialized, notify_first_interactive_frame_rendered,
     notify_js_boot_complete, select_error_category_dom,
 };
+use gui_framework::headless;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
@@ -319,15 +320,11 @@ fn step_wasm_lenia_gif_frames(
 ) {
     assert_eq!(framework.active_gif_progress(), Some((0, 3)));
     for expected in [Some((1, 3)), Some((2, 3)), None] {
-        let _ = ctx.run(raw.clone(), |ctx| framework.show(ctx, "biology"));
+        let _ = headless::run(ctx, raw.clone(), |ctx| framework.show(ctx, "biology"));
         assert_eq!(framework.active_gif_progress(), expected);
     }
-    assert!(framework
-        .export
-        .queue
-        .last_exported_bytes
-        .as_deref()
-        .is_some_and(|b| b.starts_with(b"GIF89a")));
+    let bytes = framework.export.queue.last_exported_bytes.as_deref();
+    assert!(bytes.is_some_and(|b| b.starts_with(b"GIF89a")));
 }
 
 #[cfg(feature = "biology")]
@@ -343,7 +340,7 @@ fn run_wasm_lenia_export_format(
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw.clone(), |ctx| {
+    let _ = headless::run(ctx, raw.clone(), |ctx| {
         framework.export.show_modal = true;
         framework.queue_export(fmt);
         framework.show(ctx, "biology");

@@ -346,7 +346,7 @@ impl SimulationRunner for MorphogenesisKineticsRunner {
         StateSnapshot {
             width: self.width,
             height: self.height,
-            pixels: Arc::new(std::sync::RwLock::new(image.pixels)),
+            pixels: Arc::new(std::sync::RwLock::new(image.pixels().to_vec())),
             custom_data: Vec::new(),
             structured_data: Some(Box::new(MorphoSnapshotData {
                 u_data,

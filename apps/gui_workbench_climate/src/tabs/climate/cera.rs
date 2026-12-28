@@ -333,7 +333,7 @@ impl InteractiveTool for CeraTool {
         "climate"
     }
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("CERA Climate Representation Alignment");
             self.draw_controls(ui);
             ui.separator();

@@ -52,11 +52,11 @@ mod native {
     }
 
     pub(crate) fn undo_accelerator() -> Accelerator {
-        Accelerator::new(Some(Modifiers::SUPER), Code::KeyZ)
+        Accelerator::new(Modifiers::META, Code::KeyZ)
     }
 
     pub(crate) fn redo_accelerator() -> Accelerator {
-        Accelerator::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyZ)
+        Accelerator::new(Modifiers::META | Modifiers::SHIFT, Code::KeyZ)
     }
 
     pub(in crate::app::macos_menu) fn build_edit_menu(app: &MathExplorerApp) -> Submenu {

@@ -244,6 +244,16 @@ where
     });
 }
 
+/// Reads a browser `File` dropped on `plot_id` and queues its CSV datasets for the next frame.
+pub(crate) fn import_browser_csv_file(ctx: &egui::Context, plot_id: egui::Id, file: File) {
+    let ctx = ctx.clone();
+    spawn_file_read(file, move |outcome| {
+        if let Some(res) = outcome {
+            super::process_plot_csv_import(&ctx, plot_id, res);
+        }
+    });
+}
+
 /// Opens a native browser file selection dialog via a temporary hidden `<input type="file">`.
 ///
 /// Removes the temporary `<input>` node and drops event listener closures after `change` or

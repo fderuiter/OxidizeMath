@@ -7,7 +7,11 @@ use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureId};
 use std::collections::HashMap;
 
 fn apply_textures_delta(atlas: &mut HashMap<TextureId, ColorImage>, delta: &egui::TexturesDelta) {
-    for (id, img_delta) in &delta.set {
+    for (id, img_delta) in delta
+        .set
+        .iter()
+        .flat_map(|(id, deltas)| deltas.iter().map(move |d| (id, d)))
+    {
         let egui::ImageData::Color(patch) = &img_delta.image;
         if let Some([ox, oy]) = img_delta.pos {
             if let Some(dst) = atlas.get_mut(id) {
@@ -17,7 +21,7 @@ fn apply_textures_delta(atlas: &mut HashMap<TextureId, ColorImage>, delta: &egui
                         if ox + px < dst_w && oy + py < dst.height() {
                             let src_i = flatten_2d_index(px, py, patch.width());
                             let dst_i = flatten_2d_index(ox + px, oy + py, dst_w);
-                            dst.pixels[dst_i] = patch.pixels[src_i];
+                            dst.pixels_mut()[dst_i] = patch.pixels()[src_i];
                         }
                     }
                 }
@@ -37,7 +41,7 @@ fn sample_tex(tex: Option<&ColorImage>, uv: Pos2) -> Color32 {
     }
     let tx = ((uv.x.clamp(0.0, 1.0) * img.width() as f32) as usize).min(img.width() - 1);
     let ty = ((uv.y.clamp(0.0, 1.0) * img.height() as f32) as usize).min(img.height() - 1);
-    img.pixels[flatten_2d_index(tx, ty, img.width())]
+    img.pixels()[flatten_2d_index(tx, ty, img.width())]
 }
 
 fn blend_premultiplied(dst: Color32, v_col: Color32, t_col: Color32) -> Color32 {
@@ -110,7 +114,8 @@ fn rasterize_triangle(
                 );
                 let v_col = interpolate_vertex_color(&verts, [w0, w1, w2]);
                 let idx = flatten_2d_index(px, py, w);
-                fb.pixels[idx] = blend_premultiplied(fb.pixels[idx], v_col, sample_tex(tex, uv));
+                fb.pixels_mut()[idx] =
+                    blend_premultiplied(fb.pixels()[idx], v_col, sample_tex(tex, uv));
             }
         }
     }
@@ -136,14 +141,15 @@ pub fn try_render_ui_to_png(
             screen_rect: Some(screen),
             ..Default::default()
         };
-        let out = ctx.run(raw, |c| {
-            egui::CentralPanel::default().show(c, &mut render_fn);
+        let mut out = ctx.run_pass(raw, |c| {
+            c.root_ui(|root_ui| egui::CentralPanel::default().show(root_ui, &mut render_fn));
         });
         apply_textures_delta(&mut atlas, &out.textures_delta);
+        out.textures_delta.clear();
         clipped = ctx.tessellate(out.shapes, 1.0);
     }
 
-    let bg = ctx.style().visuals.panel_fill;
+    let bg = ctx.global_style().visuals.panel_fill;
     let mut fb = ColorImage::new([w, h], vec![bg; w * h]);
     for prim in &clipped {
         if let egui::epaint::Primitive::Mesh(mesh) = &prim.primitive {

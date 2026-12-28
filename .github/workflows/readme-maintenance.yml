@@ -94,11 +94,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Set up Playwright Chromium & Pillow (Social Preview Only)
+      - name: Set up Playwright Chromium (Social Preview Only)
         if: inputs.capture_workbench_pngs != true
         uses: ./.github/actions/setup-playwright
-        with:
-          install-pillow: "true"
       - name: Render Social Preview PNG Only
         if: inputs.capture_workbench_pngs != true
         shell: bash
@@ -114,8 +112,6 @@ jobs:
       - name: Set up WebAssembly and Playwright tooling
         if: inputs.capture_workbench_pngs == true
         uses: ./.github/actions/setup-wasm-web
-        with:
-          install-pillow: "true"
       - name: Build Math Explorer WebAssembly App
         if: inputs.capture_workbench_pngs == true
         working-directory: apps/math_explorer_gui

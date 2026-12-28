@@ -6,7 +6,8 @@ fn click_analyze_button(ctx: &egui::Context, tool: &mut FactorizationTool) {
         egui::Pos2::ZERO,
         egui::vec2(800.0, 600.0),
     ));
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: rect,
             ..Default::default()
@@ -44,7 +45,8 @@ fn click_analyze_button(ctx: &egui::Context, tool: &mut FactorizationTool) {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: rect,
             events,

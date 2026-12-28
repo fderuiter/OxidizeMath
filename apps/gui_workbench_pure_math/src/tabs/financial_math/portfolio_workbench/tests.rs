@@ -59,7 +59,8 @@ fn test_all_four_views_export_non_empty_datasets_and_render_cleanly() {
             .all(|(_, pts)| !pts.is_empty()
                 && pts.iter().all(|[x, y]| x.is_finite() && y.is_finite())));
 
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             eframe::egui::RawInput {
                 screen_rect,
                 ..Default::default()

@@ -32,7 +32,7 @@ impl PotentialFlowTool {
             && !self.canvas_stamp_mode;
         let probe_readout = self.show_probe.then(|| self.evaluate_probe());
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let dark = ui.visuals().dark_mode || self.high_contrast;
             let palette = SemanticPalette::from_visuals(ui.visuals());
             let mut pointer_coord: Option<[f64; 2]> = None;

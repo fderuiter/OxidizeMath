@@ -400,7 +400,8 @@ fn test_canvas_click_to_kick_and_tab_traversal() {
     ctx.enable_accesskit();
     let mut ui_tool = ClosedLoopControlTool::default();
     let screen = Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 800.0)));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -409,7 +410,8 @@ fn test_canvas_click_to_kick_and_tab_traversal() {
     );
     let before_len = ui_tool.pipeline.controlled_trace.len();
     let click_pos = Pos2::new(760.0, 95.0);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: screen,
             events: vec![
@@ -435,7 +437,8 @@ fn test_canvas_click_to_kick_and_tab_traversal() {
         ui_tool.pipeline.last_kick_vec.is_some()
             || ui_tool.pipeline.controlled_trace.len() >= before_len
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: screen,
             events: vec![Event::Key {

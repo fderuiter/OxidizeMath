@@ -48,26 +48,25 @@ fn count_rear_over_front_overdraws(segments: &[([f64; 2], [f64; 2], f64)]) -> us
 fn run_viewport_frame(
     ctx: &egui::Context,
     id: &'static str,
-    events: Vec<egui::Event>,
+    mut events: Vec<egui::Event>,
     modifiers: egui::Modifiers,
     camera: &mut Camera3D,
 ) -> egui::Id {
+    events.insert(0, egui::Event::ModifiersChanged(modifiers));
     let mut captured_id = egui::Id::NULL;
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
-            modifiers,
             events,
             ..Default::default()
         },
-        |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                captured_id = Plot3DViewport::new(id, 4.0)
-                    .show(ui, camera, |_| {})
-                    .response
-                    .id;
-            });
+        |ui| {
+            captured_id = Plot3DViewport::new(id, 4.0)
+                .show(ui, camera, |_| {})
+                .response
+                .id;
         },
     );
     captured_id
@@ -369,13 +368,11 @@ fn run_builder_viewport_frame(
 ) -> (usize, usize) {
     let mut item_count = 0;
     let mut sidecar_ptr = 0;
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            Plot3DViewport::new(id, 4.0).show(ui, &mut cam, |plot_ui| {
-                builder.finish(plot_ui);
-                item_count = plot_ui.item_count();
-                sidecar_ptr = plot_ui.sidecar_3d().unwrap().shared_ptr();
-            });
+    let _ = gui_framework::headless::run_central(ctx, egui::RawInput::default(), |ui| {
+        Plot3DViewport::new(id, 4.0).show(ui, &mut cam, |plot_ui| {
+            builder.finish(plot_ui);
+            item_count = plot_ui.item_count();
+            sidecar_ptr = plot_ui.sidecar_3d().unwrap().shared_ptr();
         });
     });
     (item_count, sidecar_ptr)
@@ -451,9 +448,9 @@ fn test_120x120_surface_morphogenesis_batches_single_item_and_caches_idle_scene(
         )),
         ..Default::default()
     };
-    let _ = ctx.run(screen.clone(), |c| morpho.show(c));
+    let _ = gui_framework::headless::run(&ctx, screen.clone(), |c| morpho.show(c));
     assert_eq!(morpho.scene_builder.primitive_count(), 28_800);
     let ptr_1 = morpho.scene_builder.sidecar().shared_ptr();
-    let _ = ctx.run(screen, |c| morpho.show(c));
+    let _ = gui_framework::headless::run(&ctx, screen, |c| morpho.show(c));
     assert_eq!(ptr_1, morpho.scene_builder.sidecar().shared_ptr());
 }

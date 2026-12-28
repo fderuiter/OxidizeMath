@@ -40,7 +40,7 @@ fn test_camera_snapping() {
 fn test_camera_qe_zoom_directions_and_r_shortcut_reset() {
     let ctx = egui::Context::default();
     let mut camera = Camera3D::new(0.25, -0.35, 1.0);
-    let resp_id = egui::Id::new("cam_kbd_focus");
+    let resp_id = egui::Id::unique("cam_kbd_focus");
 
     let run_key = |cam: &mut Camera3D, key: egui::Key| {
         for pressed in [true, false] {
@@ -51,13 +51,17 @@ fn test_camera_qe_zoom_directions_and_r_shortcut_reset() {
                 repeat: false,
                 modifiers: egui::Modifiers::NONE,
             }]);
-            let _ = ctx.run(raw, |sub_ctx| {
+            let _ = gui_framework::headless::run(&ctx, raw, |sub_ctx| {
                 sub_ctx.memory_mut(|m| m.request_focus(resp_id));
-                egui::CentralPanel::default().show(sub_ctx, |ui| {
-                    let rect =
-                        egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(300.0, 300.0));
-                    let resp = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
-                    cam.handle_interaction(&resp, ui);
+                sub_ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        let rect = egui::Rect::from_min_size(
+                            egui::pos2(20.0, 20.0),
+                            egui::vec2(300.0, 300.0),
+                        );
+                        let resp = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
+                        cam.handle_interaction(&resp, ui);
+                    })
                 });
             });
         }
@@ -111,18 +115,16 @@ fn test_camera_gesture_filtering_secondary_and_callout_drags() {
     let mut camera = Camera3D::default();
     let mut plot_rect = egui::Rect::NOTHING;
 
-    let _ = ctx.run(screen_input(Vec::new()), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            plot_rect = Plot3DViewport::new("filter_plot", 5.0)
-                .show(ui, &mut camera, |plot_ui| {
-                    plot_ui.line(Line::new(
-                        "axis",
-                        PlotPoints::new(vec![[-1.0, 0.0], [1.0, 0.0]]),
-                    ));
-                })
-                .response
-                .rect;
-        });
+    let _ = gui_framework::headless::run_central(&ctx, screen_input(Vec::new()), |ui| {
+        plot_rect = Plot3DViewport::new("filter_plot", 5.0)
+            .show(ui, &mut camera, |plot_ui| {
+                plot_ui.line(Line::new(
+                    "axis",
+                    PlotPoints::new(vec![[-1.0, 0.0], [1.0, 0.0]]),
+                ));
+            })
+            .response
+            .rect;
     });
 
     let c = plot_rect.center();
@@ -131,22 +133,18 @@ fn test_camera_gesture_filtering_secondary_and_callout_drags() {
         c + egui::vec2(50.0, 30.0),
         egui::PointerButton::Secondary,
     ) {
-        let _ = ctx.run(screen_input(evs), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                Plot3DViewport::new("filter_plot", 5.0).show(ui, &mut camera, |_| {});
-            });
+        let _ = gui_framework::headless::run_central(&ctx, screen_input(evs), |ui| {
+            Plot3DViewport::new("filter_plot", 5.0).show(ui, &mut camera, |_| {});
         });
     }
     assert_eq!(camera, Camera3D::default());
 
     for evs in drag_frames(c, c + egui::vec2(45.0, -25.0), egui::PointerButton::Primary) {
-        let _ = ctx.run(screen_input(evs), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                Plot3DViewport::new("filter_plot", 5.0).show(ui, &mut camera, |plot_ui| {
-                    let pid = plot_ui.plot_id();
-                    plot_ui.ctx().data_mut(|d| {
-                        d.insert_temp(pid.with("dragging_callout"), true);
-                    });
+        let _ = gui_framework::headless::run_central(&ctx, screen_input(evs), |ui| {
+            Plot3DViewport::new("filter_plot", 5.0).show(ui, &mut camera, |plot_ui| {
+                let pid = plot_ui.plot_id();
+                plot_ui.ctx().data_mut(|d| {
+                    d.insert_temp(pid.with("dragging_callout"), true);
                 });
             });
         });
@@ -162,15 +160,13 @@ fn test_gizmo_drag_ignored_while_canvas_primary_drag_rotates_with_locked_bounds(
     let mut settled_bounds = egui_plot::PlotBounds::NOTHING;
 
     for _ in 0..2 {
-        let _ = ctx.run(screen_input(Vec::new()), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                let pt = camera.project(&[2.0, 1.0, 0.5]);
-                let pr = Plot3DViewport::new("bounds_lock_plot", 4.0).show(ui, &mut camera, |p| {
-                    p.line(Line::new("seg", PlotPoints::new(vec![[0.0, 0.0], pt])));
-                });
-                plot_rect = pr.response.rect;
-                settled_bounds = *pr.transform.bounds();
+        let _ = gui_framework::headless::run_central(&ctx, screen_input(Vec::new()), |ui| {
+            let pt = camera.project(&[2.0, 1.0, 0.5]);
+            let pr = Plot3DViewport::new("bounds_lock_plot", 4.0).show(ui, &mut camera, |p| {
+                p.line(Line::new("seg", PlotPoints::new(vec![[0.0, 0.0], pt])));
             });
+            plot_rect = pr.response.rect;
+            settled_bounds = *pr.transform.bounds();
         });
     }
 
@@ -181,10 +177,8 @@ fn test_gizmo_drag_ignored_while_canvas_primary_drag_rotates_with_locked_bounds(
         gizmo_center + egui::vec2(-40.0, 40.0),
         egui::PointerButton::Primary,
     ) {
-        let _ = ctx.run(screen_input(evs), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                Plot3DViewport::new("bounds_lock_plot", 4.0).show(ui, &mut camera, |_| {});
-            });
+        let _ = gui_framework::headless::run_central(&ctx, screen_input(evs), |ui| {
+            Plot3DViewport::new("bounds_lock_plot", 4.0).show(ui, &mut camera, |_| {});
         });
     }
     assert_eq!(camera, Camera3D::default());
@@ -195,17 +189,17 @@ fn test_gizmo_drag_ignored_while_canvas_primary_drag_rotates_with_locked_bounds(
     frames[2].push(egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
         delta: egui::vec2(0.0, 120.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Unknown,
         modifiers: egui::Modifiers::NONE,
     });
     for evs in frames {
-        let _ = ctx.run(screen_input(evs), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                let pt = camera.project(&[2.0, 1.0, 0.5]);
-                let pr = Plot3DViewport::new("bounds_lock_plot", 4.0).show(ui, &mut camera, |p| {
-                    p.line(Line::new("seg", PlotPoints::new(vec![[0.0, 0.0], pt])));
-                });
-                after_bounds = *pr.transform.bounds();
+        let _ = gui_framework::headless::run_central(&ctx, screen_input(evs), |ui| {
+            let pt = camera.project(&[2.0, 1.0, 0.5]);
+            let pr = Plot3DViewport::new("bounds_lock_plot", 4.0).show(ui, &mut camera, |p| {
+                p.line(Line::new("seg", PlotPoints::new(vec![[0.0, 0.0], pt])));
             });
+            after_bounds = *pr.transform.bounds();
         });
     }
     assert!((camera.yaw - 0.5_f32).abs() > 0.1_f32 && (camera.pitch - 0.5_f32).abs() > 0.1_f32);
@@ -224,9 +218,8 @@ fn test_camera_reset_view_button_restores_tool_defaults() {
     camera.zoom = 2.4;
 
     let mut btn_center = egui::Pos2::ZERO;
-    let out = ctx.run(screen_input(Vec::new()), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| camera.ui(ui));
-    });
+    let out =
+        gui_framework::headless::run_central(&ctx, screen_input(Vec::new()), |ui| camera.ui(ui));
     if let Some(ak) = &out.platform_output.accesskit_update {
         let node = ak
             .nodes
@@ -251,9 +244,7 @@ fn test_camera_reset_view_button_restores_tool_defaults() {
                 modifiers: egui::Modifiers::NONE,
             },
         ];
-        let _ = ctx.run(screen_input(evs), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| camera.ui(ui));
-        });
+        let _ = gui_framework::headless::run_central(&ctx, screen_input(evs), |ui| camera.ui(ui));
     }
     assert_eq!(camera, Camera3D::new(0.0, 0.0, 1.0));
 }
@@ -268,10 +259,8 @@ fn test_camera_double_click_canvas_restores_tool_defaults() {
 
     let mut warmup = screen_input(Vec::new());
     warmup.time = Some(0.05);
-    let _ = ctx.run(warmup, |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            Plot3DViewport::new("dbl_click_plot", 5.0).show(ui, &mut camera, |_| {});
-        });
+    let _ = gui_framework::headless::run_central(&ctx, warmup, |ui| {
+        Plot3DViewport::new("dbl_click_plot", 5.0).show(ui, &mut camera, |_| {});
     });
 
     let click_pos = egui::pos2(300.0, 300.0);
@@ -286,10 +275,8 @@ fn test_camera_double_click_canvas_restores_tool_defaults() {
             },
         ]);
         raw.time = Some(t);
-        let _ = ctx.run(raw, |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                Plot3DViewport::new("dbl_click_plot", 5.0).show(ui, &mut camera, |_| {});
-            });
+        let _ = gui_framework::headless::run_central(&ctx, raw, |ui| {
+            Plot3DViewport::new("dbl_click_plot", 5.0).show(ui, &mut camera, |_| {});
         });
     }
     assert_eq!(camera, Camera3D::new(0.0, 0.0, 1.0));
@@ -304,14 +291,18 @@ fn test_shared_zoom_range_across_pinch_scroll_and_slider_ui() {
     let mut camera = Camera3D::default();
     let mut plot_center = egui::pos2(500.0, 300.0);
     let step = |events: Vec<egui::Event>, cam: &mut Camera3D, center: &mut egui::Pos2| {
-        let _ = ctx.run(screen_input(events), |sub_ctx| {
-            egui::SidePanel::left("cam_zoom_panel").show(sub_ctx, |ui| cam.ui(ui));
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                *center = Plot3DViewport::new("pinch_plot", 4.0)
-                    .show(ui, cam, |_| {})
-                    .response
-                    .rect
-                    .center();
+        let _ = gui_framework::headless::run(&ctx, screen_input(events), |sub_ctx| {
+            sub_ctx.root_ui(|root_ui| {
+                egui::Panel::left("cam_zoom_panel").show(root_ui, |ui| cam.ui(ui))
+            });
+            sub_ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    *center = Plot3DViewport::new("pinch_plot", 4.0)
+                        .show(ui, cam, |_| {})
+                        .response
+                        .rect
+                        .center();
+                })
             });
         });
     };
@@ -345,44 +336,40 @@ fn test_first_interaction_zoom_scales_geometry_without_auto_bounds_cancellation(
     let mut bounds_f0 = egui_plot::PlotBounds::NOTHING;
     let mut span_f0 = 0.0_f32;
 
-    let _ = ctx.run(screen_input(Vec::new()), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            let p_a = camera.project(&[-1.5, 0.0, 0.0]);
-            let p_b = camera.project(&[1.5, 0.0, 0.0]);
-            let pr = Plot3DViewport::new("first_zoom_plot", 5.0).show(ui, &mut camera, |plot_ui| {
-                plot_ui.line(Line::new("span", PlotPoints::new(vec![p_a, p_b])));
-            });
-            bounds_f0 = *pr.transform.bounds();
-            let s_a = pr
-                .transform
-                .position_from_point(&egui_plot::PlotPoint::new(p_a[0], p_a[1]));
-            let s_b = pr
-                .transform
-                .position_from_point(&egui_plot::PlotPoint::new(p_b[0], p_b[1]));
-            span_f0 = s_a.distance(s_b);
+    let _ = gui_framework::headless::run_central(&ctx, screen_input(Vec::new()), |ui| {
+        let p_a = camera.project(&[-1.5, 0.0, 0.0]);
+        let p_b = camera.project(&[1.5, 0.0, 0.0]);
+        let pr = Plot3DViewport::new("first_zoom_plot", 5.0).show(ui, &mut camera, |plot_ui| {
+            plot_ui.line(Line::new("span", PlotPoints::new(vec![p_a, p_b])));
         });
+        bounds_f0 = *pr.transform.bounds();
+        let s_a = pr
+            .transform
+            .position_from_point(&egui_plot::PlotPoint::new(p_a[0], p_a[1]));
+        let s_b = pr
+            .transform
+            .position_from_point(&egui_plot::PlotPoint::new(p_b[0], p_b[1]));
+        span_f0 = s_a.distance(s_b);
     });
 
     // Immediately change Zoom on the very first interaction of a newly opened 3D viewport
     camera.zoom = 2.5_f32;
     let mut bounds_f1 = egui_plot::PlotBounds::NOTHING;
     let mut span_f1 = 0.0_f32;
-    let _ = ctx.run(screen_input(Vec::new()), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            let p_a = camera.project(&[-1.5, 0.0, 0.0]);
-            let p_b = camera.project(&[1.5, 0.0, 0.0]);
-            let pr = Plot3DViewport::new("first_zoom_plot", 5.0).show(ui, &mut camera, |plot_ui| {
-                plot_ui.line(Line::new("span", PlotPoints::new(vec![p_a, p_b])));
-            });
-            bounds_f1 = *pr.transform.bounds();
-            let s_a = pr
-                .transform
-                .position_from_point(&egui_plot::PlotPoint::new(p_a[0], p_a[1]));
-            let s_b = pr
-                .transform
-                .position_from_point(&egui_plot::PlotPoint::new(p_b[0], p_b[1]));
-            span_f1 = s_a.distance(s_b);
+    let _ = gui_framework::headless::run_central(&ctx, screen_input(Vec::new()), |ui| {
+        let p_a = camera.project(&[-1.5, 0.0, 0.0]);
+        let p_b = camera.project(&[1.5, 0.0, 0.0]);
+        let pr = Plot3DViewport::new("first_zoom_plot", 5.0).show(ui, &mut camera, |plot_ui| {
+            plot_ui.line(Line::new("span", PlotPoints::new(vec![p_a, p_b])));
         });
+        bounds_f1 = *pr.transform.bounds();
+        let s_a = pr
+            .transform
+            .position_from_point(&egui_plot::PlotPoint::new(p_a[0], p_a[1]));
+        let s_b = pr
+            .transform
+            .position_from_point(&egui_plot::PlotPoint::new(p_b[0], p_b[1]));
+        span_f1 = s_a.distance(s_b);
     });
 
     assert_eq!(bounds_f1.min()[0], bounds_f0.min()[0]);
@@ -419,7 +406,9 @@ fn test_all_six_3d_tools_expose_reset_view_and_helper_on_initial_open() {
         let mut tool = (meta.build)();
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let out = ctx.run(screen_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+        let out = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |sub_ctx| {
+            tool.show(sub_ctx)
+        });
         let ak = out
             .platform_output
             .accesskit_update
@@ -455,9 +444,7 @@ fn test_camera_ui_and_validation_reject_non_finite_and_overflow_angles() {
     ctx.enable_accesskit();
     let mut cam = Camera3D::new(0.4, -0.3, 1.5);
     let run_ui = |events, cam: &mut Camera3D| {
-        ctx.run(screen_input(events), |c| {
-            egui::CentralPanel::default().show(c, |ui| cam.ui(ui));
-        })
+        gui_framework::headless::run_central(&ctx, screen_input(events), |ui| cam.ui(ui))
     };
     let out = run_ui(Vec::new(), &mut cam);
     let spins: Vec<egui::Pos2> = out

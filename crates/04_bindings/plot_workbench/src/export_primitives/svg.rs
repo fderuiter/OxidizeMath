@@ -87,7 +87,7 @@ pub fn export_raster_svg(
     raster: &egui::ColorImage,
     options: &ExportOptions,
 ) -> Result<String, crate::PlotWorkbenchError> {
-    if raster.width() == 0 || raster.height() == 0 || raster.pixels.is_empty() {
+    if raster.width() == 0 || raster.height() == 0 || raster.pixels().is_empty() {
         return Err(crate::PlotWorkbenchError::export("Raster image is empty"));
     }
     let min_c = if options.log_x || options.log_y {

@@ -1,7 +1,7 @@
 //! Accessible interactive plot axis slider allocation, keyboard zoom, AccessKit slider actions,
 //! and single-pointer axis nudge controls.
 
-use egui::{Response, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Response, Role, Sense, Ui, WidgetInfo};
 
 /// Minimum bounded log2 zoom index exposed on interactive plot axis sliders.
 pub const MIN_AXIS_ZOOM_INDEX: f64 = -10.0;
@@ -62,7 +62,7 @@ pub fn allocate_plot_axis_response(
     let enabled = ui.is_enabled();
     resp.widget_info({
         let info_name = name.clone();
-        move || WidgetInfo::labeled(WidgetType::Slider, enabled, info_name.clone())
+        move || WidgetInfo::labeled(Role::Slider, enabled, info_name.clone())
     });
     ui.ctx().accesskit_node_builder(resp.id, |builder| {
         builder.set_role(egui::accesskit::Role::Slider);

@@ -136,7 +136,7 @@ impl GaussianSplattingTool {
     }
 
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let avail = ui.available_size_before_wrap();
             let (_plot_h, x_half, y_half) =
                 Plot3DViewport::compute_half_extents(avail, VIEWPORT_HALF_EXTENT, true);

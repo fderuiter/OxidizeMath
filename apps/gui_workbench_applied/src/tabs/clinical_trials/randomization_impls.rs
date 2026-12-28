@@ -21,7 +21,7 @@ impl InteractiveTool for RandomizationTool {
             .show_inside(ui, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| self.render_controls_panel(ui));
             });
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_panel(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.render_central_panel(ui));
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {

@@ -52,7 +52,6 @@ jobs:
             pkg:pypi/mypy-extensions,
             pkg:pypi/numpy,
             pkg:pypi/packaging,
-            pkg:pypi/pillow,
             pkg:pypi/pycparser,
             pkg:pypi/pywin32-ctypes,
             pkg:pypi/requests-toolbelt,

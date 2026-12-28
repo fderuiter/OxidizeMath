@@ -73,7 +73,6 @@ fn verify_data_table_modal(ctx: &Context, app: &mut MathExplorerApp, pane_idx: u
         vec![
             Event::Copy,
             Event::Text("bg_leak_probe".into()),
-            Event::Ime(egui::ImeEvent::Enabled),
             Event::Ime(egui::ImeEvent::Commit("!".into())),
         ],
     );
@@ -121,7 +120,6 @@ fn verify_plot_export_modal(ctx: &Context, app: &mut MathExplorerApp, pane_idx: 
         vec![
             key_evt(Key::ArrowUp, Modifiers::NONE),
             Event::Text("no_leak".into()),
-            Event::Ime(egui::ImeEvent::Enabled),
             Event::Ime(egui::ImeEvent::Commit("!".into())),
             Event::Copy,
         ],
@@ -164,7 +162,6 @@ fn verify_plot_settings_modal(ctx: &Context, app: &mut MathExplorerApp, pane_idx
         vec![
             key_evt(Key::ArrowUp, Modifiers::NONE),
             Event::Text("settings_probe".into()),
-            Event::Ime(egui::ImeEvent::Enabled),
             Event::Ime(egui::ImeEvent::Commit("!".into())),
             Event::Copy,
         ],
@@ -173,6 +170,13 @@ fn verify_plot_settings_modal(ctx: &Context, app: &mut MathExplorerApp, pane_idx
     assert_eq!(ctx.memory(|m| m.focused()), Some(prior));
     let out_esc = run_app(ctx, app, Vec::new());
     assert!(!has_rendered_text(&out_esc, "Grid & Axis Settings"));
+}
+
+/// Measures a new modal, focuses its text field, then lets the field claim the arrow keys.
+fn settle_modal_text_focus(ctx: &Context, app: &mut MathExplorerApp) {
+    for _ in 0..3 {
+        let _ = run_app(ctx, app, Vec::new());
+    }
 }
 
 fn open_add_callout_via_context_menu(
@@ -193,7 +197,7 @@ fn open_add_callout_via_context_menu(
         .last()
         .expect("Plot context menu must expose Add Callout");
     let _ = click_pos(ctx, app, add_pos);
-    let _ = run_app(ctx, app, Vec::new());
+    settle_modal_text_focus(ctx, app);
 }
 
 fn verify_add_callout_modal(
@@ -209,9 +213,7 @@ fn verify_add_callout_modal(
         app,
         vec![
             Event::Text("Peak".into()),
-            Event::Ime(egui::ImeEvent::Enabled),
             Event::Ime(egui::ImeEvent::Commit("!".into())),
-            Event::Ime(egui::ImeEvent::Disabled),
             Event::Text(" ".into()),
             key_evt(Key::Space, Modifiers::NONE),
             Event::Text("A".into()),
@@ -221,7 +223,7 @@ fn verify_add_callout_modal(
         ],
     );
     let copy_out = run_app(ctx, app, vec![key_evt(Key::A, cmd_mods()), Event::Copy]);
-    assert!(copied_texts(&copy_out).iter().any(|c| c == "Peak! A"));
+    assert_eq!(copied_texts(&copy_out), ["Peak! A"]);
 
     let _ = run_app(ctx, app, vec![key_evt(Key::Enter, Modifiers::NONE)]);
     let out_after = run_app(ctx, app, Vec::new());
@@ -248,7 +250,7 @@ fn open_edit_callout_by_badge_click(
         .last()
         .unwrap_or_else(|| panic!("Expected rendered callout badge '{badge_label}'"));
     let _ = click_pos(ctx, app, badge_pos);
-    let _ = run_app(ctx, app, Vec::new());
+    settle_modal_text_focus(ctx, app);
 }
 
 fn verify_edit_callout_modal(ctx: &Context, app: &mut MathExplorerApp, plot_id: Id) {
@@ -260,9 +262,7 @@ fn verify_edit_callout_modal(ctx: &Context, app: &mut MathExplorerApp, plot_id: 
         vec![
             key_evt(Key::A, cmd_mods()),
             Event::Text("Edit".into()),
-            Event::Ime(egui::ImeEvent::Enabled),
             Event::Ime(egui::ImeEvent::Commit("!".into())),
-            Event::Ime(egui::ImeEvent::Disabled),
             Event::Text(" ".into()),
             key_evt(Key::Space, Modifiers::NONE),
             Event::Text("B".into()),
@@ -339,7 +339,6 @@ fn verify_framework_export_modal(
             key_evt(Key::ArrowRight, Modifiers::NONE),
             key_evt(Key::ArrowUp, Modifiers::NONE),
             Event::Text("fw_export_probe".into()),
-            Event::Ime(egui::ImeEvent::Enabled),
             Event::Ime(egui::ImeEvent::Commit("!".into())),
             Event::Copy,
         ],

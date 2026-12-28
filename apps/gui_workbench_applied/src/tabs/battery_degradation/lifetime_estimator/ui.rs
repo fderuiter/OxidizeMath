@@ -187,7 +187,7 @@ impl LifetimeEstimatorTool {
     }
 
     pub(crate) fn render_lifetime_plot_panel(&self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Coupled SOH & Warranty Lifetime Projection");
             let summary = self.lifetime_summary();
             let palette = SemanticPalette::from_visuals(ui.visuals());

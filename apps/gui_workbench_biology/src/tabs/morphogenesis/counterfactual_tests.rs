@@ -20,7 +20,7 @@ fn run_framework_export(fw: &mut SimulationFramework, domain: &str, format: Expo
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         fw.export.show_modal = true;
         fw.queue_export(format);
         fw.show(ctx, domain);
@@ -80,8 +80,8 @@ fn test_morphogenesis_heatmap_modes_across_themes_and_norms() {
         for mode in MorphogenesisHeatmapMode::ALL {
             let img =
                 render_morphogenesis_heatmap(ub, Some(ua), tool.width, tool.height, mode, theme);
-            assert_eq!(img.size, [tool.width, tool.height]);
-            let distinct: HashSet<egui::Color32> = img.pixels.iter().copied().collect();
+            assert_eq!(img.resolution(), [tool.width, tool.height]);
+            let distinct: HashSet<egui::Color32> = img.pixels().iter().copied().collect();
             assert!(
                 distinct.len() >= 3,
                 "Expected non-trivial spatial heatmap for {mode:?} in {theme:?}"

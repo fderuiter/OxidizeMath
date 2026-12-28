@@ -257,7 +257,8 @@ fn test_single_starter_gallery_button_per_simulation_view() {
             framework.select_tool_by_name(tool_name),
             "Failed to select {tool_name} in {domain}"
         );
-        let out = ctx.run(
+        let out = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen_rect),
                 ..Default::default()
@@ -275,15 +276,18 @@ fn test_single_starter_gallery_button_per_simulation_view() {
     morph_ctx.enable_accesskit();
     let mut morph = MorphogenesisTab::default();
     let mut frame = eframe::Frame::_new_kittest();
-    let morph_out = morph_ctx.run(
+    let morph_out = gui_framework::headless::run(
+        &morph_ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             ..Default::default()
         },
         |ctx| {
-            egui::CentralPanel::default()
-                .frame(egui::Frame::NONE)
-                .show(ctx, |ui| morph.show_inside(ui, &mut frame));
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(root_ui, |ui| morph.show_inside(ui, &mut frame))
+            });
         },
     );
     assert_eq!(

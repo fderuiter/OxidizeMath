@@ -100,7 +100,7 @@ impl SpikeAnalysisTool {
 
     pub(super) fn draw_plots(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if self.is_running {
                 self.step_simulation();
                 ctx.request_repaint();
@@ -114,7 +114,7 @@ impl SpikeAnalysisTool {
                     .y_axis_label("Membrane Potential (mV)")
                     .show(ui, |plot_ui| {
                         let palette = crate::app::SemanticPalette::from_visuals(
-                            &plot_ui.ctx().style().visuals,
+                            &plot_ui.ctx().global_style().visuals,
                         );
                         if self.history_points.is_empty() {
                             plot_ui.line(

@@ -36,7 +36,7 @@ fn render_tool_frame_with_positions(
         events,
         ..Default::default()
     };
-    let full = ctx.run(raw, |ctx| {
+    let full = gui_framework::headless::run(ctx, raw, |ctx| {
         tool.show(ctx);
     });
     let shapes: Vec<_> = full.shapes.into_iter().map(|cs| cs.shape).collect();

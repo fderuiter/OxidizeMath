@@ -19,11 +19,9 @@ pub(in crate::framework) fn show_export_action_bar(
     crate::framework::plot_persistence::poll_preset_import_and_sync(fw, &ctx);
 
     let bar_id = scoped_panel_id(ui, format!("{id_source}_export_bar"));
-    egui::TopBottomPanel::top(bar_id)
-        .min_height(32.0)
-        .show_inside(ui, |ui| {
-            render_export_bar_row(fw, ui, &ctx);
-        });
+    egui::Panel::top(bar_id).min_size(32.0).show(ui, |ui| {
+        render_export_bar_row(fw, ui, &ctx);
+    });
 }
 
 pub(in crate::framework) fn render_export_bar_row(

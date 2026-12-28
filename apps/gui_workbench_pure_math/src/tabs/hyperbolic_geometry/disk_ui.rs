@@ -63,7 +63,7 @@ impl HyperbolicDiskTool {
             });
         });
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.render_disk_canvas(ui);
         });
     }

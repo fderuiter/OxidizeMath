@@ -49,7 +49,7 @@ impl PlotFrameCapture {
     #[must_use]
     pub fn load(ctx: &Context) -> Self {
         ctx.data(|d| {
-            d.get_temp::<Self>(Id::new(PLOT_FRAME_CAPTURE_KEY))
+            d.get_temp::<Self>(Id::unique(PLOT_FRAME_CAPTURE_KEY))
                 .unwrap_or_default()
         })
     }
@@ -57,7 +57,7 @@ impl PlotFrameCapture {
     /// Mutates the [`PlotFrameCapture`] stored on `ctx` in place.
     pub fn with_mut<R>(ctx: &Context, f: impl FnOnce(&mut Self) -> R) -> R {
         ctx.data_mut(|d| {
-            let state: &mut Self = d.get_temp_mut_or_default(Id::new(PLOT_FRAME_CAPTURE_KEY));
+            let state: &mut Self = d.get_temp_mut_or_default(Id::unique(PLOT_FRAME_CAPTURE_KEY));
             f(state)
         })
     }
@@ -75,7 +75,7 @@ impl PlotHostServices {
     #[must_use]
     pub fn load(ctx: &Context) -> Self {
         ctx.data(|d| {
-            d.get_temp::<Self>(Id::new(PLOT_HOST_SERVICES_KEY))
+            d.get_temp::<Self>(Id::unique(PLOT_HOST_SERVICES_KEY))
                 .unwrap_or_default()
         })
     }
@@ -83,7 +83,7 @@ impl PlotHostServices {
     /// Mutates the [`PlotHostServices`] stored on `ctx` in place.
     pub fn with_mut<R>(ctx: &Context, f: impl FnOnce(&mut Self) -> R) -> R {
         ctx.data_mut(|d| {
-            let state: &mut Self = d.get_temp_mut_or_default(Id::new(PLOT_HOST_SERVICES_KEY));
+            let state: &mut Self = d.get_temp_mut_or_default(Id::unique(PLOT_HOST_SERVICES_KEY));
             f(state)
         })
     }
@@ -104,14 +104,14 @@ pub fn live_region_announcer(ctx: &Context) -> Option<PlotLiveRegionAnnouncer> {
 
 /// Marks whether an explicit plot action live announcement was emitted in the current frame.
 pub fn set_action_announcement_active(ctx: &Context, active: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(ACTION_ANNOUNCEMENT_ACTIVE_KEY), active));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(ACTION_ANNOUNCEMENT_ACTIVE_KEY), active));
 }
 
 /// Returns `true` if an explicit plot action live announcement is active in the current frame.
 #[must_use]
 pub fn is_action_announcement_active(ctx: &Context) -> bool {
     ctx.data(|d| {
-        d.get_temp::<bool>(Id::new(ACTION_ANNOUNCEMENT_ACTIVE_KEY))
+        d.get_temp::<bool>(Id::unique(ACTION_ANNOUNCEMENT_ACTIVE_KEY))
             .unwrap_or(false)
     })
 }
@@ -127,7 +127,7 @@ pub fn emit_plot_live_message(ctx: &Context, message: String, assertive: bool) {
         } else {
             "aria_live_message"
         };
-        ctx.data_mut(|d| d.insert_temp(Id::new(key), message));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(key), message));
     }
 }
 
@@ -137,7 +137,7 @@ pub fn emit_plot_tooltip_message(ctx: &Context, message: String) {
     if let Some(callback) = live_region_announcer(ctx) {
         callback(ctx, &message, false);
     } else {
-        ctx.data_mut(|d| d.insert_temp(Id::new("aria_live_message"), message));
+        ctx.data_mut(|d| d.insert_temp(Id::unique("aria_live_message"), message));
     }
     set_action_announcement_active(ctx, prev);
 }

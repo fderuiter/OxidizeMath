@@ -45,7 +45,7 @@ pub(crate) fn sync_workspace_history_bridge(app: &MathExplorerApp, ctx: &egui::C
         .restored_status()
         .map(ToString::to_string);
     ctx.data_mut(|d| {
-        let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
+        let id = egui::Id::unique(WORKSPACE_HISTORY_BRIDGE_ID);
         let prev = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
         let bridge = WorkspaceHistoryBridge {
             active: true,
@@ -62,7 +62,7 @@ pub(crate) fn sync_workspace_history_bridge(app: &MathExplorerApp, ctx: &egui::C
 
 pub(crate) fn drain_workspace_history_bridge(app: &mut MathExplorerApp, ctx: &egui::Context) {
     let pending = ctx.data_mut(|d| {
-        let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
+        let id = egui::Id::unique(WORKSPACE_HISTORY_BRIDGE_ID);
         let mut bridge = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
         let action = bridge.pending.take();
         d.insert_temp(id, bridge);

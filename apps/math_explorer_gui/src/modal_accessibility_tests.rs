@@ -47,10 +47,12 @@ fn test_command_palette_escape_tab_containment_and_focus_restore() {
     let step = |raw: RawInput, palette: &mut CommandPalette| -> (Id, Id) {
         let mut trigger = Id::NULL;
         let mut other_bg = Id::NULL;
-        let _ = ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                trigger = ui.button("Open Palette").id;
-                other_bg = ui.button("Background Button").id;
+        let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    trigger = ui.button("Open Palette").id;
+                    other_bg = ui.button("Background Button").id;
+                })
             });
             let _ = palette.show(ctx, &tabs);
         });
@@ -88,30 +90,30 @@ fn test_command_palette_enter_selection_restores_focus() {
     let mut palette = CommandPalette::default();
     let mut trigger_id = Id::NULL;
 
-    let _ = ctx.run(screen_raw(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            trigger_id = ui.button("Trigger").id;
-        });
+    let _ = gui_framework::headless::run_central(&ctx, screen_raw(), |ui| {
+        trigger_id = ui.button("Trigger").id;
     });
     ctx.memory_mut(|m| m.request_focus(trigger_id));
-    let _ = ctx.run(screen_raw(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            trigger_id = ui.button("Trigger").id;
-        });
+    let _ = gui_framework::headless::run_central(&ctx, screen_raw(), |ui| {
+        trigger_id = ui.button("Trigger").id;
     });
 
     palette.open();
-    let _ = ctx.run(screen_raw(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            trigger_id = ui.button("Trigger").id;
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                trigger_id = ui.button("Trigger").id;
+            })
         });
         let _ = palette.show(ctx, &tabs);
     });
 
     let mut selected = None;
-    let _ = ctx.run(key_raw(Key::Enter), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            trigger_id = ui.button("Trigger").id;
+    let _ = gui_framework::headless::run(&ctx, key_raw(Key::Enter), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                trigger_id = ui.button("Trigger").id;
+            })
         });
         selected = palette.show(ctx, &tabs);
     });
@@ -138,10 +140,12 @@ fn test_starter_gallery_escape_tab_containment_and_focus_restore() {
     let step = |raw: RawInput, open: &mut bool| -> (Id, Id) {
         let mut trigger = Id::NULL;
         let mut bg = Id::NULL;
-        let _ = ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                trigger = ui.button("Starter Gallery").id;
-                bg = ui.button("Background Control").id;
+        let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    trigger = ui.button("Starter Gallery").id;
+                    bg = ui.button("Background Control").id;
+                })
             });
             let _ = show_starter_gallery_overlay(ctx, "pane0", &cards, open);
         });
@@ -178,10 +182,12 @@ fn test_keyboard_shortcuts_modal_escape_tab_containment_and_focus_restore() {
     let step = |raw: RawInput, open: &mut bool| -> (Id, Id) {
         let mut trigger = Id::NULL;
         let mut bg = Id::NULL;
-        let _ = ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                trigger = ui.button("Help ?").id;
-                bg = ui.button("Other Toolbar Button").id;
+        let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    trigger = ui.button("Help ?").id;
+                    bg = ui.button("Other Toolbar Button").id;
+                })
             });
             render_help_window(ctx, open);
         });
@@ -217,7 +223,7 @@ fn test_export_high_res_modal_and_multi_pane_isolation() {
     let mut state_a = ExportModalState::default();
     let config_a = ExportModalConfig {
         window_title: "Export High-Res Plot - pane_0",
-        id: Id::new("pane_0_export"),
+        id: Id::unique("pane_0_export"),
         png_filename: "a.png",
         svg_filename: "a.svg",
         gif_filename: "a.gif",
@@ -226,9 +232,11 @@ fn test_export_high_res_modal_and_multi_pane_isolation() {
     let run_both = |raw_a: RawInput, raw_b: RawInput, state_a: &mut ExportModalState| -> (Id, Id) {
         let mut ta = Id::NULL;
         let mut bb = Id::NULL;
-        let _ = pane_a.run(raw_a, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ta = ui.button("Export Pane A").id;
+        let _ = gui_framework::headless::run(&pane_a, raw_a, |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    ta = ui.button("Export Pane A").id;
+                })
             });
             let mut src = CallbackExportSource {
                 datasets_fn: || vec![("S".to_string(), vec![[0.0, 1.0], [1.0, 2.0]])],
@@ -236,10 +244,8 @@ fn test_export_high_res_modal_and_multi_pane_isolation() {
             };
             show_export_modal(ctx, state_a.bindings(), &config_a, &mut src);
         });
-        let _ = pane_b.run(raw_b, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                bb = ui.button("Control Pane B").id;
-            });
+        let _ = gui_framework::headless::run_central(&pane_b, raw_b, |ui| {
+            bb = ui.button("Control Pane B").id;
         });
         (ta, bb)
     };
@@ -274,7 +280,8 @@ fn accesskit_action_raw(
     raw.events.push(Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action,
-            target,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: target,
             data: None,
         },
     ));
@@ -285,19 +292,17 @@ fn accesskit_action_raw(
 fn test_legend_checkbox_accesskit_action_click_and_keyboard() {
     let ctx = Context::default();
     ctx.enable_accesskit();
-    let plot_id = Id::new("accesskit_legend_plot");
+    let plot_id = Id::unique("accesskit_legend_plot");
 
     let run = |raw: RawInput| {
-        ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                Plot::new(plot_id)
-                    .id(plot_id)
-                    .legend(Legend::default())
-                    .show_navigation_controls(false)
-                    .show(ui, |plot_ui| {
-                        plot_ui.line(Line::new("Series Alpha", vec![[0.0, 1.0], [1.0, 3.0]]));
-                    });
-            });
+        gui_framework::headless::run_central(&ctx, raw, |ui| {
+            Plot::new(plot_id)
+                .id(plot_id)
+                .legend(Legend::default())
+                .show_navigation_controls(false)
+                .show(ui, |plot_ui| {
+                    plot_ui.line(Line::new("Series Alpha", vec![[0.0, 1.0], [1.0, 3.0]]));
+                });
         })
     };
 

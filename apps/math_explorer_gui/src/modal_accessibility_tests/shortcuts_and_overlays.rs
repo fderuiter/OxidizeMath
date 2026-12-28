@@ -134,6 +134,8 @@ fn scroll_modal(ctx: &Context, app: &mut MathExplorerApp, delta_y: f32) -> egui:
             egui::Event::MouseWheel {
                 unit: egui::MouseWheelUnit::Point,
                 delta: egui::vec2(0.0, delta_y),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Unknown,
                 modifiers: Modifiers::NONE,
             },
         ],
@@ -146,7 +148,7 @@ fn assert_all_global_commands_registered_and_rendered(
     out_top: &egui::FullOutput,
 ) {
     let cmds = ctx
-        .data(|d| d.get_temp::<CommandRegistryData>(Id::new("CMD_REGISTRY")))
+        .data(|d| d.get_temp::<CommandRegistryData>(Id::unique("CMD_REGISTRY")))
         .unwrap_or_default()
         .commands;
     let names: HashSet<&str> = cmds.iter().map(|c| c.name.as_str()).collect();
@@ -170,7 +172,7 @@ fn assert_all_global_commands_registered_and_rendered(
     }
     let reset_top = scroll_modal(ctx, app, 3000.0);
     let scroll_frames: Vec<egui::FullOutput> =
-        (0..10).map(|_| scroll_modal(ctx, app, -200.0)).collect();
+        (0..30).map(|_| scroll_modal(ctx, app, -200.0)).collect();
     for name in &expected {
         assert!(
             names.contains(name),

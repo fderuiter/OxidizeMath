@@ -87,9 +87,8 @@ fn wasm_chladni_sculpt_accesskit_meter_and_tab_traversal() {
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 800.0))),
         ..Default::default()
     };
-    let _ = ctx.run(frame0.clone(), |ctx| tool.show(ctx));
-    let ak = ctx
-        .run(frame0, |ctx| tool.show(ctx))
+    let _ = gui_framework::headless::run(&ctx, frame0.clone(), |ctx| tool.show(ctx));
+    let ak = gui_framework::headless::run(&ctx, frame0, |ctx| tool.show(ctx))
         .platform_output
         .accesskit_update
         .expect("AccessKit tree");
@@ -111,8 +110,7 @@ fn wasm_chladni_sculpt_accesskit_meter_and_tab_traversal() {
         .collect();
     let mut focused = false;
     for _ in 0..80 {
-        if ctx
-            .run(wasm_key(Key::Tab), |ctx| tool.show(ctx))
+        if gui_framework::headless::run(&ctx, wasm_key(Key::Tab), |ctx| tool.show(ctx))
             .platform_output
             .accesskit_update
             .is_some_and(|u| canvas_ids.contains(&u.focus))
@@ -122,14 +120,14 @@ fn wasm_chladni_sculpt_accesskit_meter_and_tab_traversal() {
         }
     }
     assert!(focused);
-    let _ = ctx.run(wasm_key(Key::ArrowRight), |ctx| tool.show(ctx));
-    let _ = ctx.run(wasm_key(Key::Space), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, wasm_key(Key::ArrowRight), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, wasm_key(Key::Space), |ctx| tool.show(ctx));
     assert!(!tool.state.sculpt_rle.is_empty());
     let saved = tool.save_state().unwrap();
     assert!(saved.len() < 4_096);
     tool.try_load_state(&saved).unwrap();
 
-    let next_tab = ctx.run(wasm_key(Key::Tab), |ctx| tool.show(ctx));
+    let next_tab = gui_framework::headless::run(&ctx, wasm_key(Key::Tab), |ctx| tool.show(ctx));
     if let Some(upd) = next_tab.platform_output.accesskit_update {
         assert!(!canvas_ids.contains(&upd.focus));
     }

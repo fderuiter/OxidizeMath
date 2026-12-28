@@ -275,9 +275,11 @@ fn test_lenia_url_bounds_and_extinct_auto_reseed() {
     assert!(fw.active_tool_supports_atlas());
     fw.set_parameter_atlas_visible(true);
     let ctx = eframe::egui::Context::default();
-    let _ = ctx.run(eframe::egui::RawInput::default(), |egui_ctx| {
-        eframe::egui::CentralPanel::default().show(egui_ctx, |ui| {
-            fw.show_inside(ui, "test_bio_lenia_fw");
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |egui_ctx| {
+        egui_ctx.root_ui(|root_ui| {
+            eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                fw.show_inside(ui, "test_bio_lenia_fw");
+            })
         });
     });
     let post_json = fw.active_tool.as_ref().unwrap().save_state().unwrap();

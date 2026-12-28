@@ -239,7 +239,8 @@ fn test_canvas_arrow_nudge_and_non_trapping_escape_and_tab() {
     let mut tool = RadarGatingTool::default();
     let screen = Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 800.0)));
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -260,7 +261,7 @@ fn test_canvas_arrow_nudge_and_non_trapping_escape_and_tab() {
             repeat: false,
             modifiers: Modifiers::NONE,
         });
-        let _ = ctx.run(raw, |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
         if tool.focused_canvas_id().is_some() {
             break;
         }
@@ -281,7 +282,7 @@ fn test_canvas_arrow_nudge_and_non_trapping_escape_and_tab() {
         repeat: false,
         modifiers: Modifiers::NONE,
     });
-    let _ = ctx.run(up_raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, up_raw, |ctx| tool.show(ctx));
     assert!(tool.state.primary_target.y_m > y_before);
 
     // Pressing Tab again must advance focus away from the canvas (never trapped)
@@ -296,7 +297,7 @@ fn test_canvas_arrow_nudge_and_non_trapping_escape_and_tab() {
         repeat: false,
         modifiers: Modifiers::NONE,
     });
-    let _ = ctx.run(next_tab, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, next_tab, |ctx| tool.show(ctx));
     assert_ne!(tool.focused_canvas_id(), Some(canvas_id));
 }
 

@@ -32,7 +32,7 @@ impl LpSimplexTool {
         if changed {
             self.recompute();
         }
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.render_lp_plot(ui);
         });
     }

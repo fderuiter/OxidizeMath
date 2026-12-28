@@ -19,6 +19,7 @@ use crate::presets::MorphogenesisKineticsMode;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{encode_share_fragment, parse_share_location, MAX_DECODED_URL_STATE_BYTES};
 use eframe::egui::{self, CentralPanel, Frame, Key, Modifiers};
+use gui_framework::headless;
 use oxidizemath::biology::diffusion::ReactionCellRole;
 use oxidizemath::physics::fluid_dynamics::lattice_boltzmann::MAX_LATTICE_JET_SPEED;
 use std::{sync::Arc, thread, time::Duration};
@@ -207,11 +208,14 @@ fn assert_pointer_brush_syncs_lbm_obstacles(runner: &mut MorphogenesisKineticsRu
     assert!(!runner.wind_tunnel.solver.is_obstacle(ux, uy));
 }
 
+fn show_bare_panel(ctx: &egui::Context, add_contents: impl FnOnce(&mut egui::Ui)) {
+    let panel = CentralPanel::default().frame(Frame::NONE);
+    ctx.root_ui(|root_ui| panel.show(root_ui, add_contents));
+}
+
 fn run_tool_keys(ctx: &egui::Context, tool: &mut MorphogenesisTool, keys: Vec<egui::Event>) {
-    let _ = ctx.run(raw_input(1280.0, 800.0, keys), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tool.show_inside(ui));
+    let _ = headless::run(ctx, raw_input(1280.0, 800.0, keys), |ctx| {
+        show_bare_panel(ctx, |ui| tool.show_inside(ui));
     });
 }
 
@@ -389,12 +393,10 @@ fn test_advected_kinetics_mask_rle_roundtrip() {
 fn assert_rendered_morpho_png(tab: &mut MorphogenesisTab) {
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(raw_input(1360.0, 860.0, Vec::new()), |ctx| {
+    let _ = headless::run(&ctx, raw_input(1360.0, 860.0, Vec::new()), |ctx| {
         tab.framework.export.show_modal = true;
         tab.framework.queue_export(ExportFormat::Png);
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        show_bare_panel(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert_eq!(
         tab.framework.export.status_severity,
@@ -452,10 +454,8 @@ fn test_high_contrast_keyboard_cfl_stabilize_live_region_and_png_exports() {
     let mut frame = eframe::Frame::_new_kittest();
     crate::app::ThemeMode::HighContrast.apply_to_context(&ctx);
     let mut run_frame = |events: Vec<egui::Event>| {
-        ctx.run(raw_input(1400.0, 900.0, events), |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        headless::run(&ctx, raw_input(1400.0, 900.0, events), |ctx| {
+            show_bare_panel(ctx, |ui| tab.show_inside(ui, &mut frame));
         })
     };
     let out = run_frame(Vec::new());

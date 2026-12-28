@@ -13,7 +13,7 @@ fn run_frame(ctx: &egui::Context, tool: &mut PotentialFlowTool) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input, |c| tool.show(c));
+    let _ = gui_framework::headless::run(ctx, input, |c| tool.show(c));
 }
 
 #[test]
@@ -227,7 +227,8 @@ fn test_lagally_pressure_drag_and_canvas_accessibility() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -248,7 +249,7 @@ fn test_potential_flow_brush_sculpt_and_erase() {
     let mut tool = PotentialFlowTool::default();
     let ctx = egui::Context::default();
     let mut dummy_resp = None;
-    let _ = ctx.run(egui::RawInput::default(), |c| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
         egui::Window::new("dummy").show(c, |ui| {
             dummy_resp = Some(ui.label("probe"));
         });
@@ -351,5 +352,6 @@ fn test_canvas_keyboard_nudging_stamping_and_deletion() {
 
     let mut fw = SimulationFramework::new("fluid_dynamics");
     fw.select_tool_by_name("PotentialFlowTool");
-    let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "pf_test"));
+    let _ =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| fw.show(c, "pf_test"));
 }

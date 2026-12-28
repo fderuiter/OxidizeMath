@@ -80,7 +80,7 @@ pub(super) fn render_settings_popover(
     };
 
     let gear_info = egui::WidgetInfo::selected(
-        egui::WidgetType::Button,
+        egui::Role::Button,
         ui.is_enabled(),
         was_open || settings.has_overrides(),
         &gear_label,

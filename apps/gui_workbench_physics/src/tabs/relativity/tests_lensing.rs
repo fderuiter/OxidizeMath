@@ -35,7 +35,7 @@ fn exact_kerr_observables_lensing_shaders_and_1000_step_zero_alloc() {
     );
 
     let img = tool.export_raster_image().expect("lensing raster image");
-    let unique_px: HashSet<egui::Color32> = img.pixels.iter().copied().collect();
+    let unique_px: HashSet<egui::Color32> = img.pixels().iter().copied().collect();
     assert!(unique_px.len() > 24, "Lensed galaxy image must not be flat");
 
     let wgsl = tool
@@ -84,7 +84,7 @@ fn relativity_tools_export_valid_png_svg_csv_and_glsl_artifacts() {
 
         for format in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
             let ctx = egui::Context::default();
-            let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
+            let _ = gui_framework::headless::run(&ctx, test_raw_input(Vec::new()), |ctx| {
                 egui_plot::clear_last_plot_datasets(ctx);
                 fw.export.show_modal = true;
                 fw.queue_export(format);
@@ -127,7 +127,7 @@ fn flagship_lensing_and_slingshot_png_exports_have_distinct_palettes() {
         fw.export.options.width = 960;
         fw.export.options.height = 600;
         let ctx = egui::Context::default();
-        let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, test_raw_input(Vec::new()), |ctx| {
             egui_plot::clear_last_plot_datasets(ctx);
             fw.export.show_modal = true;
             fw.queue_export(ExportFormat::Png);
@@ -168,7 +168,7 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
     fw.export.options.width = 960;
     fw.export.options.height = 600;
     let ctx = egui::Context::default();
-    let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, test_raw_input(Vec::new()), |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(ExportFormat::Png);
@@ -195,10 +195,8 @@ fn lensing_uploader_skips_idle_frames_and_uploads_on_mutations_and_contrast_chan
 
     let ctx = egui::Context::default();
     let run_frame = |ctx: &egui::Context, tool: &mut GeodesicPlaygroundTool| {
-        let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(ctx, test_raw_input(Vec::new()), |ui| {
+            tool.show_inside(ui);
         });
     };
 
@@ -236,5 +234,5 @@ fn lensing_uploader_skips_idle_frames_and_uploads_on_mutations_and_contrast_chan
 
     // Export builder still returns valid image regardless of clean state.
     let exported = tool.build_lensing_color_image();
-    assert_eq!(exported.size, [LENSING_WIDTH, LENSING_HEIGHT]);
+    assert_eq!(exported.resolution(), [LENSING_WIDTH, LENSING_HEIGHT]);
 }

@@ -72,10 +72,10 @@
         "signature": "pub trait SeededSampler < X > { fn sample_seeded (& self , _ : u64) -> X }"
       },
       {
-        "signature": "pub trait SeededSampler < X > { fn sample_slice_into < R : RngCore + ? Sized > (& self , _ : & mut [X] , _ : & mut R) }"
+        "signature": "pub trait SeededSampler < X > { fn sample_slice_into < R : Rng + ? Sized > (& self , _ : & mut [X] , _ : & mut R) }"
       },
       {
-        "signature": "pub trait SeededSampler < X > { fn sample_with_rng < R : RngCore + ? Sized > (& self , _ : & mut R) -> X }"
+        "signature": "pub trait SeededSampler < X > { fn sample_with_rng < R : Rng + ? Sized > (& self , _ : & mut R) -> X }"
       }
     ]
   }

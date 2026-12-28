@@ -106,17 +106,32 @@ pub fn panel_splitter_id(panel_id: egui::Id) -> egui::Id {
     panel_id.with("__resize")
 }
 
-/// Persists `new_size` into `egui`'s [`egui::containers::panel::PanelState`] for `panel_id`.
+/// Returns the [`egui::Id`] under which `egui` persists the state of a panel shown in `parent_ui`.
+#[must_use]
+pub fn panel_state_id(parent_ui: &egui::Ui, panel_id: egui::Id) -> egui::Id {
+    parent_ui.scope_id().with(panel_id)
+}
+
+/// Loads the outer rectangle that `egui` persisted for the panel `panel_id` shown in `parent_ui`.
+#[must_use]
+pub fn load_panel_rect(parent_ui: &egui::Ui, panel_id: egui::Id) -> Option<egui::Rect> {
+    let state_id = panel_state_id(parent_ui, panel_id);
+    egui::containers::panel::PanelState::load(parent_ui.ctx(), state_id).map(|s| s.outer_rect)
+}
+
+/// Persists `new_size` into `egui`'s [`egui::containers::panel::PanelState`] for `panel_id`
+/// shown in `parent_ui`.
 pub fn persist_panel_size(
-    ctx: &egui::Context,
+    parent_ui: &egui::Ui,
     panel_id: egui::Id,
     panel_rect: egui::Rect,
     edge: PanelSplitterEdge,
     new_size: f32,
 ) {
-    let rect = edge.apply_size_to_rect(panel_rect, new_size);
-    ctx.data_mut(|d| {
-        d.insert_persisted(panel_id, egui::containers::panel::PanelState { rect });
+    let outer_rect = edge.apply_size_to_rect(panel_rect, new_size);
+    let state_id = panel_state_id(parent_ui, panel_id);
+    parent_ui.ctx().data_mut(|d| {
+        d.insert_persisted(state_id, egui::containers::panel::PanelState { outer_rect });
     });
 }
 
@@ -125,7 +140,7 @@ fn is_panel_splitter_modal_open(ctx: &egui::Context) -> bool {
         || ctx.memory(|m| m.top_modal_layer().is_some())
         || plot_workbench::active_top_modal_layer(ctx).is_some()
         || ctx.data(|d| {
-            d.get_temp::<bool>(egui::Id::new("SHELL_MODAL_OR_SASH_FOCUSED"))
+            d.get_temp::<bool>(egui::Id::unique("SHELL_MODAL_OR_SASH_FOCUSED"))
                 .unwrap_or(false)
         })
 }
@@ -307,7 +322,7 @@ fn register_splitter_a11y(
     resp.widget_info({
         let (lbl, val) = (owned_label.clone(), value_text.clone());
         move || {
-            let mut info = egui::WidgetInfo::labeled(egui::WidgetType::Other, enabled, lbl.clone());
+            let mut info = egui::WidgetInfo::labeled(egui::Role::Unknown, enabled, lbl.clone());
             info.value = Some(rounded);
             info.current_text_value = Some(val.clone());
             info
@@ -445,7 +460,7 @@ pub fn show_panel_splitter(ui: &mut egui::Ui, cfg: PanelSplitterConfig<'_>) -> e
         is_panel_splitter_modal_open(&ctx),
     );
     if drag_changed || other_changed {
-        persist_panel_size(&ctx, cfg.panel_id, cfg.panel_rect, cfg.edge, size);
+        persist_panel_size(ui, cfg.panel_id, cfg.panel_rect, cfg.edge, size);
         resp.mark_changed();
         ctx.request_repaint();
     }
@@ -456,20 +471,4 @@ pub fn show_panel_splitter(ui: &mut egui::Ui, cfg: PanelSplitterConfig<'_>) -> e
     paint_splitter_visuals(ui, &resp, &cfg, track_rect);
     register_splitter_a11y(ui, &resp, &cfg, size, min_s, max_s);
     resp
-}
-
-/// Renders a focusable panel splitter for a root-level panel (such as `TopBottomPanel::show`).
-pub fn show_root_panel_splitter(
-    ctx: &egui::Context,
-    cfg: PanelSplitterConfig<'_>,
-) -> egui::Response {
-    let grab = ctx.style().interaction.resize_grab_radius_side.max(4.0);
-    let track_rect = cfg.edge.track_rect(cfg.panel_rect, grab);
-    egui::Area::new(cfg.panel_id.with("__splitter_host"))
-        .order(egui::Order::Background)
-        .movable(false)
-        .sense(egui::Sense::hover())
-        .fixed_pos(track_rect.min)
-        .show(ctx, |ui| show_panel_splitter(ui, cfg))
-        .inner
 }

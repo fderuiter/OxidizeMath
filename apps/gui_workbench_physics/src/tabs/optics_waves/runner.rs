@@ -296,7 +296,7 @@ impl SimulationRunner for OpticsWaveRunner {
         StateSnapshot {
             width: cfg.width,
             height: cfg.height,
-            pixels: Arc::new(std::sync::RwLock::new(img.pixels)),
+            pixels: Arc::new(std::sync::RwLock::new(img.pixels().to_vec())),
             custom_data: Vec::new(),
             structured_data: Some(Box::new(frame_data)),
             sonification: crate::audio::SonificationFrame::silent(),
@@ -381,9 +381,5 @@ pub fn render_wavefield_image(inp: WaveRenderInput<'_>) -> ColorImage {
         pixels.push(eframe::egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]));
     }
 
-    ColorImage {
-        size: [inp.width, inp.height],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([inp.width, inp.height], pixels)
 }

@@ -58,7 +58,7 @@ fn wasm_optics_starter_presets_url_roundtrip_and_exports() {
         ExportFormat::Json,
     ] {
         let ctx = eframe::egui::Context::default();
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             fw.export.show_modal = true;
             fw.queue_export(fmt);
             fw.show(ctx, "wasm_optics_export");
@@ -91,7 +91,8 @@ fn wasm_optics_keyboard_canvas_controls() {
         }],
         ..Default::default()
     };
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         eframe::egui::RawInput {
             screen_rect: Some(rect),
             ..Default::default()
@@ -111,13 +112,15 @@ fn wasm_optics_keyboard_canvas_controls() {
         .map(|(id, _)| *id)
         .expect("wasm canvas node");
     let focused = (0..80).any(|_| {
-        ctx.run(make_key(eframe::egui::Key::Tab), |ctx| kb_tool.show(ctx))
-            .platform_output
-            .accesskit_update
-            .is_some_and(|u| u.focus == nid)
+        gui_framework::headless::run(&ctx, make_key(eframe::egui::Key::Tab), |ctx| {
+            kb_tool.show(ctx)
+        })
+        .platform_output
+        .accesskit_update
+        .is_some_and(|u| u.focus == nid)
     });
     assert!(focused, "Optical Ray Bench reachable via Tab on WASM");
-    let _ = ctx.run(make_key(eframe::egui::Key::ArrowRight), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, make_key(eframe::egui::Key::ArrowRight), |ctx| {
         kb_tool.show(ctx)
     });
     assert!(kb_tool.state.launch_angle_rad > initial_angle);

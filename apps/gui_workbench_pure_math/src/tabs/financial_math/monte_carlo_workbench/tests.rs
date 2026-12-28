@@ -120,7 +120,8 @@ fn test_workbench_exports_and_accesskit_canvas_labels() {
 
     let ctx = eframe::egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         eframe::egui::RawInput {
             screen_rect: Some(eframe::egui::Rect::from_min_size(
                 eframe::egui::Pos2::ZERO,

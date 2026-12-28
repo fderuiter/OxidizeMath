@@ -47,10 +47,14 @@ png = { workspace = true }
 serde = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Bundles the emoji fonts that toolbar icons need: egui 0.38 split them out of `default_fonts`
+# and `eframe` does not re-export the feature. Web builds install compacted fonts instead.
+egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 arboard = { workspace = true }
 rfd = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+egui = { workspace = true, features = ["web_file"] }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
@@ -71,7 +75,7 @@ web-sys = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
-egui = { workspace = true, features = ["default_fonts"] }
+egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }

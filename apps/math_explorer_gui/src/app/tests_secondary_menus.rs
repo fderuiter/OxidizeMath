@@ -41,7 +41,7 @@ fn screen_input(events: Vec<egui::Event>, time: f64) -> egui::RawInput {
 
 fn next_sim_time(ctx: &egui::Context) -> f64 {
     ctx.data_mut(|d| {
-        let id = egui::Id::new("sim_test_clock");
+        let id = egui::Id::unique("sim_test_clock");
         let t = d.get_temp::<f64>(id).unwrap_or(0.0) + 1.0;
         d.insert_temp(id, t);
         t
@@ -54,9 +54,11 @@ fn run_menu_frame(
     events: Vec<egui::Event>,
 ) -> Vec<(String, egui::Rect)> {
     let t = next_sim_time(ctx);
-    let output = ctx.run(screen_input(events, t), |ctx| {
-        egui::TopBottomPanel::top("main_menu").show(ctx, |ui| {
-            ui_panels::render_main_menu(app, ctx, ui);
+    let output = gui_framework::headless::run(ctx, screen_input(events, t), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::Panel::top("main_menu").show(root_ui, |ui| {
+                ui_panels::render_main_menu(app, ctx, ui);
+            })
         });
     });
     let mut texts = Vec::new();
@@ -217,7 +219,7 @@ fn test_primary_module_selection_indicator_and_aria_announcement() {
     assert_eq!(app.selected_tab, expected_idx);
     assert_eq!(app.layout.pane_tabs[0], expected_idx);
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg.as_deref(), Some("Switched to tab Fluid Dynamics"));
 
     // Re-open menu and verify active domain ("● Physics") and active module ("✓") indicators
@@ -293,7 +295,7 @@ fn test_pane_assignments_quad_grid_categorized_by_domain() {
         .unwrap();
     assert_eq!(app.layout.pane_tabs[3], morph_idx);
     assert_eq!(app.layout.pane_tabs[0], 0);
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         aria_msg.as_deref(),
         Some("Assigned Morphogenesis to Bottom-Right Pane")
@@ -307,8 +309,8 @@ fn run_full_app_frame(
     events: Vec<egui::Event>,
 ) -> Vec<(String, egui::Rect)> {
     let t = next_sim_time(ctx);
-    let output = ctx.run(screen_input(events, t), |ctx| {
-        app.update(ctx, frame);
+    let output = gui_framework::headless::run(ctx, screen_input(events, t), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, frame));
     });
     let mut texts = Vec::new();
     collect_text_rects(&output.shapes, &mut texts);
@@ -380,7 +382,7 @@ fn test_split_viewport_pane_header_flyout_assigns_biology_module() {
     );
     assert_eq!(app.selected_tab, 0, "Primary tab must remain unchanged");
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         aria_msg.as_deref(),
         Some("Assigned Morphogenesis to Right Pane")
@@ -410,11 +412,9 @@ fn test_academic_domain_from_str_variants_and_empty_domain_graceful_skip() {
     // Simulate disabled optional features where tabs list is empty
     let ctx = egui::Context::default();
     let empty_tabs: Vec<Box<dyn crate::tabs::ExplorerTab>> = Vec::new();
-    let output = ctx.run(screen_input(Vec::new(), 1.0), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let res = domain_bar::render_domain_module_submenus(ui, &empty_tabs, 0);
-            assert_eq!(res, None);
-        });
+    let output = gui_framework::headless::run_central(&ctx, screen_input(Vec::new(), 1.0), |ui| {
+        let res = domain_bar::render_domain_module_submenus(ui, &empty_tabs, 0);
+        assert_eq!(res, None);
     });
     assert!(!output.shapes.is_empty());
 }

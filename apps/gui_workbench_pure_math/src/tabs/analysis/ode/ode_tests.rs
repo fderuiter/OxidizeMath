@@ -341,23 +341,23 @@ fn test_ode_annotations_toggle_and_rendering() {
     tool.params.preset = OdePreset::Exponential;
     tool.params.param_k = -0.5;
     tool.recalculate();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // 2. Harmonic Oscillator
     tool.params.preset = OdePreset::HarmonicOscillator;
     tool.recalculate();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // 3. Logistic Growth
     tool.params.preset = OdePreset::LogisticGrowth;
     tool.params.param_cap_k = 12.0;
     tool.params.ic_y0 = 2.0;
     tool.recalculate();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // Disable annotations and ensure clean rendering
     tool.show_annotations = false;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // Export plot screenshot for verification
     let datasets = tool.export_datasets();
@@ -443,7 +443,7 @@ fn test_ode_200k_steps_decimates_display_polyline_and_preserves_full_exports() {
 
     let ctx = egui::Context::default();
     egui_plot::clear_last_plot_datasets(&ctx);
-    let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     let plot_datasets = egui_plot::get_last_plot_datasets(&ctx);
     assert!(plot_datasets[0].1.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS);
 

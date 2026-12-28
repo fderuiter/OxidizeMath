@@ -88,12 +88,13 @@ fn test_ode_app_accesskit_exposes_phase_and_atlas_controls() {
     app.selected_tab = tab_idx;
     assert!(app.tabs[tab_idx].select_tool_by_name("OdeSolverTool"));
 
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(rect),
             ..Default::default()
         },
-        |ctx| app.update(ctx, &mut frame),
+        |ctx| ctx.root_ui(|ui| app.ui(ui, &mut frame)),
     );
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
     let has_phase = ak
@@ -236,10 +237,8 @@ fn test_attractor_plotter_invariants_and_one_click_handoff_to_vietoris_rips() {
     poll_cross_tab_tool_handoffs(&mut app, &ctx);
     assert_eq!(app.tabs[app.selected_tab].name(), "Geometry & Topology");
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            crate::framework::InteractiveTool::show_inside(&mut vr, ui)
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        crate::framework::InteractiveTool::show_inside(&mut vr, ui)
     });
     assert_eq!(vr.mode, VrSourceMode::Points3D);
     assert_eq!(vr.points_3d.len(), MAX_CHAOS_LANDMARKS);
@@ -255,7 +254,7 @@ fn verify_stochastic_url_roundtrip_and_palette() {
     palette.open();
     palette.query = "Elliptic Curve Playground".to_string();
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         assert!(palette.show(ctx, &tabs).is_none());
     });
 

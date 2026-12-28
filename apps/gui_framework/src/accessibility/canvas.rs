@@ -36,7 +36,7 @@ fn register_widget_accessibility_with_role(
     label: &str,
     value: Option<&str>,
 ) {
-    let mut info = egui::WidgetInfo::labeled(egui::WidgetType::Other, ui.is_enabled(), label);
+    let mut info = egui::WidgetInfo::labeled(egui::Role::Unknown, ui.is_enabled(), label);
     if let Some(val) = value {
         info.current_text_value = Some(val.to_string());
     }

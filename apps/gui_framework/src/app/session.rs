@@ -24,7 +24,7 @@ pub mod shortcuts {
 
     pub fn read_workspace_history_bridge(ctx: &egui::Context) -> WorkspaceHistoryBridge {
         ctx.data(|d| {
-            d.get_temp::<WorkspaceHistoryBridge>(egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID))
+            d.get_temp::<WorkspaceHistoryBridge>(egui::Id::unique(WORKSPACE_HISTORY_BRIDGE_ID))
                 .unwrap_or_default()
         })
     }
@@ -35,7 +35,7 @@ pub mod shortcuts {
 
     pub fn request_workspace_undo(ctx: &egui::Context) {
         ctx.data_mut(|d| {
-            let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
+            let id = egui::Id::unique(WORKSPACE_HISTORY_BRIDGE_ID);
             let mut bridge = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
             bridge.pending = Some(PendingHistoryAction::Undo);
             d.insert_temp(id, bridge);
@@ -44,7 +44,7 @@ pub mod shortcuts {
 
     pub fn request_workspace_redo(ctx: &egui::Context) {
         ctx.data_mut(|d| {
-            let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
+            let id = egui::Id::unique(WORKSPACE_HISTORY_BRIDGE_ID);
             let mut bridge = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
             bridge.pending = Some(PendingHistoryAction::Redo);
             d.insert_temp(id, bridge);

@@ -263,6 +263,9 @@ impl Default for MathExplorerApp {
     }
 }
 
+/// Fixed ID scope of the menu bar, domain bar, and viewport panels.
+pub(crate) const APP_CHROME_SCOPE: &str = "app_chrome";
+
 impl MathExplorerApp {
     /// `new` (an associated function).
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -350,7 +353,7 @@ impl MathExplorerApp {
         crate::reflective_ui::slider::reset_frame_sweep_flags(ctx);
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new("CMD_REGISTRY"),
+                egui::Id::unique("CMD_REGISTRY"),
                 egui_plot::commands::CommandRegistryData::default(),
             );
         });
@@ -376,26 +379,38 @@ impl MathExplorerApp {
         theme::sync_frame_theme(self, ctx, frame);
     }
 
-    fn render_top_chrome_and_viewports(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn render_top_chrome_and_viewports(
+        &mut self,
+        root_ui: &mut egui::Ui,
+        frame: &mut eframe::Frame,
+    ) {
         #[cfg(target_os = "macos")]
         {
             macos_menu::sync_macos_edit_menu(self);
-            macos_menu::handle_macos_menu_events(self, ctx);
+            macos_menu::handle_macos_menu_events(self, &root_ui.ctx().clone());
             if self.session_manager.toast().is_some() {
-                egui::TopBottomPanel::top("toast_panel").show(ctx, |ui| {
+                egui::Panel::top("toast_panel").show(root_ui, |ui| {
                     self.session_manager.render_toast(ui);
                 });
             }
         }
 
+        // Root panels share one auto-ID counter, so a fixed scope keeps widget IDs (and with them
+        // keyboard focus) stable when the diagnostics panel or toast appears above this chrome.
+        let chrome = egui::UiBuilder::new().scope_id(egui::Id::unique(APP_CHROME_SCOPE));
+        root_ui.scope_builder(chrome, |ui| self.render_chrome_and_viewports(ui, frame));
+    }
+
+    fn render_chrome_and_viewports(&mut self, root_ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let ctx = &root_ui.ctx().clone();
         #[cfg(not(target_os = "macos"))]
-        egui::TopBottomPanel::top("main_menu").show(ctx, |ui| {
+        egui::Panel::top("main_menu").show(root_ui, |ui| {
             ui_panels::render_main_menu(self, ctx, ui);
         });
 
-        egui::TopBottomPanel::top("domain_switcher_bar")
-            .exact_height(34.0)
-            .show(ctx, |ui| {
+        egui::Panel::top("domain_switcher_bar")
+            .exact_size(34.0)
+            .show(root_ui, |ui| {
                 domain_bar::render_domain_switcher_bar(self, ctx, ui);
             });
 
@@ -407,10 +422,10 @@ impl MathExplorerApp {
         bus::project_frame_bus_context(self, ctx);
 
         if active_layout != ViewportLayout::Single {
-            viewport::render_multi_pane_manager(self, ctx, frame);
+            viewport::render_multi_pane_manager(self, root_ui, frame);
             self.prune_incompatible_pipeline_links();
         } else {
-            viewport::render_single_pane_viewport(self, ctx, frame);
+            viewport::render_single_pane_viewport(self, root_ui, frame);
         }
         bus::commit_frame_bus_context(self, ctx);
         session::shortcuts::drain_workspace_history_bridge(self, ctx);
@@ -418,11 +433,14 @@ impl MathExplorerApp {
 }
 
 impl eframe::App for MathExplorerApp {
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn ui(&mut self, root_ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let ctx = &root_ui.ctx().clone();
+        // The app registers its own Ctrl+Q/Cmd+Q command, which stays blocked while a modal is open.
+        ctx.options_mut(|o| o.quit_shortcuts.clear());
         self.begin_update_frame(ctx, frame);
         global_shortcuts::register_and_handle_global_shortcuts(self, ctx);
-        global_shortcuts::poll_and_render_diagnostics(self, ctx);
-        self.render_top_chrome_and_viewports(ctx, frame);
+        global_shortcuts::poll_and_render_diagnostics(self, root_ui);
+        self.render_top_chrome_and_viewports(root_ui, frame);
 
         ui_panels::render_help_window_for_app(self, ctx);
         palette_dispatch::render_global_starter_gallery(self, ctx);

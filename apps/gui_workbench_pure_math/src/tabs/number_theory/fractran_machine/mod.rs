@@ -354,7 +354,7 @@ impl InteractiveTool for FractranMachineTool {
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.advance_playback_frame(ui.ctx());
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("FRACTRAN Prime-Exponent Virtual Machine");
                 self.render_controls_header(ui);

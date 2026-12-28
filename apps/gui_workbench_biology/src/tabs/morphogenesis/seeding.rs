@@ -477,10 +477,6 @@ impl MorphogenesisTool {
             pixels.push(egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]));
         }
 
-        ColorImage {
-            size: [width, height],
-            pixels,
-            ..Default::default()
-        }
+        ColorImage::new([width, height], pixels)
     }
 }

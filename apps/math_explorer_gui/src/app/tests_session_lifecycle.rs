@@ -1,11 +1,9 @@
-use super::session::SessionLifecycleState;
-use super::session::WorkspaceSessionManager;
+use super::session::{SessionLifecycleState, WorkspaceSessionManager};
 use super::AppState;
 use crate::app::ThemeMode;
 use eframe::egui;
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::mpsc::channel;
+use gui_framework::headless;
+use std::{collections::HashMap, path::PathBuf, sync::mpsc::channel};
 
 fn make_dummy_state(tab: usize, theme: ThemeMode) -> AppState {
     AppState {
@@ -23,13 +21,15 @@ fn make_dummy_state(tab: usize, theme: ThemeMode) -> AppState {
     }
 }
 
+fn live_message(ctx: &egui::Context, key: &str) -> Option<String> {
+    ctx.data(|d| d.get_temp(egui::Id::unique(key)))
+}
+
 #[test]
 fn test_lifecycle_state_enum_and_display() {
-    assert_eq!(
-        SessionLifecycleState::default(),
-        SessionLifecycleState::Idle
-    );
-    assert_eq!(SessionLifecycleState::Idle.to_string(), "Idle");
+    let idle = SessionLifecycleState::default();
+    assert_eq!(idle, SessionLifecycleState::Idle);
+    assert_eq!(idle.to_string(), "Idle");
     assert_eq!(
         SessionLifecycleState::DragEditing.to_string(),
         "DragEditing"
@@ -204,7 +204,7 @@ fn test_slider_drag_coalescing_lifecycle_transitions() {
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_down, |_| {});
+    let _ = headless::run(&ctx, raw_down, |_| {});
 
     for i in 1..=10 {
         let mut s_i = s0.clone();
@@ -223,7 +223,7 @@ fn test_slider_drag_coalescing_lifecycle_transitions() {
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_up, |_| {});
+    let _ = headless::run(&ctx, raw_up, |_| {});
 
     let mut final_state = s0.clone();
     final_state.selected_tab = 10;
@@ -267,8 +267,7 @@ fn test_poll_open_success_and_failure() {
         SessionLifecycleState::RestoringHistory
     );
     assert_eq!(mgr.toast().map(|t| t.1), Some(false));
-    let aria = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
-    assert!(aria.is_some());
+    assert!(live_message(&ctx, "aria_live_message").is_some());
 
     // Test open channel error
     let (tx2, rx2) = channel();
@@ -279,8 +278,8 @@ fn test_poll_open_success_and_failure() {
     mgr.poll(&mut app, &ctx);
     assert_eq!(mgr.lifecycle_state(), SessionLifecycleState::Error);
     assert_eq!(mgr.toast().map(|t| t.1), Some(true));
-    let aria_err = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_assertive_message")));
-    assert_eq!(aria_err, Some("Disk read error".to_string()));
+    let aria = live_message(&ctx, "aria_live_assertive_message");
+    assert_eq!(aria.as_deref(), Some("Disk read error"));
 
     // Dismiss toast clears error back to Idle
     mgr.clear_toast();
@@ -328,8 +327,9 @@ fn test_poll_save_as_and_direct_save_transitions() {
     mgr.poll(&mut app, &ctx);
     assert_eq!(mgr.lifecycle_state(), SessionLifecycleState::Idle);
     assert_eq!(mgr.toast().map(|t| t.1), Some(false));
-    let aria = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
-    assert!(aria.unwrap().contains("Exported workspace session"));
+    assert!(live_message(&ctx, "aria_live_message")
+        .unwrap()
+        .contains("Exported workspace session"));
 
     // Direct save success
     let (tx_direct, rx_direct) = channel();
@@ -342,8 +342,8 @@ fn test_poll_save_as_and_direct_save_transitions() {
     mgr.poll(&mut app, &ctx);
     assert_eq!(mgr.lifecycle_state(), SessionLifecycleState::Idle);
     assert_eq!(mgr.toast().map(|t| t.1), Some(false));
-    let aria_save = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
-    assert!(aria_save.unwrap().contains("Workspace session saved"));
+    let aria = live_message(&ctx, "aria_live_message");
+    assert!(aria.unwrap().contains("Workspace session saved"));
 }
 
 #[test]
@@ -362,7 +362,7 @@ fn test_invalid_state_transition_logging() {
     mgr.poll(&mut app, &ctx);
     assert_eq!(mgr.lifecycle_state(), SessionLifecycleState::Error);
     assert_eq!(mgr.toast().map(|t| t.1), Some(true));
-    let aria = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_assertive_message")));
+    let aria = live_message(&ctx, "aria_live_assertive_message");
     assert!(aria.unwrap().contains("Invalid state transition"));
 }
 
@@ -493,7 +493,7 @@ fn test_drag_editing_retains_redo_on_non_mutating_click() {
             pressed,
             modifiers: egui::Modifiers::NONE,
         });
-        let _ = ctx.run(raw, |_| {});
+        let _ = headless::run(&ctx, raw, |_| {});
         mgr.track_frame_changes(&ctx, &app);
     }
     assert!(mgr.can_redo() && !mgr.can_undo());

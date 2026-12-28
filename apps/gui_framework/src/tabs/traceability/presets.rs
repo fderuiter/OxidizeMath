@@ -177,8 +177,8 @@ impl TraceabilityTab {
     }
 
     pub(super) fn render_share_link_button(&mut self, ui: &mut egui::Ui) {
-        let status_id = egui::Id::new("traceability_share_clipboard_status");
-        let toast_id = egui::Id::new("traceability_share_toast");
+        let status_id = egui::Id::unique("traceability_share_clipboard_status");
+        let toast_id = egui::Id::unique("traceability_share_toast");
         if let Some((is_err, msg)) = ui
             .ctx()
             .data_mut(|d| d.remove_temp::<(bool, String)>(status_id))

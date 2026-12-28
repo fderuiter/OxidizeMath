@@ -350,7 +350,7 @@ impl IsingModelTool {
         if self.pixels.len() != num_pixels {
             self.pixels.resize(num_pixels, egui::Color32::BLACK);
         }
-        let current_theme = crate::app::ThemeMode::from_visuals(&ctx.style().visuals);
+        let current_theme = crate::app::ThemeMode::from_visuals(&ctx.global_style().visuals);
         let matches_theme = snapshot
             .custom_data
             .get(4)
@@ -371,11 +371,7 @@ impl IsingModelTool {
             self.pixels.copy_from_slice(&snap_pixels);
         }
 
-        let image = egui::ColorImage {
-            size: [snapshot.width, snapshot.height],
-            pixels: self.pixels.clone(),
-            ..Default::default()
-        };
+        let image = egui::ColorImage::new([snapshot.width, snapshot.height], self.pixels.clone());
         let texture_opts = egui::TextureOptions::NEAREST;
         if let Some(texture) = &mut self.texture {
             texture.set(image, texture_opts);

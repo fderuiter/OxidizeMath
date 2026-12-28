@@ -339,29 +339,31 @@ mod tests {
     #[test]
     fn test_callout_zero_offset() {
         let ctx = egui::Context::default();
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let transform = PlotTransform::new(
-                    egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(100.0, 100.0)),
-                    PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
-                    false,
-                );
+        let _ = crate::run_headless(&ctx, Default::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let transform = PlotTransform::new(
+                        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(100.0, 100.0)),
+                        PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
+                        false,
+                    );
 
-                let callout = Callout::new([5.0, 5.0], "Center Point")
-                    .offset(Vec2::ZERO)
-                    .leader_stroke(Stroke::new(1.0_f32, Color32::BLUE));
+                    let callout = Callout::new([5.0, 5.0], "Center Point")
+                        .offset(Vec2::ZERO)
+                        .leader_stroke(Stroke::new(1.0_f32, Color32::BLUE));
 
-                let mut shapes = Vec::new();
-                callout.shapes(ui, &transform, &mut shapes);
+                    let mut shapes = Vec::new();
+                    callout.shapes(ui, &transform, &mut shapes);
 
-                // With offset == 0, connection_pos == target_pos, so no leader line segment is drawn.
-                // Only text (and optional frame) shape is produced.
-                assert!(
-                    !shapes
-                        .iter()
-                        .any(|s| matches!(s, Shape::LineSegment { .. }))
-                );
-                assert!(shapes.iter().any(|s| matches!(s, Shape::Text(_))));
+                    // With offset == 0, connection_pos == target_pos, so no leader line segment is drawn.
+                    // Only text (and optional frame) shape is produced.
+                    assert!(
+                        !shapes
+                            .iter()
+                            .any(|s| matches!(s, Shape::LineSegment { .. }))
+                    );
+                    assert!(shapes.iter().any(|s| matches!(s, Shape::Text(_))));
+                })
             });
         });
     }
@@ -369,30 +371,32 @@ mod tests {
     #[test]
     fn test_callout_shapes_generation() {
         let ctx = egui::Context::default();
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let transform = PlotTransform::new(
-                    egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(100.0, 100.0)),
-                    PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
-                    false,
-                );
+        let _ = crate::run_headless(&ctx, Default::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let transform = PlotTransform::new(
+                        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(100.0, 100.0)),
+                        PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
+                        false,
+                    );
 
-                let callout = Callout::new([2.0, 2.0], "Annotated Root")
-                    .offset(vec2(20.0, -20.0))
-                    .leader_stroke(Stroke::new(1.5_f32, Color32::RED))
-                    .frame(Color32::DARK_GRAY, Stroke::new(1.0_f32, Color32::WHITE));
+                    let callout = Callout::new([2.0, 2.0], "Annotated Root")
+                        .offset(vec2(20.0, -20.0))
+                        .leader_stroke(Stroke::new(1.5_f32, Color32::RED))
+                        .frame(Color32::DARK_GRAY, Stroke::new(1.0_f32, Color32::WHITE));
 
-                let mut shapes = Vec::new();
-                callout.shapes(ui, &transform, &mut shapes);
+                    let mut shapes = Vec::new();
+                    callout.shapes(ui, &transform, &mut shapes);
 
-                // Should generate leader line, frame rectangle, and text shape
-                assert!(
-                    shapes
-                        .iter()
-                        .any(|s| matches!(s, Shape::LineSegment { .. }))
-                );
-                assert!(shapes.iter().any(|s| matches!(s, Shape::Rect(_))));
-                assert!(shapes.iter().any(|s| matches!(s, Shape::Text(_))));
+                    // Should generate leader line, frame rectangle, and text shape
+                    assert!(
+                        shapes
+                            .iter()
+                            .any(|s| matches!(s, Shape::LineSegment { .. }))
+                    );
+                    assert!(shapes.iter().any(|s| matches!(s, Shape::Rect(_))));
+                    assert!(shapes.iter().any(|s| matches!(s, Shape::Text(_))));
+                })
             });
         });
     }
@@ -468,21 +472,23 @@ mod tests {
             let ctx = egui::Context::default();
             ctx.set_visuals(visuals.clone());
             let mut captured_shapes = Vec::new();
-            let output = ctx.run(Default::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let saved = SavedCallout::new([1.0, 2.0], "Bifurcation", [25.0, -25.0]);
-                    crate::Plot::new(format!("callout_contrast_{name}")).show(ui, |plot_ui| {
-                        plot_ui.callout(saved.to_callout());
-                    });
+            let output = crate::run_headless(&ctx, Default::default(), |ctx| {
+                ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        let saved = SavedCallout::new([1.0, 2.0], "Bifurcation", [25.0, -25.0]);
+                        crate::Plot::new(format!("callout_contrast_{name}")).show(ui, |plot_ui| {
+                            plot_ui.callout(saved.to_callout());
+                        });
 
-                    let transform = PlotTransform::new(
-                        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(200.0, 200.0)),
-                        PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
-                        false,
-                    );
-                    saved
-                        .to_callout()
-                        .shapes(ui, &transform, &mut captured_shapes);
+                        let transform = PlotTransform::new(
+                            egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(200.0, 200.0)),
+                            PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
+                            false,
+                        );
+                        saved
+                            .to_callout()
+                            .shapes(ui, &transform, &mut captured_shapes);
+                    })
                 });
             });
             assert!(!output.shapes.is_empty());
@@ -515,30 +521,32 @@ mod tests {
     fn test_unset_callout_frame_fill_resolves_from_window_fill() {
         let ctx = egui::Context::default();
         ctx.set_visuals(egui::Visuals::light());
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let transform = PlotTransform::new(
-                    egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(100.0, 100.0)),
-                    PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
-                    false,
-                );
-                let callout = Callout::new([3.0, 3.0], "Light Note")
-                    .offset(vec2(15.0, -15.0))
-                    .frame_stroke(Stroke::new(1.0_f32, Color32::from_gray(90)));
-                let mut shapes = Vec::new();
-                callout.shapes(ui, &transform, &mut shapes);
-                let rect_fill = shapes
-                    .iter()
-                    .find_map(|s| match s {
-                        Shape::Rect(r) => Some(r.fill),
-                        _ => None,
-                    })
-                    .expect("Framed callout should resolve unset fill from window_fill");
-                let wf = ui.visuals().window_fill();
-                assert_eq!(
-                    rect_fill.to_srgba_unmultiplied(),
-                    [wf.r(), wf.g(), wf.b(), 230]
-                );
+        let _ = crate::run_headless(&ctx, Default::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let transform = PlotTransform::new(
+                        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(100.0, 100.0)),
+                        PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]),
+                        false,
+                    );
+                    let callout = Callout::new([3.0, 3.0], "Light Note")
+                        .offset(vec2(15.0, -15.0))
+                        .frame_stroke(Stroke::new(1.0_f32, Color32::from_gray(90)));
+                    let mut shapes = Vec::new();
+                    callout.shapes(ui, &transform, &mut shapes);
+                    let rect_fill = shapes
+                        .iter()
+                        .find_map(|s| match s {
+                            Shape::Rect(r) => Some(r.fill),
+                            _ => None,
+                        })
+                        .expect("Framed callout should resolve unset fill from window_fill");
+                    let wf = ui.visuals().window_fill();
+                    assert_eq!(
+                        rect_fill.to_srgba_unmultiplied(),
+                        [wf.r(), wf.g(), wf.b(), 230]
+                    );
+                })
             });
         });
     }

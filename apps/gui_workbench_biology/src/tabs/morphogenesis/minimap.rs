@@ -73,11 +73,7 @@ pub(crate) fn build_atlas_image_for_theme(
             ));
         }
     }
-    ColorImage {
-        size: [ATLAS_TEX_W, ATLAS_TEX_H],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([ATLAS_TEX_W, ATLAS_TEX_H], pixels)
 }
 
 fn blend_surface(base: Color32, tint: Color32, weight: u8) -> Color32 {
@@ -223,9 +219,7 @@ pub fn draw_regime_atlas(
     let height = (width * 0.68).round();
     let (rect, response) =
         ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::click_and_drag());
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), title)
-    });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title));
 
     if let Some(tex) = &mut cache.texture {
         ui.painter().image(

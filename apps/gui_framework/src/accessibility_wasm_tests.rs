@@ -96,11 +96,13 @@ fn wasm_dom_overlay_mirrors_accesskit_controls_and_queues_actions() {
         ..Default::default()
     };
 
-    let _ = ctx.run(input.clone(), |ctx| {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| {
-            if ui.button("Run Simulation").clicked() {
-                clicked = true;
-            }
+    let _ = crate::headless::run(&ctx, input.clone(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                if ui.button("Run Simulation").clicked() {
+                    clicked = true;
+                }
+            })
         });
     });
 
@@ -116,11 +118,13 @@ fn wasm_dom_overlay_mirrors_accesskit_controls_and_queues_actions() {
         .expect("Mirrored node should be HtmlElement");
     mirrored_btn.click();
 
-    let _ = ctx.run(input, |ctx| {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| {
-            if ui.button("Run Simulation").clicked() {
-                clicked = true;
-            }
+    let _ = crate::headless::run(&ctx, input, |ctx| {
+        ctx.root_ui(|root_ui| {
+            eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                if ui.button("Run Simulation").clicked() {
+                    clicked = true;
+                }
+            })
         });
     });
     assert!(

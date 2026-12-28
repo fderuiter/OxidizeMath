@@ -47,10 +47,8 @@ fn test_math_input_enforces_byte_and_instruction_caps_while_keeping_last_valid()
 
     // Render UI and verify inline error row + assertive live-region announcement.
     let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            bar.ui(ui);
-        });
+    let out = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        bar.ui(ui);
     });
     let announcements = crate::accessibility::all_announcements();
     assert!(announcements
@@ -84,10 +82,8 @@ fn test_coupled_bank_enforces_row_and_total_instruction_caps_with_announcements(
     );
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            bank.ui(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        bank.ui(ui);
     });
     assert!(crate::accessibility::all_announcements()
         .iter()
@@ -95,10 +91,8 @@ fn test_coupled_bank_enforces_row_and_total_instruction_caps_with_announcements(
 
     // Restore valid expressions -> polite recovery announcement.
     bank.set_expressions(&["v", "-k * y"]);
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            bank.ui(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        bank.ui(ui);
     });
     assert!(crate::accessibility::all_announcements()
         .iter()

@@ -15,13 +15,13 @@
         "signature": "impl MilsteinSolver { pub const fn with_levy_truncation (self , _ : usize) -> Self }"
       },
       {
-        "signature": "impl MilsteinSolver { pub fn step < T : Scalar , S : SdeSystem < T > + ? Sized , R : RngCore + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+        "signature": "impl MilsteinSolver { pub fn step < T : Scalar , S : SdeSystem < T > + ? Sized , R : Rng + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
       },
       {
         "signature": "impl MilsteinSolver { pub fn step_with_increments < T : Scalar , S : SdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) }"
       },
       {
-        "signature": "impl MilsteinSolver { pub fn try_step < T : Scalar , S : SdeSystem < T > + ? Sized , R : RngCore + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , DiffeqError > }"
+        "signature": "impl MilsteinSolver { pub fn try_step < T : Scalar , S : SdeSystem < T > + ? Sized , R : Rng + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , DiffeqError > }"
       },
       {
         "signature": "impl MilsteinSolver { pub fn try_step_with_increments < T : Scalar , S : SdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , DiffeqError > }"

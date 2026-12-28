@@ -47,7 +47,7 @@ fn test_bose_einstein_mu_ge_e_triggers_stat_mech_error_and_framework_rollback() 
     assert!(fw.select_tool_by_name("Quantum Statistics & Phonons"));
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(test_screen(), |c| fw.show(c, "solid_state"));
+    let _ = gui_framework::headless::run(&ctx, test_screen(), |c| fw.show(c, "solid_state"));
     assert!(!fw.recovery.is_diverged);
 
     {
@@ -76,7 +76,7 @@ fn test_bose_einstein_mu_ge_e_triggers_stat_mech_error_and_framework_rollback() 
     }
 
     // Running a frame triggers SimulationFramework rollback guard while preserving last_valid_snapshot
-    let _ = ctx.run(test_screen(), |c| fw.show(c, "solid_state"));
+    let _ = gui_framework::headless::run(&ctx, test_screen(), |c| fw.show(c, "solid_state"));
     assert!(fw.recovery.is_diverged);
     assert!(fw.last_valid_snapshot().is_some());
 
@@ -159,12 +159,10 @@ fn test_quantum_stats_ui_accessibility_and_multipane() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(test_screen(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            ui.columns(2, |cols| {
-                cols[0].push_id("q_left", |ui| left.show_inside(ui));
-                cols[1].push_id("q_right", |ui| right.show_inside(ui));
-            });
+    let out = gui_framework::headless::run_central(&ctx, test_screen(), |ui| {
+        ui.columns(2, |cols| {
+            cols[0].push_id("q_left", |ui| left.show_inside(ui));
+            cols[1].push_id("q_right", |ui| right.show_inside(ui));
         });
     });
     let ak = out

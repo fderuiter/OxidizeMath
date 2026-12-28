@@ -41,7 +41,7 @@ impl PharmacokineticRegimenTool {
             self.recalculate();
         }
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.render_kpi_bar(ui, theme_mode);
             ui.separator();
             self.render_plot(ui, theme_mode);

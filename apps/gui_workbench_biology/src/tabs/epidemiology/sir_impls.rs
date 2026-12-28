@@ -12,7 +12,7 @@ impl InteractiveTool for SirTool {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.sync_series_cache();
             ui.vertical(|ui| {
                 ui.heading("Parameters");

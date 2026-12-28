@@ -158,11 +158,11 @@ fn test_ast_syntax_aria_announcement_and_singular_potential_clamping() {
     let baseline_expr = tool.last_valid_expr.clone();
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // Incomplete syntax triggers assertive ARIA announcement while preserving last_valid_expr
     tool.math_input.set_expression("1 +");
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     let announcements = crate::accessibility::all_announcements();
     assert!(
         announcements
@@ -334,7 +334,7 @@ fn test_quantum_barrier_50_split_challenge_scoring_and_callouts() {
     );
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         fw.show(ctx, "quantum");
     });
     let wave = fw
@@ -378,14 +378,15 @@ fn test_wave_simulator_animated_slider_sweeps_continuous_parameters() {
     let ctx = egui::Context::default();
     save_slider_state(
         &ctx,
-        egui::Id::new(("wave_sim_param", wave_parameter_label("x0"))),
+        egui::Id::unique(("wave_sim_param", wave_parameter_label("x0"))),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
             sweep_mode: SweepMode::Oscillate,
         },
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             predicted_dt: 0.1,
             ..Default::default()

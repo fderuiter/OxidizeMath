@@ -8,7 +8,7 @@ use plot_workbench::render_math_label;
 
 impl TraceSnapshotManager {
     pub fn render_on_plot(&self, plot_ui: &mut PlotUi) {
-        let visuals = plot_ui.ctx().style().visuals.clone();
+        let visuals = plot_ui.ctx().global_style().visuals.clone();
         for (idx, run) in self.history_runs.iter().enumerate() {
             if !run.visible {
                 continue;

@@ -28,8 +28,8 @@ fn assert_tool_canvas_tab_focus_and_accesskit_label(
     let ctx = Context::default();
     ctx.enable_accesskit();
 
-    let _ = ctx.run(screen_raw(), |ctx| tool.show(ctx));
-    let out = ctx.run(screen_raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, screen_raw(), |ctx| tool.show(ctx));
     let update = out
         .platform_output
         .accesskit_update
@@ -63,7 +63,7 @@ fn assert_tool_canvas_tab_focus_and_accesskit_label(
     // Step Tab across all controls until keyboard focus lands on one of the target canvas/image nodes.
     let mut reached_via_tab = false;
     for _ in 0..80 {
-        let tab_out = ctx.run(tab_raw(), |ctx| tool.show(ctx));
+        let tab_out = gui_framework::headless::run(&ctx, tab_raw(), |ctx| tool.show(ctx));
         if let Some(upd) = tab_out.platform_output.accesskit_update {
             if matching_nodes.contains(&upd.focus) {
                 reached_via_tab = true;
@@ -233,8 +233,8 @@ fn verify_registered_tool_canvas_coverage(meta: &crate::framework::ToolMetadata)
     let ctx = Context::default();
     ctx.enable_accesskit();
 
-    let _ = ctx.run(screen_raw(), |ctx| tool.show(ctx));
-    let out = ctx.run(screen_raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, screen_raw(), |ctx| tool.show(ctx));
     let update = out
         .platform_output
         .accesskit_update
@@ -276,7 +276,7 @@ fn verify_registered_tool_canvas_coverage(meta: &crate::framework::ToolMetadata)
 
     let mut reached_via_tab = false;
     for _ in 0..160 {
-        let tab_out = ctx.run(tab_raw(), |ctx| tool.show(ctx));
+        let tab_out = gui_framework::headless::run(&ctx, tab_raw(), |ctx| tool.show(ctx));
         if let Some(upd) = tab_out.platform_output.accesskit_update {
             if matching_nodes.contains(&upd.focus) {
                 reached_via_tab = true;
@@ -340,8 +340,8 @@ fn test_tokenization_heatmap_keyboard_navigation_and_live_announcements() {
 
     let ctx = Context::default();
     ctx.enable_accesskit();
-    let _ = ctx.run(screen_raw(), |c| tool.show(c));
-    let out = ctx.run(screen_raw(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, screen_raw(), |c| tool.show(c));
     let canvas_node = out
         .platform_output
         .accesskit_update
@@ -356,7 +356,7 @@ fn test_tokenization_heatmap_keyboard_navigation_and_live_announcements() {
     let canvas_id = canvas_node.0;
 
     for _ in 0..80 {
-        let tab_out = ctx.run(tab_raw(), |c| tool.show(c));
+        let tab_out = gui_framework::headless::run(&ctx, tab_raw(), |c| tool.show(c));
         if tab_out
             .platform_output
             .accesskit_update
@@ -376,7 +376,7 @@ fn test_tokenization_heatmap_keyboard_navigation_and_live_announcements() {
         repeat: false,
         modifiers: Modifiers::NONE,
     });
-    let _ = ctx.run(right_raw, |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, right_raw, |c| tool.show(c));
     let announced = crate::accessibility::all_announcements();
     assert!(
         announced.iter().any(|(msg, _)| msg.contains("Dim 1")),

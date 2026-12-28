@@ -20,7 +20,7 @@ impl ParrondoParadoxTool {
             self.render_controls(ui);
         });
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.render_drift_banner(ui);
             ui.add_space(4.0);
             self.render_jump_atlas_panel(ui);
@@ -212,7 +212,7 @@ impl ParrondoParadoxTool {
             ..
         } = self;
 
-        Plot::new(ui.id().with("parrondo_bankroll_plot"))
+        Plot::new(ui.scope_id().with("parrondo_bankroll_plot"))
             .legend(Legend::default())
             .x_axis_label("Round t")
             .y_axis_label("Expected / Ensemble Capital E[X_t]")

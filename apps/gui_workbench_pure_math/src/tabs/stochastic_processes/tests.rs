@@ -45,8 +45,8 @@ fn test_stochastic_processes_tab_discovers_all_three_workbenches_and_renders_a11
             tab.select_tool_by_name(tool_id),
             "Failed to select {tool_id}"
         );
-        let output = ctx.run(test_raw_input(), |c| {
-            egui::CentralPanel::default().show(c, |ui| tab.show_inside(ui, &mut frame));
+        let output = gui_framework::headless::run_central(&ctx, test_raw_input(), |ui| {
+            tab.show_inside(ui, &mut frame)
         });
         let ak = output
             .platform_output
@@ -148,7 +148,7 @@ fn test_stochastic_workbenches_deferred_exports() {
         fw.export.options.width = 480;
         fw.export.options.height = 320;
         for fmt in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
-            let _ = ctx.run(test_raw_input(), |c| {
+            let _ = gui_framework::headless::run(&ctx, test_raw_input(), |c| {
                 egui_plot::clear_last_plot_datasets(&ctx);
                 fw.export.show_modal = true;
                 fw.queue_export(fmt);

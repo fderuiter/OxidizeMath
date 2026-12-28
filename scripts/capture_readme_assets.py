@@ -3,7 +3,7 @@
 
 Reuses scripts/playwright_smoke/ server and Chromium SwiftShader helpers to boot
 apps/math_explorer_gui/dist in light and dark color schemes, capture hero and
-cropped feature panels, optimize PNG output via Pillow, and rasterize
+cropped feature panels, recompress PNG output losslessly, and rasterize
 docs/assets/social-preview.svg to 1280x640 docs/assets/social-preview.png.
 """
 
@@ -11,13 +11,14 @@ from __future__ import annotations
 
 import argparse
 import functools
+import struct
 import sys
 import threading
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image
-from playwright.sync_api import Browser, sync_playwright
+from playwright.sync_api import Browser, FloatRect, sync_playwright
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
@@ -39,6 +40,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIST_DIR = REPO_ROOT / "apps" / "math_explorer_gui" / "dist"
 DEFAULT_TRUNK_TOML = REPO_ROOT / "apps" / "math_explorer_gui" / "Trunk.toml"
 DEFAULT_OUT_DIR = REPO_ROOT / "docs" / "assets"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,11 @@ class CaptureSpec:
     viewport_width: int = 1280
     viewport_height: int = 720
     crop_box: tuple[int, int, int, int] | None = None
+
+    def clip(self) -> FloatRect:
+        """Returns the captured page region, defaulting to the full viewport."""
+        left, top, right, bottom = self.crop_box or (0, 0, self.viewport_width, self.viewport_height)
+        return {"x": left, "y": top, "width": right - left, "height": bottom - top}
 
 
 CAPTURE_SPECS: tuple[CaptureSpec, ...] = (
@@ -70,11 +77,32 @@ CAPTURE_SPECS: tuple[CaptureSpec, ...] = (
 )
 
 
-def optimize_png(path: Path, crop_box: tuple[int, int, int, int] | None = None) -> None:
-    """Optionally crop and re-save a PNG with lossless zlib optimization."""
-    with Image.open(path) as img:
-        out = img.crop(crop_box) if crop_box is not None else img.copy()
-        out.save(path, format="PNG", optimize=True, compress_level=9)
+def _png_chunk(kind: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+
+
+def optimize_png(path: Path) -> None:
+    """Losslessly recompress a Chromium screenshot's image data at the highest zlib level."""
+    data = path.read_bytes()
+    if not data.startswith(PNG_SIGNATURE):
+        raise ValueError(f"{path} is not a PNG file")
+    header, idat, trailer = PNG_SIGNATURE, b"", b""
+    offset = len(PNG_SIGNATURE)
+    while offset < len(data):
+        (length,) = struct.unpack_from(">I", data, offset)
+        kind = data[offset + 4 : offset + 8]
+        end = offset + 12 + length
+        if kind == b"IDAT":
+            idat += data[offset + 8 : end - 4]
+        elif idat:
+            trailer += data[offset:end]
+        else:
+            header += data[offset:end]
+        offset = end
+    recompressed = _png_chunk(b"IDAT", zlib.compress(zlib.decompress(idat), level=9))
+    optimized = header + recompressed + trailer
+    if len(optimized) < len(data):
+        path.write_bytes(optimized)
 
 
 def render_social_preview(svg_path: Path, png_path: Path) -> None:
@@ -118,10 +146,10 @@ def _capture_single_view(
         page.locator("#loading_indicator").wait_for(state="hidden", timeout=25_000)
         page.locator("#the_canvas_id").wait_for(state="visible", timeout=10_000)
         page.wait_for_timeout(1_200)
-        page.screenshot(path=str(out_path))
+        page.screenshot(path=str(out_path), clip=spec.clip())
     finally:
         ctx.close()
-    optimize_png(out_path, spec.crop_box)
+    optimize_png(out_path)
     print(f"[OK] Captured {out_path.name} ({out_path.stat().st_size} bytes)")
     return out_path
 

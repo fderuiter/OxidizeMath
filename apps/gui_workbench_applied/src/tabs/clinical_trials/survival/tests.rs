@@ -297,10 +297,8 @@ mod wasm_tests {
             )),
             ..Default::default()
         };
-        let _ = ctx.run(raw_input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+            tool.show_inside(ui);
         });
         assert!(render_survival_svg(&tool).unwrap().contains("<svg"));
         assert!(format_risk_set_csv(&tool).contains("Treatment"));

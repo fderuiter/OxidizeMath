@@ -22,7 +22,7 @@ impl BifurcationDiagram {
         let left_w = ((avail.x - gap) * 0.58).max(40.0);
         let right_w = (avail.x - left_w - gap).max(40.0);
         let total_h = avail.y.max(60.0);
-        let link_id = ui.id().with("bifurcation_r_axis_link");
+        let link_id = ui.scope_id().with("bifurcation_r_axis_link");
 
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
@@ -181,7 +181,7 @@ impl BifurcationDiagram {
     ) {
         let use_preview = self.sync_sweep_preview_points(ui.ctx());
         let mut should_announce = false;
-        let response = Plot::new(ui.id().with("bifurcation_plot"))
+        let response = Plot::new(ui.scope_id().with("bifurcation_plot"))
             .width(width)
             .height(height)
             .link_axis(link_id, [true, false])
@@ -263,7 +263,7 @@ impl BifurcationDiagram {
         link_id: egui::Id,
     ) {
         let weak_color = ui.visuals().weak_text_color();
-        let response = Plot::new(ui.id().with("bifurcation_lyapunov_plot"))
+        let response = Plot::new(ui.scope_id().with("bifurcation_lyapunov_plot"))
             .width(width)
             .height(height)
             .link_axis(link_id, [true, false])
@@ -312,7 +312,7 @@ impl BifurcationDiagram {
             BifurcationMapMode::Logistic => (0.001, 0.999),
             BifurcationMapMode::Custom => (-10.0, 10.0),
         };
-        let _ = Plot::new(ui.id().with("bifurcation_cobweb_plot"))
+        let _ = Plot::new(ui.scope_id().with("bifurcation_cobweb_plot"))
             .width(width)
             .height(height)
             .data_aspect(1.0)
@@ -357,7 +357,7 @@ impl BifurcationDiagram {
         width: f32,
         height: f32,
     ) {
-        let _ = Plot::new(ui.id().with("bifurcation_orbit_plot"))
+        let _ = Plot::new(ui.scope_id().with("bifurcation_orbit_plot"))
             .width(width)
             .height(height)
             .x_axis_label("Iteration (n)")

@@ -23,7 +23,7 @@ pub fn render_tool_inside(tool: &mut PopulationStructureTool, parent_ui: &mut eg
 
     render_controls_panel(tool, parent_ui);
 
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         render_active_viewport(tool, ui, &ctx);
     });
 }

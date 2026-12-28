@@ -194,7 +194,7 @@ impl TrainingMonitorTool {
 
     pub(super) fn draw_plots(&mut self, parent_ui: &mut egui::Ui) {
         self.ensure_boundary_cache();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.draw_history_row(ui);
             ui.separator();
             self.draw_decision_boundary_plot(ui);

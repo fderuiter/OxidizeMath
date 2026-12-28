@@ -50,7 +50,7 @@ impl InteractiveTool for UalbfWidget {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("UALBF: Unified Algebraic-Lattice Bipartition Framework");
             ui.label(
                 "A synthesis of ALCF and AMBS for proving lower bounds on quasiperfect numbers.",

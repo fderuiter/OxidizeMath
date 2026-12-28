@@ -25,7 +25,7 @@ fn test_algorithm_visualizer_timer_progression() {
         predicted_dt: 0.6,
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         tool.show(ctx);
     });
 
@@ -44,7 +44,7 @@ fn test_algorithm_visualizer_stop_at_end() {
         predicted_dt: 1.0,
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         tool.show(ctx);
     });
 
@@ -92,7 +92,7 @@ fn algo_key_raw(key: egui::Key) -> egui::RawInput {
 }
 
 fn focus_algo_canvas(ctx: &egui::Context, tool: &mut AlgorithmVisualizerTool) -> egui::Id {
-    let out0 = ctx.run(algo_screen_raw(), |ctx| tool.show(ctx));
+    let out0 = gui_framework::headless::run(ctx, algo_screen_raw(), |ctx| tool.show(ctx));
     let update = out0
         .platform_output
         .accesskit_update
@@ -112,12 +112,13 @@ fn focus_algo_canvas(ctx: &egui::Context, tool: &mut AlgorithmVisualizerTool) ->
     focus_raw.events.push(egui::Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Focus,
-            target: canvas_node_id,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: canvas_node_id,
             data: None,
         },
     ));
-    let _ = ctx.run(focus_raw, |ctx| tool.show(ctx));
-    let _ = ctx.run(algo_screen_raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(ctx, focus_raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(ctx, algo_screen_raw(), |ctx| tool.show(ctx));
     ctx.memory(|m| m.focused()).expect("Canvas focused")
 }
 
@@ -132,9 +133,13 @@ fn test_algorithm_visualizer_arrow_keys_and_enter_sets_start_node() {
     let canvas_id = focus_algo_canvas(&ctx, &mut tool);
 
     // Navigate 0 -> 1 (Right) -> 5 (Down on 4x4 grid).
-    let _ = ctx.run(algo_key_raw(egui::Key::ArrowRight), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, algo_key_raw(egui::Key::ArrowRight), |ctx| {
+        tool.show(ctx)
+    });
     assert_eq!(tool.focused_node, 1);
-    let _ = ctx.run(algo_key_raw(egui::Key::ArrowDown), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, algo_key_raw(egui::Key::ArrowDown), |ctx| {
+        tool.show(ctx)
+    });
     assert_eq!(tool.focused_node, 5);
     assert_eq!(
         tool.start_node,
@@ -144,7 +149,8 @@ fn test_algorithm_visualizer_arrow_keys_and_enter_sets_start_node() {
     assert_eq!(ctx.memory(|m| m.focused()), Some(canvas_id));
 
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(algo_key_raw(egui::Key::Enter), |ctx| tool.show(ctx));
+    let _ =
+        gui_framework::headless::run(&ctx, algo_key_raw(egui::Key::Enter), |ctx| tool.show(ctx));
     assert_eq!(tool.start_node, Some(5));
     assert_eq!(tool.visit_order.first().copied(), Some(5));
     assert!(
@@ -155,7 +161,7 @@ fn test_algorithm_visualizer_arrow_keys_and_enter_sets_start_node() {
     );
 
     // Tab must move focus cleanly out of the canvas without trapping.
-    let _ = ctx.run(algo_key_raw(egui::Key::Tab), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, algo_key_raw(egui::Key::Tab), |ctx| tool.show(ctx));
     assert_ne!(ctx.memory(|m| m.focused()), Some(canvas_id));
 }
 
@@ -164,7 +170,8 @@ fn test_algorithm_visualizer_exposes_start_node_selector_in_side_panel() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut tool = AlgorithmVisualizerTool::default();
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,

@@ -19,26 +19,26 @@ pub struct PaneGraphSyncMeta {
 
 pub fn read_pane_sync_meta(ctx: &egui::Context) -> PaneGraphSyncMeta {
     ctx.data(|d| {
-        d.get_temp::<PaneGraphSyncMeta>(egui::Id::new(PANE_SYNC_META_ID))
+        d.get_temp::<PaneGraphSyncMeta>(egui::Id::unique(PANE_SYNC_META_ID))
             .unwrap_or_default()
     })
 }
 
 pub fn write_pane_sync_meta(ctx: &egui::Context, meta: PaneGraphSyncMeta) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(PANE_SYNC_META_ID), meta));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(PANE_SYNC_META_ID), meta));
 }
 
 fn current_pane_and_tab(ctx: &egui::Context) -> (usize, usize) {
     let pane = ctx
         .data(|d| {
-            d.get_temp::<usize>(egui::Id::new(
+            d.get_temp::<usize>(egui::Id::unique(
                 crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY,
             ))
         })
         .unwrap_or(0)
         .min(3);
     let tab = ctx
-        .data(|d| d.get_temp::<usize>(egui::Id::new(("pane_assigned_tab_idx", pane))))
+        .data(|d| d.get_temp::<usize>(egui::Id::unique(("pane_assigned_tab_idx", pane))))
         .unwrap_or(0);
     (pane, tab)
 }
@@ -128,7 +128,7 @@ pub fn render_node_budget_banner(
         "Polite limit: clamped shared graph from {total} nodes to {budget} {unit_label} for real-time stability."
     );
 
-    let announce_key = egui::Id::new(("node_budget_announced", unit_label));
+    let announce_key = egui::Id::unique(("node_budget_announced", unit_label));
     let prev = ui.ctx().data(|d| d.get_temp::<usize>(announce_key));
     if prev != Some(total) {
         ui.ctx().data_mut(|d| d.insert_temp(announce_key, total));

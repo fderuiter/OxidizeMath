@@ -48,7 +48,7 @@ pub(in crate::framework) fn show_challenge_hud(
 
     let hud_id = scoped_panel_id(ui, format!("{id_source}_challenge_hud"));
     let mut triggered_action = None;
-    egui::TopBottomPanel::top(hud_id).show_inside(ui, |ui| {
+    egui::Panel::top(hud_id).show(ui, |ui| {
         triggered_action = render_hud_panel_contents(ui, meta, &eval);
     });
 

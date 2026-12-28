@@ -13,8 +13,8 @@ fn test_full_viewport_raster_export_clamps_up_to_2048_instead_of_480x320() {
     let mut viewer = FractalViewer::default();
 
     let default_export = viewer.export_raster_image().expect("default raster export");
-    assert_eq!(default_export.size, [640, 480]);
-    assert_ne!(default_export.size, [480, 320]);
+    assert_eq!(default_export.resolution(), [640, 480]);
+    assert_ne!(default_export.resolution(), [480, 320]);
 
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -24,13 +24,13 @@ fn test_full_viewport_raster_export_clamps_up_to_2048_instead_of_480x320() {
         max_texture_side: Some(2048),
         ..Default::default()
     };
-    let _ = ctx.run(input, |c| viewer.show(c));
+    let _ = gui_framework::headless::run(&ctx, input, |c| viewer.show(c));
     assert!(viewer.viewport_size.0 > 2048 && viewer.viewport_size.1 > 1000);
 
     viewer.max_iter = 24;
     let hi_res = viewer.export_raster_image().expect("clamped hi-res export");
-    assert_eq!(hi_res.size[0], MAX_FRACTAL_TEXTURE_SIDE);
-    assert!(hi_res.size[1] > 900 && hi_res.size[1] <= MAX_FRACTAL_TEXTURE_SIDE);
+    assert_eq!(hi_res.resolution()[0], MAX_FRACTAL_TEXTURE_SIDE);
+    assert!(hi_res.resolution()[1] > 900 && hi_res.resolution()[1] <= MAX_FRACTAL_TEXTURE_SIDE);
 }
 
 #[test]
@@ -60,8 +60,8 @@ fn test_custom_recurrence_smooth_coloring_zero_alloc_and_palette_variation() {
     let discrete_img = viewer
         .export_raster_image()
         .expect("discrete custom export");
-    assert_eq!(smooth_img.size, [64, 48]);
-    assert_ne!(smooth_img.pixels, discrete_img.pixels);
+    assert_eq!(smooth_img.resolution(), [64, 48]);
+    assert_ne!(smooth_img.pixels(), discrete_img.pixels());
 }
 
 #[test]
@@ -130,7 +130,8 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
 
     let ctx = egui::Context::default();
     fw.queue_export(ExportFormat::Wgsl);
-    let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_wgsl"));
+    let _ =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| fw.show(c, "test_wgsl"));
     let fname_w = fw
         .export
         .queue
@@ -142,7 +143,8 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
     assert!(wgsl_disk.contains("fn fs_main"));
 
     fw.queue_export(ExportFormat::Glsl);
-    let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_glsl"));
+    let _ =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| fw.show(c, "test_glsl"));
     let fname_g = fw
         .export
         .queue
@@ -160,7 +162,8 @@ fn test_fractal_framework_shader_file_and_clipboard_queue_dispatch() {
         Ok(())
     }));
     fw.queue_shader_clipboard_export(ExportFormat::Wgsl);
-    let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_clip"));
+    let _ =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| fw.show(c, "test_clip"));
     let captured = clips.lock().unwrap();
     assert_eq!(captured.len(), 1);
     assert!(captured[0].contains("struct ShaderUniforms"));

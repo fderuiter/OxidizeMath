@@ -56,7 +56,8 @@ fn click_toolbar_button(
     center: egui::Pos2,
     id_source: &str,
 ) -> egui::FullOutput {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             events: vec![
@@ -72,7 +73,8 @@ fn click_toolbar_button(
         },
         |ctx| framework.show(ctx, id_source),
     );
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             events: vec![egui::Event::PointerButton {
@@ -113,14 +115,16 @@ fn test_toolbar_reset_button_click_restores_baseline_and_requests_repaint() {
 
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 800.0));
     // Warm up layout one frame so wrapped toolbar heights settle before reading AccessKit bounds.
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             ..Default::default()
         },
         |ctx| framework.show(ctx, "toolbar_reset_click_test"),
     );
-    let first_out = ctx.run(
+    let first_out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             ..Default::default()

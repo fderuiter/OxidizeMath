@@ -20,7 +20,7 @@ impl InteractiveTool for ModularInvariantsTool {
             ui.separator();
             modular_invariants_ui::render_controls(self, ui);
         });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             modular_invariants_ui::render_modular_atlas_split(self, ui);
             modular_invariants_ui::render_plot(self, ui);
         });

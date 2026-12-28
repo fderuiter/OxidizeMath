@@ -96,7 +96,7 @@ fn test_lifetime_estimator_deferred_png_and_svg_export() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw.clone(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw.clone(), |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);
@@ -110,7 +110,7 @@ fn test_lifetime_estimator_deferred_png_and_svg_export() {
         .expect("PNG exported");
     assert!(png.len() > 200);
 
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Svg);

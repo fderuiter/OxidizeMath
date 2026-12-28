@@ -82,7 +82,7 @@ fn test_spin_visualizer_propagator_cache_and_parameter_changes() {
 fn test_spin_visualizer_viewport_and_watertight_b_arrow_export() {
     let mut viz = SpinVisualizer::default();
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| viz.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| viz.show(ctx));
     assert!(!egui_plot::get_last_plot_datasets(&ctx).is_empty());
     assert!(!plot_workbench::get_last_plot_datasets_3d(&ctx).is_empty());
     assert!(!plot_workbench::get_last_plot_primitives(&ctx).is_empty());
@@ -143,17 +143,16 @@ fn test_plot3d_viewport_allow_camera_drag_guard() {
     let mut cam = Camera3D::new(0.4, 0.5, 1.0);
     let initial = cam;
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
         },
-        |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                let _ = Plot3DViewport::new("guard_test", 1.5)
-                    .allow_camera_drag(false)
-                    .show(ui, &mut cam, |_| {});
-            });
+        |ui| {
+            let _ = Plot3DViewport::new("guard_test", 1.5)
+                .allow_camera_drag(false)
+                .show(ui, &mut cam, |_| {});
         },
     );
     let center = egui::pos2(400.0, 300.0);
@@ -176,18 +175,17 @@ fn test_plot3d_viewport_allow_camera_drag_guard() {
             modifiers: egui::Modifiers::NONE,
         }],
     ] {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run_central(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 events: evs,
                 ..Default::default()
             },
-            |c| {
-                egui::CentralPanel::default().show(c, |ui| {
-                    let _ = Plot3DViewport::new("guard_test", 1.5)
-                        .allow_camera_drag(false)
-                        .show(ui, &mut cam, |_| {});
-                });
+            |ui| {
+                let _ = Plot3DViewport::new("guard_test", 1.5)
+                    .allow_camera_drag(false)
+                    .show(ui, &mut cam, |_| {});
             },
         );
     }
@@ -220,7 +218,8 @@ fn drag_viz_handle(
             modifiers: egui::Modifiers::NONE,
         }],
     ] {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 events: evs,
@@ -241,7 +240,8 @@ fn test_bloch_pointer_drag_steers_spin_and_b_without_rotating_camera() {
     let cam_before = viz.camera;
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -284,7 +284,8 @@ fn test_bloch_keyboard_arrow_stepping_and_non_trapping_tab_focus() {
         ..Default::default()
     };
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -297,7 +298,8 @@ fn test_bloch_keyboard_arrow_stepping_and_non_trapping_tab_focus() {
     let theta_before = viz.current_initial_angles()[0];
     for key in [egui::Key::ArrowDown, egui::Key::Tab] {
         let focused_before = ctx.memory(|m| m.focused());
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 events: vec![egui::Event::Key {

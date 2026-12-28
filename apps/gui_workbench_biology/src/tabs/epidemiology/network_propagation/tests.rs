@@ -142,14 +142,16 @@ fn test_disconnected_and_fully_vaccinated_graphs_guard_final_size() {
 }
 
 fn locate_canvas_rect(ctx: &egui::Context, tool: &mut NetworkPropagationTool) -> Rect {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: Some(screen_rect()),
             ..Default::default()
         },
         |ctx| tool.show(ctx),
     );
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: Some(screen_rect()),
             ..Default::default()
@@ -199,7 +201,8 @@ fn test_canvas_pointer_click_and_keyboard_containment_actions() {
     let (center, scale) = NetworkPropagationTool::canvas_scale_and_center(rect);
     let click_pos = tool.node_screen_pos(target, center, scale);
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: Some(screen_rect()),
             events: vec![
@@ -224,7 +227,8 @@ fn test_canvas_pointer_click_and_keyboard_containment_actions() {
     assert_eq!(tool.used_budget(), 1);
     assert!(tool.focused_canvas_id().is_some());
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: Some(screen_rect()),
             events: vec![
@@ -238,7 +242,7 @@ fn test_canvas_pointer_click_and_keyboard_containment_actions() {
     );
     assert_eq!(tool.interaction_mode, ContainmentMode::QuarantineEdge);
     assert_eq!(tool.quarantined_edges.len(), 1);
-    let live_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let live_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert!(
         live_msg
             .as_deref()

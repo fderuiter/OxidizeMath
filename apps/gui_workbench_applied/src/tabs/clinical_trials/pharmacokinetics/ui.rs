@@ -33,7 +33,7 @@ pub(crate) fn show_pharmacokinetics_inside(tool: &mut PharmacokineticsTool, ui: 
             );
         });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         plot::render_concentration_plot(tool, ui);
     });
 }

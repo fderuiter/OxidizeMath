@@ -29,8 +29,8 @@ fn default_studio_populates_power_law_fit_and_exports_on_frame_one() {
     let img = studio
         .export_raster_image()
         .expect("raster image available immediately");
-    assert_eq!(img.size, [31, 31]);
-    assert!(img.pixels.iter().any(|&c| c != egui::Color32::BLACK));
+    assert_eq!(img.resolution(), [31, 31]);
+    assert!(img.pixels().iter().any(|&c| c != egui::Color32::BLACK));
 
     let prims = studio.export_plot_primitives();
     assert!(prims.len() >= 2);
@@ -80,22 +80,20 @@ fn sonification_frame_respects_minus_three_dbfs_ceiling_and_renders_headless_ui(
     let mut studio = AbelianSandpileStudio::default();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            studio.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        studio.show_inside(ui);
     });
     assert!(studio.texture.is_some());
 }
 
 fn save_upscaled_color_image(img: &egui::ColorImage, scale: usize, file_name: &str) {
-    let w = img.size[0] * scale;
-    let h = img.size[1] * scale;
+    let w = img.resolution()[0] * scale;
+    let h = img.resolution()[1] * scale;
     let mut rgba = Vec::with_capacity(w * h * 4);
     for y in 0..h {
         let src_y = y / scale;
         for x in 0..w {
-            let c = img.pixels[src_y * img.size[0] + (x / scale)];
+            let c = img.pixels()[src_y * img.resolution()[0] + (x / scale)];
             rgba.extend_from_slice(&[c.r(), c.g(), c.b(), c.a()]);
         }
     }
@@ -139,7 +137,7 @@ fn deferred_exports_and_visual_artifacts_succeed() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Svg);
         fw.show(ctx, "sandpile_export_verify");
@@ -161,10 +159,8 @@ fn sandpile_uploader_skips_idle_frames_and_uploads_on_step_view_and_colormap_cha
     };
     let ctx = egui::Context::default();
     let run_frame = |ctx: &egui::Context, studio: &mut AbelianSandpileStudio| {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                studio.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(ctx, egui::RawInput::default(), |ui| {
+            studio.show_inside(ui);
         });
     };
 
@@ -197,7 +193,7 @@ fn sandpile_uploader_skips_idle_frames_and_uploads_on_step_view_and_colormap_cha
     assert_eq!(studio.texture_uploader.upload_count(), 4);
     let export_img = studio.build_export_color_image();
     assert_eq!(
-        export_img.size,
+        export_img.resolution(),
         [studio.state.grid_size, studio.state.grid_size]
     );
 }

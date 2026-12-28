@@ -44,7 +44,9 @@ fn test_custom_3d_flow_worker_streaming_zero_alloc_and_roundtrip() {
 
     // Verify UI render hides Lorenz fixed-point callouts in custom mode without stalling
     let ctx = eframe::egui::Context::default();
-    let out = ctx.run(eframe::egui::RawInput::default(), |ctx| plotter.show(ctx));
+    let out = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+        plotter.show(ctx)
+    });
     for clipped in &out.shapes {
         if let eframe::egui::epaint::Shape::Text(t) = &clipped.shape {
             assert!(!t.galley.text().contains("Fixed Point C+"));

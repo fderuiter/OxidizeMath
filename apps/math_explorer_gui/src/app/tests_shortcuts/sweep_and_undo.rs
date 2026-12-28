@@ -48,7 +48,7 @@ fn step_events(
         events,
         ..Default::default()
     };
-    ctx.run(raw_input, |c| app.update(c, frame))
+    gui_framework::headless::run(ctx, raw_input, |c| c.root_ui(|ui| app.ui(ui, frame)))
 }
 
 #[cfg(any(feature = "physics", feature = "pure_math"))]
@@ -298,7 +298,7 @@ fn assert_file_shortcuts_stripped(ctx: &egui::Context, mods: egui::Modifiers) {
             events: key_event(key, m),
             ..Default::default()
         };
-        let _ = ctx.run(raw, |c| {
+        let _ = gui_framework::headless::run(ctx, raw, |c| {
             assert_eq!(
                 WorkspaceSessionManager::check_file_shortcuts(c, mods, sm),
                 expected

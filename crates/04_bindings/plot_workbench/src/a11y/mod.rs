@@ -13,7 +13,7 @@ pub mod tooltip;
 
 use egui::{
     Button, Color32, Context, EventFilter, FocusDirection, Id, Key, Modifiers, Rect, Response,
-    Sense, Stroke, StrokeKind, Ui, UiBuilder, WidgetInfo, WidgetType,
+    Role, Sense, Stroke, StrokeKind, Ui, UiBuilder, WidgetInfo,
 };
 
 pub use self::{
@@ -55,7 +55,7 @@ pub fn emit_plot_live_message(ctx: &Context, message: String, assertive: bool) {
         } else {
             "aria_live_message"
         };
-        ctx.data_mut(|d| d.insert_temp(Id::new(key), message));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(key), message));
     }
 }
 
@@ -65,7 +65,7 @@ pub(crate) fn emit_plot_tooltip_message(ctx: &Context, message: String) {
     if let Some(callback) = egui_plot::live_region_announcer(ctx) {
         callback(ctx, &message, false);
     } else {
-        ctx.data_mut(|d| d.insert_temp(Id::new("aria_live_message"), message));
+        ctx.data_mut(|d| d.insert_temp(Id::unique("aria_live_message"), message));
     }
     set_action_announcement_active(ctx, prev);
 }
@@ -185,7 +185,7 @@ fn attach_button_semantics(response: &Response, enabled: bool, a11y_label: Optio
         let owned = label.to_owned();
         response.widget_info({
             let info_label = owned.clone();
-            move || WidgetInfo::labeled(WidgetType::Button, enabled, info_label.clone())
+            move || WidgetInfo::labeled(Role::Button, enabled, info_label.clone())
         });
         response.ctx.accesskit_node_builder(response.id, |builder| {
             builder.set_role(egui::accesskit::Role::Button);
@@ -260,14 +260,7 @@ pub fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> Respons
     let spoken = crate::latex::format_math_for_speech(label);
     response.widget_info({
         let info_label = spoken.clone();
-        move || {
-            WidgetInfo::selected(
-                WidgetType::SelectableLabel,
-                enabled,
-                selected,
-                info_label.clone(),
-            )
-        }
+        move || WidgetInfo::selected(Role::Button, enabled, selected, info_label.clone())
     });
     response.ctx.accesskit_node_builder(response.id, |builder| {
         builder.set_role(egui::accesskit::Role::Tab);
@@ -397,8 +390,8 @@ pub(crate) fn register_row_node(
     resp.widget_info({
         let info_label = label.clone();
         move || match selected {
-            Some(sel) => WidgetInfo::selected(WidgetType::Other, enabled, sel, info_label.clone()),
-            None => WidgetInfo::labeled(WidgetType::Other, enabled, info_label.clone()),
+            Some(sel) => WidgetInfo::selected(Role::Unknown, enabled, sel, info_label.clone()),
+            None => WidgetInfo::labeled(Role::Unknown, enabled, info_label.clone()),
         }
     });
     ui.ctx().accesskit_node_builder(resp.id, |builder| {
@@ -428,7 +421,7 @@ pub(crate) fn register_row_node(
 pub(crate) fn scope_table_row(
     ui: &mut Ui,
     table_id: Id,
-    row_salt: impl std::hash::Hash,
+    row_salt: impl egui::AsIdSalt,
     size: egui::Vec2,
     sense: Sense,
     row_index: usize,
@@ -472,7 +465,7 @@ pub(crate) fn register_cell_node(row_ui: &Ui, spec: CellNodeSpec) -> Response {
     let enabled = row_ui.is_enabled();
     resp.widget_info({
         let info_label = spec.label.clone();
-        move || WidgetInfo::labeled(WidgetType::Label, enabled, info_label.clone())
+        move || WidgetInfo::labeled(Role::Label, enabled, info_label.clone())
     });
     row_ui.ctx().accesskit_node_builder(resp.id, |builder| {
         builder.set_role(spec.role);

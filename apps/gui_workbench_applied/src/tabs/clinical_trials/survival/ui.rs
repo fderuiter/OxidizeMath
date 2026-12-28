@@ -29,7 +29,7 @@ pub fn show_survival_inside(tool: &mut SurvivalAnalysisTool, ui: &mut egui::Ui) 
         );
     });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_km_plot(tool, ui);
             ui.add_space(8.0);

@@ -245,6 +245,11 @@ allowlist = [
 ]
 
 [[unused_dependencies]]
+crate = "gui_framework"
+dependency = "winit"
+reason = "Activates winit default features (wayland-dlopen, client-side decorations) for native eframe without its wgpu default backend"
+
+[[unused_dependencies]]
 crate = "crates/04_bindings/markdown_tests"
 dependency = "unified_verification"
 reason = "Required in [dev-dependencies] by workspace library doctest harness policy so Markdown doctests can import unified_verification"
@@ -308,22 +313,8 @@ allowed_licenses = [
     "Unlicense",
     "Zlib",
 ]
-max_duplicate_crate_families = 36
+max_duplicate_crate_families = 28
 max_host_duplicate_crate_families = 12
-
-[[security.ignored_advisories]]
-id = "RUSTSEC-2024-0436"
-crate = "paste"
-reason = "Informational unmaintained notice; transitive dependency required by nalgebra with no security vulnerability"
-review_by = "2027-05-01"
-expires_on = "2027-06-30"
-
-[[security.ignored_advisories]]
-id = "RUSTSEC-2024-0370"
-crate = "proc-macro-error"
-reason = "Informational unmaintained notice; compile-time proc-macro helper with no runtime or security impact"
-review_by = "2027-05-01"
-expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0192"

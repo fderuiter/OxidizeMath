@@ -1,5 +1,6 @@
 use super::paint::measure_math_box;
 use super::*;
+use egui::epaint::text::ByteRangeExt as _;
 use egui::{Color32, FontFamily, FontId, TextStyle};
 
 fn audit_font() -> FontId {
@@ -93,10 +94,12 @@ fn assert_no_leaked_latex_words(latex: &str) {
     }
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = render_math_label(ui, latex, TextStyle::Body, Color32::WHITE);
-            assert!(resp.rect.width() > 0.0 && resp.rect.height() > 0.0);
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let resp = render_math_label(ui, latex, TextStyle::Body, Color32::WHITE);
+                assert!(resp.rect.width() > 0.0 && resp.rect.height() > 0.0);
+            })
         });
     });
 }
@@ -192,8 +195,8 @@ fn test_delimiter_height_scales_to_match_enclosed_fraction() {
     assert!(matches!(wrapped_plain_parens, MathBox::Delimited { .. }));
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| egui::CentralPanel::default().show(root_ui, |ui| {
             let g_single = measure_math_box(ui, &single_line);
             let g_frac = measure_math_box(ui, &frac_only);
             let g_parens = measure_math_box(ui, &wrapped_left_right);
@@ -211,7 +214,7 @@ fn test_delimiter_height_scales_to_match_enclosed_fraction() {
             assert!(g_brackets.size.y >= g_frac.size.y);
             assert!(g_pipes.size.y >= g_frac.size.y);
             assert!(g_plain.size.y >= g_frac.size.y);
-        });
+        }));
     });
 }
 
@@ -303,14 +306,14 @@ fn test_plot_label_full_alphanumeric_subscripts_currency_and_caps() {
     assert_eq!(veff.sections.len(), 3);
     assert!(veff.sections.iter().all(|s| !s.format.italics));
     assert_eq!(
-        &veff.text[veff.sections[0].byte_range.clone()],
+        &veff.text[veff.sections[0].byte_range.as_usize()],
         "Effective Potential V"
     );
     assert_eq!(veff.sections[0].format.valign, egui::Align::Center);
-    assert_eq!(&veff.text[veff.sections[1].byte_range.clone()], "eff");
+    assert_eq!(&veff.text[veff.sections[1].byte_range.as_usize()], "eff");
     assert_eq!(veff.sections[1].format.valign, egui::Align::Max);
     assert!(veff.sections[1].format.font_id.size < font.size);
-    assert_eq!(&veff.text[veff.sections[2].byte_range.clone()], "(r)");
+    assert_eq!(&veff.text[veff.sections[2].byte_range.as_usize()], "(r)");
     assert_eq!(veff.sections[2].format.valign, egui::Align::Center);
 
     for (label, expected_sub) in [
@@ -323,7 +326,7 @@ fn test_plot_label_full_alphanumeric_subscripts_currency_and_caps() {
         assert!(
             job.sections
                 .iter()
-                .any(|s| &job.text[s.byte_range.clone()] == expected_sub
+                .any(|s| &job.text[s.byte_range.as_usize()] == expected_sub
                     && s.format.valign == egui::Align::Max),
             "Expected contiguous subscript '{expected_sub}' in {label:?}, got {:?}",
             job.sections
@@ -342,20 +345,22 @@ fn test_plot_label_full_alphanumeric_subscripts_currency_and_caps() {
     assert!(capped.text.chars().count() <= MAX_FALLBACK_CHARS);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let job = parse_plot_label_to_layout_job(
-                "Uncensored PR_W = 1/θ^α",
-                TextStyle::Body,
-                ui,
-                Color32::WHITE,
-            );
-            assert!(job.sections.iter().any(|s| {
-                &job.text[s.byte_range.clone()] == "W" && s.format.valign == egui::Align::Max
-            }));
-            assert!(job.sections.iter().any(|s| {
-                &job.text[s.byte_range.clone()] == "α" && s.format.valign == egui::Align::Min
-            }));
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let job = parse_plot_label_to_layout_job(
+                    "Uncensored PR_W = 1/θ^α",
+                    TextStyle::Body,
+                    ui,
+                    Color32::WHITE,
+                );
+                assert!(job.sections.iter().any(|s| {
+                    &job.text[s.byte_range.as_usize()] == "W" && s.format.valign == egui::Align::Max
+                }));
+                assert!(job.sections.iter().any(|s| {
+                    &job.text[s.byte_range.as_usize()] == "α" && s.format.valign == egui::Align::Min
+                }));
+            })
         });
     });
 }

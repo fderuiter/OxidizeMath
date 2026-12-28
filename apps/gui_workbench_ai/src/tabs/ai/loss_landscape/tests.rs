@@ -74,51 +74,49 @@ fn test_on_brush_sculpts_gaussian_barriers_wells_and_caps_at_32() {
     tool.sculpt_sigma = 0.5;
 
     let canvas_rect = egui::Rect::from_min_max(egui::pos2(300.0, 80.0), egui::pos2(1100.0, 720.0));
-    let _ = ctx.run(arena_raw_input(Vec::new()), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| {
-            let response = ui.allocate_rect(canvas_rect, egui::Sense::click_and_drag());
-            let center_pos = canvas_rect.center();
-            let brush_ctx = InteractionContext {
-                pointer_pos: Some(center_pos),
-                delta: egui::vec2(4.0, 0.0),
+    let _ = gui_framework::headless::run_central(&ctx, arena_raw_input(Vec::new()), |ui| {
+        let response = ui.allocate_rect(canvas_rect, egui::Sense::click_and_drag());
+        let center_pos = canvas_rect.center();
+        let brush_ctx = InteractionContext {
+            pointer_pos: Some(center_pos),
+            delta: egui::vec2(4.0, 0.0),
+            is_dragging: true,
+            is_clicked: false,
+            response: &response,
+            input_mode: InputMode::Mouse,
+            multi_touch: None,
+            keys_down: std::collections::HashSet::new(),
+            modifiers: egui::Modifiers::NONE,
+            brush_stroke: None,
+        };
+        tool.on_brush(&brush_ctx);
+        assert_eq!(tool.sculpt_bumps.len(), 1);
+        assert!(tool.surface.evaluate(&tool.sculpt_bumps, 2.0, 1.0) > base_center + 3.5);
+
+        for step in 1..45 {
+            let t = step as f32 / 45.0;
+            let pos = egui::pos2(
+                canvas_rect.min.x + 20.0 + t * 740.0,
+                canvas_rect.min.y + 30.0 + t * 560.0,
+            );
+            let alt_mods = egui::Modifiers {
+                alt: step % 2 == 0,
+                ..egui::Modifiers::NONE
+            };
+            let stroke_ctx = InteractionContext {
+                pointer_pos: Some(pos),
+                delta: egui::vec2(8.0, 6.0),
                 is_dragging: true,
                 is_clicked: false,
                 response: &response,
                 input_mode: InputMode::Mouse,
                 multi_touch: None,
                 keys_down: std::collections::HashSet::new(),
-                modifiers: egui::Modifiers::NONE,
+                modifiers: alt_mods,
                 brush_stroke: None,
             };
-            tool.on_brush(&brush_ctx);
-            assert_eq!(tool.sculpt_bumps.len(), 1);
-            assert!(tool.surface.evaluate(&tool.sculpt_bumps, 2.0, 1.0) > base_center + 3.5);
-
-            for step in 1..45 {
-                let t = step as f32 / 45.0;
-                let pos = egui::pos2(
-                    canvas_rect.min.x + 20.0 + t * 740.0,
-                    canvas_rect.min.y + 30.0 + t * 560.0,
-                );
-                let alt_mods = egui::Modifiers {
-                    alt: step % 2 == 0,
-                    ..egui::Modifiers::NONE
-                };
-                let stroke_ctx = InteractionContext {
-                    pointer_pos: Some(pos),
-                    delta: egui::vec2(8.0, 6.0),
-                    is_dragging: true,
-                    is_clicked: false,
-                    response: &response,
-                    input_mode: InputMode::Mouse,
-                    multi_touch: None,
-                    keys_down: std::collections::HashSet::new(),
-                    modifiers: alt_mods,
-                    brush_stroke: None,
-                };
-                tool.on_brush(&stroke_ctx);
-            }
-        });
+            tool.on_brush(&stroke_ctx);
+        }
     });
 
     assert_eq!(tool.sculpt_bumps.len(), MAX_SCULPT_BUMPS);
@@ -132,8 +130,9 @@ fn simulate_canvas_drag(
     start: egui::Pos2,
     end: egui::Pos2,
 ) {
-    let _ = ctx.run(arena_raw_input(Vec::new()), |c| tool.show(c));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(ctx, arena_raw_input(Vec::new()), |c| tool.show(c));
+    let _ = gui_framework::headless::run(
+        ctx,
         arena_raw_input(vec![
             egui::Event::PointerMoved(start),
             egui::Event::PointerButton {
@@ -146,13 +145,18 @@ fn simulate_canvas_drag(
         |c| tool.show(c),
     );
     let mid = egui::pos2((start.x + end.x) * 0.5, (start.y + end.y) * 0.5);
-    let _ = ctx.run(arena_raw_input(vec![egui::Event::PointerMoved(mid)]), |c| {
-        tool.show(c)
-    });
-    let _ = ctx.run(arena_raw_input(vec![egui::Event::PointerMoved(end)]), |c| {
-        tool.show(c)
-    });
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
+        arena_raw_input(vec![egui::Event::PointerMoved(mid)]),
+        |c| tool.show(c),
+    );
+    let _ = gui_framework::headless::run(
+        ctx,
+        arena_raw_input(vec![egui::Event::PointerMoved(end)]),
+        |c| tool.show(c),
+    );
+    let _ = gui_framework::headless::run(
+        ctx,
         arena_raw_input(vec![egui::Event::PointerButton {
             pos: end,
             button: egui::PointerButton::Primary,
@@ -227,10 +231,10 @@ fn test_3d_and_2d_views_step_and_reflect_racers_within_bounds() {
         assert!(racer.trail.len() > 2);
     }
 
-    let _ = ctx.run(arena_raw_input(Vec::new()), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, arena_raw_input(Vec::new()), |c| tool.show(c));
     assert!(!tool.export_datasets().is_empty());
     tool.view_mode = LandscapeViewMode::Contour2D;
-    let _ = ctx.run(arena_raw_input(Vec::new()), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, arena_raw_input(Vec::new()), |c| tool.show(c));
     assert!(!tool.export_datasets().is_empty());
 }
 

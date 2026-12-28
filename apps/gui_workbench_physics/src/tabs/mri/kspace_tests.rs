@@ -259,10 +259,8 @@ fn test_ui_bloch_3d_viewport_brushes_and_compact_url_state() {
     assert_eq!(tool.config.strokes.len(), MAX_STUDIO_STROKES);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            tool.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui);
     });
     assert!(tool.export_raster_image().is_some());
     assert!(!tool.export_datasets().is_empty());
@@ -461,11 +459,9 @@ fn test_kspace_sonification_gradient_shift_and_theme_panels() {
         crate::app::ThemeMode::HighContrast,
     ] {
         mode.apply_to_context(&ctx);
-        let _ = ctx.run(egui::RawInput::default(), |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                mri.show_inside(ui);
-                kspace_tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            mri.show_inside(ui);
+            kspace_tool.show_inside(ui);
         });
     }
 }

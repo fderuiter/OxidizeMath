@@ -87,7 +87,7 @@ fn test_app_startup_does_not_scan_when_traceability_tab_unopened() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| app.update(ctx, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| ctx.root_ui(|ui| app.ui(ui, &mut frame)));
 
     let state = app.get_app_state();
     assert_ne!(
@@ -189,11 +189,13 @@ fn collect_certificate_panel_text(cert: &web_snapshot::VerificationCertificate) 
         ..Default::default()
     };
     let live_bindings = std::collections::BTreeMap::new();
-    let out = ctx.run(raw, |ctx| {
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| {
         ctx.enable_accesskit();
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-            web_snapshot::render_certificate_metrics(ui, Some(cert), &live_bindings, &palette);
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+                web_snapshot::render_certificate_metrics(ui, Some(cert), &live_bindings, &palette);
+            })
         });
     });
     let mut rendered = String::new();

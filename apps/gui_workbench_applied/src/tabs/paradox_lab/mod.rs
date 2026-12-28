@@ -36,7 +36,7 @@ pub(super) fn render_tool_header(ui: &mut egui::Ui, tool_name: &str) {
         if help_btn.clicked() {
             let ctx = ui.ctx();
             let next = !ctx.data(|d| {
-                d.get_temp::<bool>(egui::Id::new("SHOW_THEORY_PORTAL"))
+                d.get_temp::<bool>(egui::Id::unique("SHOW_THEORY_PORTAL"))
                     .unwrap_or(false)
             });
             crate::framework::record_theory_portal_toggle(ctx, help_btn.id, next);

@@ -53,7 +53,7 @@ fn test_palette_filtering_and_selection() {
     palette.query = "quantum".to_string();
 
     let mut selected = None;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         selected = palette.show(ctx, &tabs);
     });
 
@@ -72,7 +72,7 @@ fn test_palette_filtering_and_selection() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         selected = palette.show(ctx, &tabs);
     });
 
@@ -100,7 +100,7 @@ fn test_palette_arrow_navigation() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
 
@@ -118,7 +118,7 @@ fn test_palette_arrow_navigation() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
 
@@ -146,13 +146,13 @@ fn test_palette_escape_key_closes() {
     };
 
     let mut selected = None;
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         selected = palette.show(ctx, &tabs);
     });
 
     assert_eq!(selected, None);
     assert!(!palette.is_open);
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some("Command palette closed".to_string()));
     assert_eq!(
         crate::accessibility::all_announcements(),
@@ -174,7 +174,7 @@ fn test_query_change_resets_selection() {
     let expected_fluid_count = palette.filter_items(&tabs).len();
     assert!(expected_fluid_count > 0);
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
 
@@ -184,7 +184,7 @@ fn test_query_change_resets_selection() {
     } else {
         format!("{expected_fluid_count} matching results found")
     };
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg.as_deref(), Some(expected_msg.as_str()));
     assert_eq!(
         crate::accessibility::all_announcements(),
@@ -201,15 +201,15 @@ fn test_search_input_widget_info_label_descriptor() {
 
     // Frame 1 (modal sizing pass) + Frame 2 (settled layout): search input is enabled & focused
     for _ in 0..2 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             let _ = palette.show(ctx, &tabs);
         });
     }
 
     let info: egui::WidgetInfo = ctx
-        .data(|d| d.get_temp(egui::Id::new(SEARCH_WIDGET_INFO_ID)))
+        .data(|d| d.get_temp(egui::Id::unique(SEARCH_WIDGET_INFO_ID)))
         .expect("search input WidgetInfo descriptor should be stored in temp data");
-    assert_eq!(info.typ, egui::WidgetType::TextEdit);
+    assert_eq!(info.role, egui::Role::TextInput);
     assert!(info.enabled);
     assert_eq!(info.label.as_deref(), Some("Search tabs and tools"));
     assert_eq!(info.current_text_value.as_deref(), Some(""));
@@ -221,12 +221,12 @@ fn test_search_input_widget_info_label_descriptor() {
         events: vec![egui::Event::Text("dijkstra".to_string())],
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
 
     let updated_info: egui::WidgetInfo = ctx
-        .data(|d| d.get_temp(egui::Id::new(SEARCH_WIDGET_INFO_ID)))
+        .data(|d| d.get_temp(egui::Id::unique(SEARCH_WIDGET_INFO_ID)))
         .expect("updated WidgetInfo descriptor expected");
     assert_eq!(updated_info.label.as_deref(), Some("Search tabs and tools"));
     assert_eq!(updated_info.current_text_value.as_deref(), Some("dijkstra"));
@@ -242,7 +242,7 @@ fn test_search_input_widget_info_label_descriptor() {
         vec![(expected.clone(), "polite".to_string())]
     );
     assert_eq!(
-        ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message"))),
+        ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message"))),
         Some(expected)
     );
 }
@@ -260,11 +260,11 @@ fn test_query_empty_state_and_clear_back_to_unfiltered_announcements() {
     // 1. Zero-match query announces "No matching tools found"
     crate::accessibility::clear_test_announcements();
     palette.query = "zzzz_unmatched_query_999".to_string();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
     assert_eq!(
-        ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")))
+        ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")))
             .as_deref(),
         Some("No matching tools found")
     );
@@ -275,19 +275,19 @@ fn test_query_empty_state_and_clear_back_to_unfiltered_announcements() {
 
     // 2. Unchanged query on subsequent frame does not emit duplicate announcements
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
     assert!(crate::accessibility::all_announcements().is_empty());
 
     // 3. Clearing query back to empty announces full unfiltered count
     palette.query.clear();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let _ = palette.show(ctx, &tabs);
     });
     let expected_full = format!("{total_unfiltered} matching results found");
     assert_eq!(
-        ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message"))),
+        ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message"))),
         Some(expected_full.clone())
     );
     assert_eq!(
@@ -373,7 +373,7 @@ fn test_palette_keyboard_tool_selection() {
     };
 
     let mut selected = None;
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         selected = palette.show(ctx, &tabs);
     });
 

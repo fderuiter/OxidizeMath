@@ -62,7 +62,7 @@ impl InteractiveTool for MockPlotTool {
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         let s = self.scale;
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             Plot::new(self.plot_key)
                 .height(180.0)
                 .legend(Legend::default())
@@ -161,7 +161,7 @@ fn build_test_framework() -> SimulationFramework {
 
 pub(super) fn rich_test_snapshot() -> PlotOverlaySnapshot {
     let mut hidden = std::collections::BTreeSet::new();
-    hidden.insert(OrderedId(egui::Id::new("Secondary Series")));
+    hidden.insert(OrderedId(egui::Id::unique("Secondary Series")));
     PlotOverlaySnapshot {
         auto_bounds: Some([false, false]),
         bounds: Some(PlotBounds::from_min_max([1.5, 2.5], [80.0, 160.0])),
@@ -202,8 +202,8 @@ fn test_framework_roundtrip_all_overlays_and_tool_switch_isolation() {
     crate::framework::plot_persistence::bump_plot_sync_generation(&mut fw);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "pane_0"));
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        fw.show_inside(ui, "pane_0")
     });
     let saved_json = fw
         .save_state()
@@ -211,14 +211,14 @@ fn test_framework_roundtrip_all_overlays_and_tool_switch_isolation() {
     assert!(saved_json.contains("\"plot_states\""));
 
     fw.select_tool(1);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "pane_0"));
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        fw.show_inside(ui, "pane_0")
     });
     assert!(!fw.persistence.saved_plot_states.contains_key("Mock Tool B"));
 
     fw.select_tool(0);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "pane_0"));
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        fw.show_inside(ui, "pane_0")
     });
     assert_eq!(
         fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"],
@@ -228,8 +228,8 @@ fn test_framework_roundtrip_all_overlays_and_tool_switch_isolation() {
     let mut restored_fw = build_test_framework();
     restored_fw.load_state(&saved_json);
     let fresh_ctx = egui::Context::default();
-    let _ = fresh_ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| restored_fw.show_inside(ui, "pane_reloaded"));
+    let _ = crate::headless::run_central(&fresh_ctx, egui::RawInput::default(), |ui| {
+        restored_fw.show_inside(ui, "pane_reloaded")
     });
     assert_eq!(
         restored_fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"],
@@ -264,11 +264,9 @@ fn test_multi_pane_plot_state_isolation() {
     super::plot_persistence::bump_plot_sync_generation(&mut pane_right);
 
     let shared_ctx = egui::Context::default();
-    let _ = shared_ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.push_id("left_pane", |ui| pane_left.show_inside(ui, "left_pane"));
-            ui.push_id("right_pane", |ui| pane_right.show_inside(ui, "right_pane"));
-        });
+    let _ = crate::headless::run_central(&shared_ctx, egui::RawInput::default(), |ui| {
+        ui.push_id("left_pane", |ui| pane_left.show_inside(ui, "left_pane"));
+        ui.push_id("right_pane", |ui| pane_right.show_inside(ui, "right_pane"));
     });
 
     assert_eq!(
@@ -478,12 +476,14 @@ fn test_plot_3d_viewport_locks_bounds_against_injected_snapshots() {
     let ctx = egui::Context::default();
     let mut cam = Camera3D::default();
     let mut plot_id = egui::Id::NULL;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         plot_workbench::begin_plot_persistence_scope(ctx, 77, 1, &seed);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            Plot3DViewport::new("viewport_3d", 32.0).show(ui, &mut cam, |plot_ui| {
-                plot_id = plot_ui.plot_id();
-            });
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                Plot3DViewport::new("viewport_3d", 32.0).show(ui, &mut cam, |plot_ui| {
+                    plot_id = plot_ui.plot_id();
+                });
+            })
         });
         let out = plot_workbench::end_plot_persistence_scope(ctx, 77);
         let snap = out.get("viewport_3d").expect("show_table retained");

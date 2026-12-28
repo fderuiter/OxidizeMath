@@ -17,7 +17,7 @@ use oxidizemath::pure_math::statistics::kelly::EXACT_CONVOLUTION_MAX_WAGERS;
 impl BetSizeCalculatorTool {
     pub(super) fn render_calculator(&mut self, ui: &mut egui::Ui) {
         self.poll_save_channel(ui.ctx());
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Kelly Criterion Multi-State, Portfolio, Solvency & CLV Calculator");
                 ui.label(

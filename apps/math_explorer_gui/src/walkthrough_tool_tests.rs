@@ -174,7 +174,7 @@ impl InteractiveTool for HarmonicOscillatorTool {
             });
         });
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let (response, painter) =
                 ui.allocate_painter(ui.available_size(), egui::Sense::focusable_noninteractive());
             let summary = format!("x = {:.2} m, v = {:.2} m/s", self.position, self.velocity);
@@ -284,7 +284,7 @@ fn test_walkthrough_harmonic_oscillator_tool_contract_and_rendering() {
     assert!(tool.theory().theory_latex_equation().is_some());
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 

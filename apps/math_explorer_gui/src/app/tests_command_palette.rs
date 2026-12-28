@@ -20,8 +20,8 @@ fn send_key(
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
-        app.update(ctx, frame);
+    let _ = gui_framework::headless::run(ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, frame));
     });
 }
 
@@ -44,14 +44,14 @@ fn test_command_palette_shortcut_cmd_k() {
 
     assert!(app.chrome.command_palette.is_open);
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some("Command palette opened".to_string()));
 
     // Trigger shortcut again to toggle closed
     send_key(&ctx, &mut app, &mut frame, egui::Key::K, modifiers);
     assert!(!app.chrome.command_palette.is_open);
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some("Command palette closed".to_string()));
 }
 
@@ -74,7 +74,7 @@ fn test_command_palette_escape_key_closes_and_announces() {
     );
 
     assert!(!app.chrome.command_palette.is_open);
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some("Command palette closed".to_string()));
 }
 
@@ -90,8 +90,8 @@ fn test_command_palette_filter_and_select() {
     app.chrome.command_palette.query = "fluid".to_string();
 
     // Run a frame to update filtered list
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     // Send Enter to activate
@@ -108,7 +108,7 @@ fn test_command_palette_filter_and_select() {
     assert!(active_name.to_lowercase().contains("fluid"));
     assert_ne!(app.selected_tab, initial_tab);
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some(format!("Switched to tab {}", active_name)));
 }
 
@@ -121,9 +121,11 @@ fn test_command_palette_view_menu_open() {
     assert!(!app.chrome.command_palette.is_open);
 
     // Render the top menu panel
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::TopBottomPanel::top("main_menu").show(ctx, |ui| {
-            ui_panels::render_main_menu(&mut app, ctx, ui);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::Panel::top("main_menu").show(root_ui, |ui| {
+                ui_panels::render_main_menu(&mut app, ctx, ui);
+            })
         });
     });
 
@@ -143,8 +145,8 @@ fn test_command_palette_select_dijkstra_tool() {
     app.chrome.command_palette.open();
     app.chrome.command_palette.query = "dijkstra".to_string();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     send_key(
@@ -159,7 +161,7 @@ fn test_command_palette_select_dijkstra_tool() {
     let active_tab = &app.tabs[app.selected_tab];
     assert!(active_tab.name().to_lowercase().contains("graph"));
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         aria_msg,
         Some(format!(
@@ -179,8 +181,8 @@ fn test_command_palette_select_lorenz_tool() {
     app.chrome.command_palette.open();
     app.chrome.command_palette.query = "lorenz".to_string();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     send_key(
@@ -195,7 +197,7 @@ fn test_command_palette_select_lorenz_tool() {
     let active_tab = &app.tabs[app.selected_tab];
     assert!(active_tab.name().to_lowercase().contains("chaos"));
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         aria_msg,
         Some(format!(
@@ -215,8 +217,8 @@ fn test_command_palette_select_cera_tool() {
     app.chrome.command_palette.open();
     app.chrome.command_palette.query = "cera".to_string();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     send_key(
@@ -231,7 +233,7 @@ fn test_command_palette_select_cera_tool() {
     let active_tab = &app.tabs[app.selected_tab];
     assert!(active_tab.name().to_lowercase().contains("climate"));
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         aria_msg,
         Some(format!(
@@ -251,8 +253,8 @@ fn test_command_palette_generate_tool_navigation_screenshot() {
     app.chrome.command_palette.open();
     app.chrome.command_palette.query = "dijkstra".to_string();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     let datasets = vec![

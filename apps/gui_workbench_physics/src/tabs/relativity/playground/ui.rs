@@ -304,9 +304,9 @@ fn draw_transport_and_scrubber(
 
 fn draw_bottom_diagnostics(tool: &mut GeodesicPlaygroundTool, parent_ui: &mut egui::Ui) {
     let bottom_id = scoped_panel_id(parent_ui, "relativity_playground_bottom");
-    egui::TopBottomPanel::bottom(bottom_id)
-        .exact_height(205.0)
-        .show_inside(parent_ui, |ui| {
+    egui::Panel::bottom(bottom_id)
+        .exact_size(205.0)
+        .show(parent_ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
             ui.columns(2, |cols| {
                 draw_effective_potential_panel(tool, &mut cols[0], &palette);

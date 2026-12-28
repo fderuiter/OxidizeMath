@@ -38,11 +38,11 @@ fn collapse_key(id: egui::Id) -> egui::Id {
 }
 
 fn records_key() -> egui::Id {
-    egui::Id::new("PANE_SIDE_PANEL_FRAME_RECORDS")
+    egui::Id::unique("PANE_SIDE_PANEL_FRAME_RECORDS")
 }
 
 fn current_side_panel_id_key() -> egui::Id {
-    egui::Id::new("CURRENT_PANE_SIDE_PANEL_ID")
+    egui::Id::unique("CURRENT_PANE_SIDE_PANEL_ID")
 }
 
 pub(crate) fn current_side_panel_id(ctx: &egui::Context) -> Option<egui::Id> {
@@ -71,7 +71,9 @@ fn enclosing_pane_width(parent_ui: &egui::Ui) -> f32 {
     parent_ui
         .ctx()
         .data(|d| {
-            d.get_temp::<egui::Rect>(egui::Id::new(crate::app::viewport::CURRENT_PANE_RECT_KEY))
+            d.get_temp::<egui::Rect>(egui::Id::unique(
+                crate::app::viewport::CURRENT_PANE_RECT_KEY,
+            ))
         })
         .map(|r| r.width())
         .unwrap_or_else(|| parent_ui.max_rect().width())
@@ -217,14 +219,14 @@ impl PaneSidePanel {
         let rail_id = self.id.with("collapsed_rail");
         let rail_w = COLLAPSED_RAIL_WIDTH.min(outer_max);
         let base = match self.side {
-            Side::Left => egui::SidePanel::left(rail_id),
-            Side::Right => egui::SidePanel::right(rail_id),
+            Side::Left => egui::Panel::left(rail_id),
+            Side::Right => egui::Panel::right(rail_id),
         };
         let panel_id = self.id;
         let inner = base
             .resizable(false)
-            .exact_width(rail_w)
-            .show_inside(parent_ui, |ui| {
+            .exact_size(rail_w)
+            .show(parent_ui, |ui| {
                 render_collapsed_toggle(ui, ctx, panel_id, self.side);
                 with_current_side_panel_id(ctx, panel_id, || on_collapsed(ui));
                 None
@@ -257,20 +259,19 @@ impl PaneSidePanel {
             .unwrap_or(DEFAULT_EXPANDED_WIDTH)
             .max(min_outer)
             .min(outer_max);
-        let target_outer = egui::containers::panel::PanelState::load(ctx, self.id)
-            .map(|s| s.rect.width())
-            .unwrap_or(default_outer)
+        let target_outer = super::load_panel_rect(parent_ui, self.id)
+            .map_or(default_outer, |rect| rect.width())
             .clamp(min_outer, outer_max);
         let base = match self.side {
-            Side::Left => egui::SidePanel::left(self.id),
-            Side::Right => egui::SidePanel::right(self.id),
+            Side::Left => egui::Panel::left(self.id),
+            Side::Right => egui::Panel::right(self.id),
         };
         let mut viewport_h = 0.0;
         let mut content_h = 0.0;
         let inner = base
             .resizable(false)
-            .exact_width(target_outer)
-            .show_inside(parent_ui, |ui| {
+            .exact_size(target_outer)
+            .show(parent_ui, |ui| {
                 let (out, vh, ch) =
                     render_expanded_contents(ui, ctx, self.id, self.side, add_contents);
                 viewport_h = vh;
@@ -374,17 +375,14 @@ fn seeded_vertical_scroll_state() -> egui::scroll_area::State {
             )),
             ..Default::default()
         };
-        let _ = dummy_ctx.run(input, |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                let out = egui::ScrollArea::vertical()
-                    .max_height(10.0)
-                    .show(ui, |ui| {
-                        ui.add_space(100.0);
-                    });
-                captured = out.state;
-            });
+        let _ = crate::headless::run_central(&dummy_ctx, input, |ui| {
+            let out = egui::ScrollArea::vertical()
+                .max_height(10.0)
+                .show(ui, |ui| {
+                    ui.add_space(100.0);
+                });
+            captured = out.state;
         });
-        captured.offset = egui::Vec2::ZERO;
         captured
     })
 }
@@ -398,7 +396,7 @@ fn prime_compact_scroll_state(
     if height >= 760.0 {
         return;
     }
-    let scroll_id = ui.make_persistent_id(egui::Id::new(scroll_salt));
+    let scroll_id = ui.make_persistent_id(egui::Id::unique(scroll_salt));
     if egui::scroll_area::State::load(ctx, scroll_id).is_some() {
         return;
     }

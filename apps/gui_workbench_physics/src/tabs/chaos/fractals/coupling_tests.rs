@@ -43,21 +43,26 @@ fn find_canvas_rect(out: &egui::FullOutput) -> egui::Rect {
     panic!("FractalViewer Role::Image node not found");
 }
 
+fn press_key(ctx: &egui::Context, viewer: &mut FractalViewer, key: egui::Key) {
+    let _ = gui_framework::headless::run(ctx, frame_input(key_event(key)), |c| viewer.show(c));
+}
+
 #[test]
 fn test_mandelbrot_hover_click_arrow_enter_and_tab_exit_updates_inset() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut viewer = FractalViewer::default();
 
-    let out = ctx.run(frame_input(Vec::new()), |c| viewer.show(c));
+    let out = gui_framework::headless::run(&ctx, frame_input(Vec::new()), |c| viewer.show(c));
     let rect = find_canvas_rect(&out);
     assert_eq!(
-        viewer.julia_inset_image.as_ref().map(|i| i.size),
+        viewer.julia_inset_image.as_ref().map(|i| i.resolution()),
         Some([160, 120])
     );
 
     let hover_pt = egui::pos2(rect.left() + rect.width() * 0.62, rect.center().y - 30.0);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         frame_input(vec![egui::Event::PointerMoved(hover_pt)]),
         |c| viewer.show(c),
     );
@@ -66,7 +71,8 @@ fn test_mandelbrot_hover_click_arrow_enter_and_tab_exit_updates_inset() {
     assert!((viewer.julia_c - expected_c).norm() < 1e-9);
 
     let click_pt = complex_to_screen(Complex::new(0.24, 0.0), rect, viewer.center, viewer.zoom);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         frame_input(vec![
             egui::Event::PointerMoved(click_pt),
             egui::Event::PointerButton {
@@ -78,7 +84,8 @@ fn test_mandelbrot_hover_click_arrow_enter_and_tab_exit_updates_inset() {
         ]),
         |c| viewer.show(c),
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         frame_input(vec![egui::Event::PointerButton {
             pos: click_pt,
             button: egui::PointerButton::Primary,
@@ -92,21 +99,19 @@ fn test_mandelbrot_hover_click_arrow_enter_and_tab_exit_updates_inset() {
 
     let pinned_re = viewer.julia_c.re;
     for _ in 0..3 {
-        let _ = ctx.run(frame_input(key_event(egui::Key::ArrowRight)), |c| {
-            viewer.show(c);
-        });
+        press_key(&ctx, &mut viewer, egui::Key::ArrowRight);
     }
     assert!((viewer.julia_c.re - (pinned_re + 0.03)).abs() < 1e-6);
 
-    let _ = ctx.run(frame_input(key_event(egui::Key::Enter)), |c| viewer.show(c));
+    press_key(&ctx, &mut viewer, egui::Key::Enter);
     assert!(!viewer.c_pinned);
 
     let pre_focus = ctx.memory(|m| m.focused());
     assert!(pre_focus.is_some());
     assert_eq!(viewer.focused_canvas_id(), pre_focus);
-    let _ = ctx.run(frame_input(key_event(egui::Key::Tab)), |c| viewer.show(c));
+    press_key(&ctx, &mut viewer, egui::Key::Tab);
     assert_ne!(ctx.memory(|m| m.focused()), pre_focus);
-    let _ = ctx.run(frame_input(Vec::new()), |c| viewer.show(c));
+    let _ = gui_framework::headless::run(&ctx, frame_input(Vec::new()), |c| viewer.show(c));
     assert!(viewer.focused_canvas_id().is_none());
 }
 
@@ -117,27 +122,27 @@ fn test_mandelbrot_cusp_transition_0_24_connected_vs_0_27_cantor_dust() {
     viewer
         .import_preset_json(STARTER_CUSP_CONNECTED_JSON)
         .unwrap();
-    let _ = ctx.run(frame_input(Vec::new()), |c| viewer.show(c));
+    let _ = gui_framework::headless::run(&ctx, frame_input(Vec::new()), |c| viewer.show(c));
 
     let orbit_connected = compute_critical_orbit(viewer.julia_c, CRITICAL_ORBIT_STEPS);
     assert_eq!(orbit_connected.len(), CRITICAL_ORBIT_STEPS + 1);
     assert!(orbit_connected.last().unwrap().norm() < 2.0);
     let connected_img = viewer.julia_inset_image.clone().expect("160x120 inset");
-    assert_eq!(connected_img.size, [160, 120]);
+    assert_eq!(connected_img.resolution(), [160, 120]);
     let connected_interior = connected_img
-        .pixels
+        .pixels()
         .iter()
         .filter(|&&px| px == egui::Color32::BLACK)
         .count();
     assert!(connected_interior > 1500);
 
     viewer.import_preset_json(STARTER_CUSP_DUST_JSON).unwrap();
-    let _ = ctx.run(frame_input(Vec::new()), |c| viewer.show(c));
+    let _ = gui_framework::headless::run(&ctx, frame_input(Vec::new()), |c| viewer.show(c));
     let orbit_dust = compute_critical_orbit(viewer.julia_c, CRITICAL_ORBIT_STEPS);
     assert!(orbit_dust.len() < CRITICAL_ORBIT_STEPS + 1);
     let dust_img = viewer.julia_inset_image.clone().expect("160x120 inset");
     let dust_interior = dust_img
-        .pixels
+        .pixels()
         .iter()
         .filter(|&&px| px == egui::Color32::BLACK)
         .count();

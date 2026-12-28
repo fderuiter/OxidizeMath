@@ -107,7 +107,8 @@ fn test_real_singular_crunode_acnode_cusp_rendering_and_exports() {
         tool.state.real_b = b;
         tool.state.real_px = px;
         tool.state.real_qx = qx;
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()
@@ -151,7 +152,8 @@ fn test_fp_singular_torus_rendering_across_playgrounds() {
     assert!(play
         .lattice_points
         .contains(&CurvePoint::Affine { x: 1, y: 0 }));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -171,7 +173,8 @@ fn test_fp_singular_torus_rendering_across_playgrounds() {
     nt.atlas.set_visible(true);
     nt.recompute_all();
     assert!(nt.is_singular && nt.chord.is_none());
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -206,7 +209,8 @@ fn test_modular_invariants_singular_state_preserves_sweeps_and_exports() {
     ] {
         mod_tool.state.view_mode = mode;
         mod_tool.recompute();
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()

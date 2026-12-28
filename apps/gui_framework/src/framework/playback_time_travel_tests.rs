@@ -29,30 +29,20 @@ fn test_comma_step_back_and_open_bracket_keyframe_jump_shortcuts() {
     };
 
     let mut comma_action = None;
-    let _ = ctx.run(key_input(egui::Key::Comma), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            comma_action = PlaybackTransport::from_worker_state(
-                "morpho",
-                "Morphogenesis",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, key_input(egui::Key::Comma), |ui| {
+        comma_action =
+            PlaybackTransport::from_worker_state("morpho", "Morphogenesis", SimWorkerState::Ready)
+                .timeline(Some(meta))
+                .show(ui);
     });
     assert_eq!(comma_action, Some(PlaybackAction::StepBack));
 
     let mut bracket_action = None;
-    let _ = ctx.run(key_input(egui::Key::OpenBracket), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bracket_action = PlaybackTransport::from_worker_state(
-                "morpho",
-                "Morphogenesis",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, key_input(egui::Key::OpenBracket), |ui| {
+        bracket_action =
+            PlaybackTransport::from_worker_state("morpho", "Morphogenesis", SimWorkerState::Ready)
+                .timeline(Some(meta))
+                .show(ui);
     });
     assert_eq!(bracket_action, Some(PlaybackAction::ScrubTo(32)));
 
@@ -79,19 +69,14 @@ fn test_non_opted_in_tools_hide_scrubber_and_disable_step_back() {
     let mut comma_action = None;
     let mut bracket_action = None;
 
-    let _ = ctx.run(key_input(egui::Key::Comma), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            base_id = ui.make_persistent_id("spin");
-            comma_action = PlaybackTransport::in_thread("spin", "Spin Visualizer", false).show(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, key_input(egui::Key::Comma), |ui| {
+        base_id = ui.make_persistent_id("spin");
+        comma_action = PlaybackTransport::in_thread("spin", "Spin Visualizer", false).show(ui);
     });
     assert_eq!(comma_action, None);
 
-    let _ = ctx.run(key_input(egui::Key::OpenBracket), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bracket_action =
-                PlaybackTransport::in_thread("spin", "Spin Visualizer", false).show(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, key_input(egui::Key::OpenBracket), |ui| {
+        bracket_action = PlaybackTransport::in_thread("spin", "Spin Visualizer", false).show(ui);
     });
     assert_eq!(bracket_action, None);
 
@@ -117,7 +102,7 @@ fn test_opted_in_scrubber_touch_targets_commands_and_aria_announcements() {
     clear_test_announcements();
     let ctx = egui::Context::default();
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new("INPUT_MODE"), InputMode::Touch);
+        d.insert_temp(egui::Id::unique("INPUT_MODE"), InputMode::Touch);
     });
     let meta = TimelineMetadata {
         current_step: 12,
@@ -128,21 +113,19 @@ fn test_opted_in_scrubber_touch_targets_commands_and_aria_announcements() {
 
     let mut base_id = egui::Id::NULL;
     let mut total_rect = egui::Rect::NOTHING;
-    let _ = ctx.run(key_input(egui::Key::Comma), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let scoped = ui.scope(|ui| {
-                base_id = ui.make_persistent_id("hh");
-                let act = PlaybackTransport::from_worker_state(
-                    "hh",
-                    "Hodgkin-Huxley Model",
-                    SimWorkerState::Ready,
-                )
-                .timeline(Some(meta))
-                .show(ui);
-                assert_eq!(act, Some(PlaybackAction::StepBack));
-            });
-            total_rect = scoped.response.rect;
+    let _ = crate::headless::run_central(&ctx, key_input(egui::Key::Comma), |ui| {
+        let scoped = ui.scope(|ui| {
+            base_id = ui.make_persistent_id("hh");
+            let act = PlaybackTransport::from_worker_state(
+                "hh",
+                "Hodgkin-Huxley Model",
+                SimWorkerState::Ready,
+            )
+            .timeline(Some(meta))
+            .show(ui);
+            assert_eq!(act, Some(PlaybackAction::StepBack));
         });
+        total_rect = scoped.response.rect;
     });
 
     assert!(
@@ -155,7 +138,7 @@ fn test_opted_in_scrubber_touch_targets_commands_and_aria_announcements() {
     assert!(scrubber_info.is_some());
 
     let cmds = ctx
-        .data(|d| d.get_temp::<CommandRegistryData>(egui::Id::new("CMD_REGISTRY")))
+        .data(|d| d.get_temp::<CommandRegistryData>(egui::Id::unique("CMD_REGISTRY")))
         .unwrap_or_default()
         .commands;
     assert!(cmds
@@ -182,16 +165,14 @@ fn test_playback_transport_consumes_dispatched_step_back_and_previous_keyframe()
 
     egui_plot::commands::CommandRegistryData::dispatch(&ctx, "Step Back", "Simulation Playback");
     let mut step_back_action = None;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            step_back_action = PlaybackTransport::from_worker_state(
-                "tt_disp_back",
-                "SIR Model",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        step_back_action = PlaybackTransport::from_worker_state(
+            "tt_disp_back",
+            "SIR Model",
+            SimWorkerState::Ready,
+        )
+        .timeline(Some(meta))
+        .show(ui);
     });
     assert_eq!(step_back_action, Some(PlaybackAction::StepBack));
 
@@ -201,16 +182,11 @@ fn test_playback_transport_consumes_dispatched_step_back_and_previous_keyframe()
         "Simulation Playback",
     );
     let mut prev_kf_action = None;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            prev_kf_action = PlaybackTransport::from_worker_state(
-                "tt_disp_kf",
-                "SIR Model",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        prev_kf_action =
+            PlaybackTransport::from_worker_state("tt_disp_kf", "SIR Model", SimWorkerState::Ready)
+                .timeline(Some(meta))
+                .show(ui);
     });
     assert_eq!(prev_kf_action, Some(PlaybackAction::ScrubTo(16)));
 }

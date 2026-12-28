@@ -217,7 +217,7 @@ impl NeuralNetworkVizTool {
         );
 
         let pts: PlotPoints<'_> = self.order_history.iter().copied().collect();
-        Plot::new(ui.id().with("kuramoto_order_plot"))
+        Plot::new(ui.scope_id().with("kuramoto_order_plot"))
             .height((avail.y - graph_h - 8.0).max(90.0))
             .include_y(0.0)
             .include_y(1.05)

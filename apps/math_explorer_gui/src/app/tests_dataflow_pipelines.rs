@@ -21,7 +21,7 @@ fn run_frame(ctx: &egui::Context, app: &mut MathExplorerApp) {
         screen_rect: Some(screen),
         ..Default::default()
     };
-    let _ = ctx.run(input, |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(ctx, input, |c| c.root_ui(|ui| app.ui(ui, &mut frame)));
 }
 
 fn assign_tool(app: &mut MathExplorerApp, pane: usize, tool_id: &str) {

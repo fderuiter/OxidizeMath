@@ -208,7 +208,7 @@ fn update_plot_a11y_label(
     let plot_enabled = ui.is_enabled();
     response.widget_info({
         let label = plot_a11y_label.clone();
-        move || egui::WidgetInfo::labeled(egui::WidgetType::Other, plot_enabled, label.clone())
+        move || egui::WidgetInfo::labeled(egui::Role::Unknown, plot_enabled, label.clone())
     });
     ui.ctx().accesskit_node_builder(response.id, |builder| {
         builder.set_role(egui::accesskit::Role::GraphicsDocument);
@@ -485,12 +485,4 @@ fn finalize_persistence_and_screenshots(
         &access_state,
     );
     ui.data_mut(|d| d.insert_temp(params.plot_id, access_state));
-
-    for event in ui.input(|i| i.raw.events.clone()) {
-        if let egui::Event::Screenshot { image, .. } = event
-            && let Ok(png_bytes) = export::color32_image_to_png(&image)
-        {
-            export::save_file_dialog("plot.png", &png_bytes, "PNG Image", &["png"]);
-        }
-    }
 }

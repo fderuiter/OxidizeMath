@@ -8,8 +8,7 @@ fn has_interactive_ui_input(ctx: &egui::Context) -> bool {
             || i.pointer.any_pressed()
             || i.pointer.any_released()
             || i.any_touches()
-            || i.raw_scroll_delta != egui::Vec2::ZERO
-            || i.smooth_scroll_delta != egui::Vec2::ZERO
+            || i.smooth_scroll_delta() != egui::Vec2::ZERO
             || (i.zoom_delta() - 1.0).abs() > f32::EPSILON
             || i.events.iter().any(|e| {
                 !matches!(
@@ -217,7 +216,7 @@ impl SimulationFramework {
     pub(super) fn show_starter_gallery_if_open(&mut self, ctx: &egui::Context, id_source: &str) {
         let modal_source = format!("{id_source}_{}", self.session.instance_id);
         if !self.show_starter_gallery {
-            let modal_id = egui::Id::new(format!("{modal_source}_starter_gallery_overlay"));
+            let modal_id = egui::Id::unique(format!("{modal_source}_starter_gallery_overlay"));
             let mut closed = false;
             crate::ModalLifecycle::new(modal_id).show(ctx, &mut closed, |_, _| {});
             crate::starter_gallery::filter_ui::clear_gallery_filter_state(ctx, modal_id);
@@ -266,11 +265,13 @@ impl SimulationFramework {
 
     #[allow(missing_docs)]
     pub fn show(&mut self, ctx: &egui::Context, id_source: &str) {
-        egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
-            .show(ctx, |ui| {
-                self.show_inside(ui, id_source);
-            });
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(root_ui, |ui| {
+                    self.show_inside(ui, id_source);
+                })
+        });
     }
 
     #[allow(missing_docs, clippy::too_many_lines)]
@@ -298,7 +299,7 @@ impl SimulationFramework {
         // Display recovery banner when solver divergence is detected
         if self.recovery.is_diverged {
             let banner_id = scoped_panel_id(ui, format!("{id_source}_recovery_banner"));
-            egui::TopBottomPanel::top(banner_id).show_inside(ui, |ui| {
+            egui::Panel::top(banner_id).show(ui, |ui| {
                 if let Some(action) = render_state_guard_banner(
                     ui,
                     self.recovery.diagnostic_report.as_ref(),
@@ -323,7 +324,7 @@ impl SimulationFramework {
                 self.session.input_mode = InputMode::Mouse;
             }
         });
-        let inst_portal = egui::Id::new((
+        let inst_portal = egui::Id::unique((
             "SHOW_THEORY_PORTAL_INST",
             id_source,
             self.session.instance_id,
@@ -335,15 +336,18 @@ impl SimulationFramework {
             );
         let is_touch = self.session.input_mode == InputMode::Touch;
         ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::new("INPUT_MODE"), self.session.input_mode);
-            d.insert_temp(egui::Id::new("INPUT_MODE_TOUCH"), is_touch);
-            d.insert_temp(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"), inst_portal);
+            d.insert_temp(egui::Id::unique("INPUT_MODE"), self.session.input_mode);
+            d.insert_temp(egui::Id::unique("INPUT_MODE_TOUCH"), is_touch);
             d.insert_temp(
-                egui::Id::new("SCOPED_ANIMATED_SLIDER_OWNER"),
+                egui::Id::unique("CURRENT_THEORY_PORTAL_INST_ID"),
+                inst_portal,
+            );
+            d.insert_temp(
+                egui::Id::unique("SCOPED_ANIMATED_SLIDER_OWNER"),
                 self.session.instance_id,
             );
             d.insert_temp(
-                egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE"),
+                egui::Id::unique("FRAMEWORK_CHALLENGE_ACTIVE"),
                 challenge_active,
             );
         });
@@ -370,9 +374,9 @@ impl SimulationFramework {
                 .wrapping_add(1);
         }
         ctx.data_mut(|d| {
-            d.remove::<egui::Id>(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"));
-            d.remove::<u64>(egui::Id::new("SCOPED_ANIMATED_SLIDER_OWNER"));
-            d.remove::<bool>(egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE"));
+            d.remove::<egui::Id>(egui::Id::unique("CURRENT_THEORY_PORTAL_INST_ID"));
+            d.remove::<u64>(egui::Id::unique("SCOPED_ANIMATED_SLIDER_OWNER"));
+            d.remove::<bool>(egui::Id::unique("FRAMEWORK_CHALLENGE_ACTIVE"));
         });
         crate::framework::export_modal_host::show_export_modal_dialog(self, &ctx, id_source);
         crate::framework::code_export_modal::show_code_export_modal_dialog(self, &ctx, id_source);

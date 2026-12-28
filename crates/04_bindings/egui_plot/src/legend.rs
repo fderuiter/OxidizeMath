@@ -1,8 +1,8 @@
 use std::string::String;
 
 use egui::{
-    Align, Color32, Direction, Frame, Id, Layout, Rect, Response, Sense, Shadow, Shape, TextStyle,
-    Ui, Widget, WidgetInfo, WidgetType, epaint::CircleShape, pos2, vec2,
+    Align, Color32, Direction, Frame, Id, Layout, Rect, Response, Role, Sense, Shadow, Shape,
+    TextStyle, Ui, Widget, WidgetInfo, epaint::CircleShape, pos2, vec2,
 };
 
 use super::items::PlotItem;
@@ -201,12 +201,7 @@ impl LegendEntry {
         let (rect, response) = ui.allocate_exact_size(desired_size, Sense::click());
 
         response.widget_info(|| {
-            WidgetInfo::selected(
-                WidgetType::Checkbox,
-                ui.is_enabled(),
-                self.checked,
-                galley.text(),
-            )
+            WidgetInfo::selected(Role::CheckBox, ui.is_enabled(), self.checked, galley.text())
         });
 
         let visuals = ui.style().interact(&response);
@@ -293,7 +288,7 @@ impl LegendWidget {
         let mut seen: ahash::HashMap<Id, usize> = ahash::HashMap::default();
         for item in items.iter().filter(|item| item.show_in_legend()) {
             let dedup_key = match config.grouping {
-                LegendGrouping::ByName => Id::new(item.name()),
+                LegendGrouping::ByName => Id::unique(item.name()),
                 LegendGrouping::ById => item.id(),
             };
 

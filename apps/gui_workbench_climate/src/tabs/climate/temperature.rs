@@ -81,7 +81,7 @@ impl InteractiveTool for TemperatureAnomaliesTool {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.heading("Global Temperature Anomalies (1951–1980 Baseline)");
                 if ui

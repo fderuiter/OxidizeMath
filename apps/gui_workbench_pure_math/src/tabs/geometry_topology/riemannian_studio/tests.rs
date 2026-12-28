@@ -24,7 +24,8 @@ fn run_studio_frame(
     ctx: &egui::Context,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -172,7 +173,7 @@ fn test_sculpt_mode_registers_shortcuts_and_tab_exits_focus() {
     let _ = run_studio_frame(&mut studio, &ctx, Vec::new());
 
     let cmds = ctx.data(|d| {
-        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::unique("CMD_REGISTRY"))
             .unwrap_or_default()
             .commands
     });

@@ -59,11 +59,11 @@ fn test_optics_tab_renders_across_themes_with_wcag_aa_contrast() {
         let ctx = Context::default();
         theme.apply_to_context(&ctx);
         let mut tool = OpticsWaveTool::default();
-        let _ = ctx.run(raw_frame(), |ctx| tool.show(ctx));
-        let _ = ctx.run(raw_frame(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, raw_frame(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, raw_frame(), |ctx| tool.show(ctx));
 
         let pal = optics_overlay_palette(theme);
-        let panel_bg = ctx.style().visuals.panel_fill;
+        let panel_bg = ctx.global_style().visuals.panel_fill;
         for (name, fg) in [
             ("ray", pal.ray),
             ("caustic", pal.caustic),
@@ -84,7 +84,7 @@ fn test_optics_tab_renders_across_themes_with_wcag_aa_contrast() {
 
         if theme == ThemeMode::HighContrast {
             let img = tool.export_raster_image().expect("raster image present");
-            for px in &img.pixels {
+            for px in img.pixels() {
                 let ratio = contrast_ratio(*px, Color32::BLACK);
                 assert!(
                     ratio >= 3.0,
@@ -100,8 +100,8 @@ fn test_optics_canvas_focus_arrow_nudge_and_no_tab_trap() {
     let ctx = Context::default();
     ctx.enable_accesskit();
     let mut tool = OpticsWaveTool::default();
-    let _ = ctx.run(raw_frame(), |ctx| tool.show(ctx));
-    let out = ctx.run(raw_frame(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw_frame(), |ctx| tool.show(ctx));
     let ak = out
         .platform_output
         .accesskit_update
@@ -127,7 +127,7 @@ fn test_optics_canvas_focus_arrow_nudge_and_no_tab_trap() {
 
     let mut focused = false;
     for _ in 0..80 {
-        let step = ctx.run(key_frame(Key::Tab), |ctx| tool.show(ctx));
+        let step = gui_framework::headless::run(&ctx, key_frame(Key::Tab), |ctx| tool.show(ctx));
         if let Some(upd) = step.platform_output.accesskit_update {
             if image_nodes.contains(&upd.focus) {
                 focused = true;
@@ -138,7 +138,7 @@ fn test_optics_canvas_focus_arrow_nudge_and_no_tab_trap() {
     assert!(focused, "Wave canvas must be reachable via Key::Tab");
 
     let before_x = tool.params.read().unwrap().detector_x;
-    let _ = ctx.run(key_frame(Key::ArrowRight), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, key_frame(Key::ArrowRight), |ctx| tool.show(ctx));
     let after_x = tool.params.read().unwrap().detector_x;
     assert!(
         (after_x - (before_x + 0.02)).abs() < 1e-6,
@@ -147,7 +147,7 @@ fn test_optics_canvas_focus_arrow_nudge_and_no_tab_trap() {
     );
 
     // Pressing Tab again must advance focus away from the canvas (no focus trap).
-    let next_tab = ctx.run(key_frame(Key::Tab), |ctx| tool.show(ctx));
+    let next_tab = gui_framework::headless::run(&ctx, key_frame(Key::Tab), |ctx| tool.show(ctx));
     if let Some(upd) = next_tab.platform_output.accesskit_update {
         assert!(
             !image_nodes.contains(&upd.focus),

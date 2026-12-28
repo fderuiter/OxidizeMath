@@ -31,12 +31,12 @@ fn run_app_frame(
         events,
         ..Default::default()
     };
-    ctx.run(raw_input, |ctx| app.update(ctx, frame))
+    gui_framework::headless::run(ctx, raw_input, |ctx| ctx.root_ui(|ui| app.ui(ui, frame)))
 }
 
 fn registered_commands(ctx: &egui::Context) -> Vec<CommandMetadata> {
     ctx.data(|d| {
-        d.get_temp::<CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<CommandRegistryData>(egui::Id::unique("CMD_REGISTRY"))
             .unwrap_or_default()
             .commands
     })
@@ -145,17 +145,19 @@ fn test_disabling_character_shortcuts_suppresses_playback_and_hides_badges() {
             events: vec![key_event(key, egui::Modifiers::NONE)],
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
+        let _ = gui_framework::headless::run(&ctx, input, |ctx| {
             ctx.data_mut(|d| {
                 d.insert_temp(
-                    egui::Id::new("CMD_REGISTRY"),
+                    egui::Id::unique("CMD_REGISTRY"),
                     CommandRegistryData::default(),
                 );
             });
-            egui::CentralPanel::default().show(ctx, |ui| {
-                action = PlaybackTransport::in_thread("t", "Test", false)
-                    .timeline(Some(timeline))
-                    .show(ui);
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    action = PlaybackTransport::in_thread("t", "Test", false)
+                        .timeline(Some(timeline))
+                        .show(ui);
+                })
             });
         });
         assert_eq!(action, None, "Key {key:?} must not trigger when disabled");
@@ -173,19 +175,18 @@ fn test_disabling_character_shortcuts_suppresses_playback_and_hides_badges() {
 }
 
 fn run_animated_slider_frame(ctx: &egui::Context, value: &mut f64, salt: &str) -> egui::FullOutput {
-    ctx.run(
+    gui_framework::headless::run_central(
+        ctx,
         egui::RawInput {
             predicted_dt: 0.05,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.add(
-                    crate::reflective_ui::AnimatedSlider::new(value, 0.0..=10.0)
-                        .id_salt(salt)
-                        .speed(2.0),
-                );
-            });
+        |ui| {
+            ui.add(
+                crate::reflective_ui::AnimatedSlider::new(value, 0.0..=10.0)
+                    .id_salt(salt)
+                    .speed(2.0),
+            );
         },
     )
 }
@@ -195,7 +196,7 @@ fn test_animated_slider_halts_when_reduced_motion_active() {
     let ctx = egui::Context::default();
     let mut value = 0.5_f64;
     let salt = "reduced_motion_slider";
-    let id = egui::Id::new(salt);
+    let id = egui::Id::unique(salt);
 
     theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Full);
     crate::reflective_ui::slider::save_slider_state(
@@ -230,14 +231,13 @@ fn test_turbulence_tool_playback_step_reset_and_reduced_motion_pause() {
 
     let mut out = None;
     for _ in 0..3 {
-        out = Some(ctx.run(
+        out = Some(gui_framework::headless::run_central(
+            &ctx,
             egui::RawInput {
                 predicted_dt: 0.05,
                 ..Default::default()
             },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-            },
+            |ui| tool.show_inside(ui),
         ));
     }
     assert!(
@@ -250,40 +250,40 @@ fn test_turbulence_tool_playback_step_reset_and_reduced_motion_pause() {
         .is_zero());
 
     // Pressing Period steps deterministically while paused
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             events: vec![key_event(egui::Key::Period, egui::Modifiers::NONE)],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-        },
+        |ui| tool.show_inside(ui),
     );
     assert!(tool.paused);
     assert!((tool.time - 0.05).abs() < 1e-9);
 
     // Pressing Space resumes and advances time; Reset returns time to 0.0
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             predicted_dt: 0.05,
             events: vec![key_event(egui::Key::Space, egui::Modifiers::NONE)],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-        },
+        |ui| tool.show_inside(ui),
     );
     assert!(!tool.paused);
     assert!(tool.time > 0.05);
 
     // Dispatch Reset Simulation via CommandRegistry
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         egui_plot::commands::CommandRegistryData::dispatch(
             ctx,
             "Reset Simulation",
             "Simulation Playback",
         );
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| tool.show_inside(ui))
+        });
     });
     assert!((tool.time - 0.0).abs() <= f64::EPSILON);
 }
@@ -298,9 +298,11 @@ fn test_chladni_wave_tank_starts_paused_under_reduced_motion() {
 
     let mut out = None;
     for _ in 0..3 {
-        out = Some(ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-        }));
+        out = Some(gui_framework::headless::run_central(
+            &ctx,
+            egui::RawInput::default(),
+            |ui| tool.show_inside(ui),
+        ));
     }
     assert!(!out.unwrap().viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
@@ -317,9 +319,11 @@ fn test_abelian_sandpile_starts_paused_under_reduced_motion() {
 
     let mut out = None;
     for _ in 0..3 {
-        out = Some(ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-        }));
+        out = Some(gui_framework::headless::run_central(
+            &ctx,
+            egui::RawInput::default(),
+            |ui| tool.show_inside(ui),
+        ));
     }
     assert!(tool.paused);
     assert!(!out.unwrap().viewport_output[&egui::ViewportId::ROOT]
@@ -363,7 +367,7 @@ fn test_render_turbulence_and_shortcuts_modal_png() {
                 trigger: CommandTrigger::Shortcut(egui::Modifiers::CTRL, egui::Key::K),
                 desktop_only: false,
             });
-            d.insert_temp(egui::Id::new("CMD_REGISTRY"), reg);
+            d.insert_temp(egui::Id::unique("CMD_REGISTRY"), reg);
         });
         tool.show_inside(ui);
         ui_panels::render_help_window_with_preferences(
@@ -386,8 +390,8 @@ fn test_morphogenesis_reduced_motion_gates_initial_start() {
     let mut reduced_tool = crate::tabs::morphogenesis::MorphogenesisTool::default();
     assert!(reduced_tool.pending_initial_start);
     assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
-    let _ = reduced_ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| reduced_tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&reduced_ctx, egui::RawInput::default(), |ui| {
+        reduced_tool.show_inside(ui)
     });
     assert!(!reduced_tool.pending_initial_start);
     assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
@@ -395,8 +399,8 @@ fn test_morphogenesis_reduced_motion_gates_initial_start() {
     let full_ctx = egui::Context::default();
     theme::publish_input_and_motion_preferences(&full_ctx, true, MotionPreference::Full);
     let mut full_tool = crate::tabs::morphogenesis::MorphogenesisTool::default();
-    let _ = full_ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| full_tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&full_ctx, egui::RawInput::default(), |ui| {
+        full_tool.show_inside(ui)
     });
     assert!(!full_tool.pending_initial_start);
     assert_eq!(full_tool.worker.state(), SimWorkerState::Running);
@@ -413,8 +417,8 @@ fn test_optics_wave_reduced_motion_gates_initial_start() {
     let mut reduced_tool = crate::tabs::optics_waves::OpticsWaveTool::default();
     assert!(reduced_tool.pending_initial_start);
     assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
-    let _ = reduced_ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| reduced_tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&reduced_ctx, egui::RawInput::default(), |ui| {
+        reduced_tool.show_inside(ui)
     });
     assert!(!reduced_tool.pending_initial_start);
     assert_eq!(reduced_tool.worker.state(), SimWorkerState::Ready);
@@ -422,8 +426,8 @@ fn test_optics_wave_reduced_motion_gates_initial_start() {
     let full_ctx = egui::Context::default();
     theme::publish_input_and_motion_preferences(&full_ctx, true, MotionPreference::Full);
     let mut full_tool = crate::tabs::optics_waves::OpticsWaveTool::default();
-    let _ = full_ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| full_tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&full_ctx, egui::RawInput::default(), |ui| {
+        full_tool.show_inside(ui)
     });
     assert!(!full_tool.pending_initial_start);
     assert_eq!(full_tool.worker.state(), SimWorkerState::Running);
@@ -438,15 +442,15 @@ fn test_turbulence_tool_pauses_on_mid_session_reduced_motion_toggle() {
     theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Full);
     let mut tool = crate::tabs::fluid_dynamics::turbulence::TurbulenceTool::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
     assert!(!tool.paused);
 
     theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Reduced);
     for _ in 0..2 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            tool.show_inside(ui)
         });
     }
     assert!(tool.paused);

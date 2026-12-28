@@ -238,7 +238,7 @@ impl Camera3D {
             self.zoom = (self.zoom * pinch_zoom).clamp(CAMERA_3D_ZOOM_MIN, CAMERA_3D_ZOOM_MAX);
             return;
         }
-        let scroll = ui.input(|i| i.raw_scroll_delta.y);
+        let scroll = ui.input(|i| i.smooth_scroll_delta().y);
         if scroll != 0.0_f32 {
             let factor = (1.0_f32 + scroll * 0.001_f32).max(0.1_f32);
             self.zoom = (self.zoom * factor).clamp(CAMERA_3D_ZOOM_MIN, CAMERA_3D_ZOOM_MAX);

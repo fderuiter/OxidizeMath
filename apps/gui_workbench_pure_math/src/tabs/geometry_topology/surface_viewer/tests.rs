@@ -8,7 +8,7 @@ use crate::framework::InteractiveToolExt;
 fn surface_viewer_viewport_and_plot_export_work() {
     let mut tool = SurfaceViewer::default();
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     assert!(!egui_plot::get_last_plot_datasets(&ctx).is_empty());
     assert!(!plot_workbench::get_last_plot_datasets_3d(&ctx).is_empty());
     assert!(!plot_workbench::get_last_plot_primitives(&ctx).is_empty());
@@ -60,7 +60,8 @@ fn open_parameters_header(
     tool: &mut SurfaceViewer,
     screen: Option<egui::Rect>,
 ) {
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -90,7 +91,8 @@ fn open_parameters_header(
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             events,
@@ -113,7 +115,7 @@ fn surface_viewer_animated_slider_sweeps_continuous_radii() {
     ctx.enable_accesskit();
     save_slider_state(
         &ctx,
-        egui::Id::new("surface_viewer_torus_major"),
+        egui::Id::unique("surface_viewer_torus_major"),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
@@ -126,7 +128,8 @@ fn surface_viewer_animated_slider_sweeps_continuous_radii() {
     ));
     open_parameters_header(&ctx, &mut tool, screen);
     reset_frame_sweep_flags(&ctx);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: screen,
             predicted_dt: 0.1,
@@ -227,14 +230,14 @@ fn surface_viewer_clamps_high_res_state_and_reuses_cached_3d_mesh_on_orbit() {
 
     let mut cached_tool = SurfaceViewer::default();
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| cached_tool.show(c));
-    let _ = ctx.run(egui::RawInput::default(), |c| cached_tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| cached_tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| cached_tool.show(c));
     assert_eq!(cached_tool.cache.surface_eval_count, 1);
     assert_eq!(cached_tool.cache.projection_count, 1);
 
     cached_tool.camera.yaw += 0.35;
     cached_tool.camera.zoom *= 1.15;
-    let _ = ctx.run(egui::RawInput::default(), |c| cached_tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| cached_tool.show(c));
     assert_eq!(cached_tool.cache.surface_eval_count, 1);
     assert_eq!(cached_tool.cache.projection_count, 2);
 }

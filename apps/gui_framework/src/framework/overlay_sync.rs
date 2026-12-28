@@ -43,7 +43,7 @@ pub struct FrameworkSyncState {
 pub(crate) fn record_default_theory_portal_toggle(ctx: &egui::Context, toggle_id: egui::Id) {
     ctx.data_mut(|d| {
         if let Some(inst_key) =
-            d.get_temp::<egui::Id>(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"))
+            d.get_temp::<egui::Id>(egui::Id::unique("CURRENT_THEORY_PORTAL_INST_ID"))
         {
             d.insert_temp(inst_key.with("default_toggle_id"), toggle_id);
         }
@@ -52,9 +52,9 @@ pub(crate) fn record_default_theory_portal_toggle(ctx: &egui::Context, toggle_id
 
 pub fn record_theory_portal_toggle(ctx: &egui::Context, trigger_id: egui::Id, next_open: bool) {
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), next_open);
+        d.insert_temp(egui::Id::unique("SHOW_THEORY_PORTAL"), next_open);
         if let Some(inst_key) =
-            d.get_temp::<egui::Id>(egui::Id::new("CURRENT_THEORY_PORTAL_INST_ID"))
+            d.get_temp::<egui::Id>(egui::Id::unique("CURRENT_THEORY_PORTAL_INST_ID"))
         {
             d.insert_temp(inst_key, next_open);
             if next_open {
@@ -132,17 +132,18 @@ pub(in crate::framework) fn sync_overlays_before_frame(
     ctx: &egui::Context,
     id_source: &str,
 ) {
-    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
-    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
-    let inst_gallery = egui::Id::new((
+    let owner_id = egui::Id::unique("FRAMEWORK_OVERLAY_OWNER");
+    let inst_portal =
+        egui::Id::unique(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let inst_gallery = egui::Id::unique((
         "SHOW_STARTER_GALLERY_INST",
         id_source,
         fw.session.instance_id,
     ));
-    let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(id_source);
-    let dom_gallery = egui::Id::new("SHOW_STARTER_GALLERY").with(id_source);
-    let global_portal = egui::Id::new("SHOW_THEORY_PORTAL");
-    let global_gallery = egui::Id::new("SHOW_STARTER_GALLERY");
+    let dom_portal = egui::Id::unique("SHOW_THEORY_PORTAL").with(id_source);
+    let dom_gallery = egui::Id::unique("SHOW_STARTER_GALLERY").with(id_source);
+    let global_portal = egui::Id::unique("SHOW_THEORY_PORTAL");
+    let global_gallery = egui::Id::unique("SHOW_STARTER_GALLERY");
 
     let (portal, gallery) = ctx.data(|d| {
         let owner = d.get_temp::<(String, u64)>(owner_id);
@@ -185,7 +186,8 @@ pub(in crate::framework) fn capture_theory_portal_trigger(
     ctx: &egui::Context,
     id_source: &str,
 ) {
-    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let inst_portal =
+        egui::Id::unique(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
     let (recorded_trigger, default_toggle) = ctx.data(|d| {
         (
             d.get_temp::<egui::Id>(inst_portal.with("trigger_id")),
@@ -207,7 +209,8 @@ pub(in crate::framework) fn refresh_default_theory_toggle(
     ctx: &egui::Context,
     id_source: &str,
 ) {
-    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let inst_portal =
+        egui::Id::unique(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
     let (recorded_trigger, default_toggle) = ctx.data_mut(|d| {
         let key = inst_portal.with("trigger_id");
         let trig = d.get_temp::<egui::Id>(key);
@@ -249,8 +252,8 @@ pub(in crate::framework) fn sync_overlays_after_frame(
     ctx: &egui::Context,
     id_source: &str,
 ) {
-    let global_portal = egui::Id::new("SHOW_THEORY_PORTAL");
-    let global_gallery = egui::Id::new("SHOW_STARTER_GALLERY");
+    let global_portal = egui::Id::unique("SHOW_THEORY_PORTAL");
+    let global_gallery = egui::Id::unique("SHOW_STARTER_GALLERY");
     if let Some(p) = ctx.data(|d| d.get_temp::<bool>(global_portal)) {
         fw.show_theory_portal = p;
     }
@@ -294,13 +297,13 @@ pub(in crate::framework) fn sync_starter_gallery_state(
     id_source: &str,
 ) {
     fw.url_sync.sync_state.starter_gallery = Some(fw.show_starter_gallery);
-    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
-    let inst_gallery = egui::Id::new((
+    let owner_id = egui::Id::unique("FRAMEWORK_OVERLAY_OWNER");
+    let inst_gallery = egui::Id::unique((
         "SHOW_STARTER_GALLERY_INST",
         id_source,
         fw.session.instance_id,
     ));
-    let dom_gallery = egui::Id::new("SHOW_STARTER_GALLERY").with(id_source);
+    let dom_gallery = egui::Id::unique("SHOW_STARTER_GALLERY").with(id_source);
     ctx.data_mut(|d| {
         d.insert_temp(inst_gallery, fw.show_starter_gallery);
         let is_owner = d
@@ -309,7 +312,7 @@ pub(in crate::framework) fn sync_starter_gallery_state(
         if is_owner {
             d.insert_temp(dom_gallery, fw.show_starter_gallery);
             d.insert_temp(
-                egui::Id::new("SHOW_STARTER_GALLERY"),
+                egui::Id::unique("SHOW_STARTER_GALLERY"),
                 fw.show_starter_gallery,
             );
         }
@@ -321,24 +324,28 @@ pub(in crate::framework) fn write_overlay_keys(
     ctx: &egui::Context,
     id_source: &str,
 ) {
-    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
-    let inst_portal = egui::Id::new(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
-    let inst_gallery = egui::Id::new((
+    let owner_id = egui::Id::unique("FRAMEWORK_OVERLAY_OWNER");
+    let inst_portal =
+        egui::Id::unique(("SHOW_THEORY_PORTAL_INST", id_source, fw.session.instance_id));
+    let inst_gallery = egui::Id::unique((
         "SHOW_STARTER_GALLERY_INST",
         id_source,
         fw.session.instance_id,
     ));
-    let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(id_source);
-    let dom_gallery = egui::Id::new("SHOW_STARTER_GALLERY").with(id_source);
+    let dom_portal = egui::Id::unique("SHOW_THEORY_PORTAL").with(id_source);
+    let dom_gallery = egui::Id::unique("SHOW_STARTER_GALLERY").with(id_source);
     ctx.data_mut(|d| {
         d.insert_temp(owner_id, (id_source.to_string(), fw.session.instance_id));
         d.insert_temp(inst_portal, fw.show_theory_portal);
         d.insert_temp(dom_portal, fw.show_theory_portal);
-        d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), fw.show_theory_portal);
+        d.insert_temp(
+            egui::Id::unique("SHOW_THEORY_PORTAL"),
+            fw.show_theory_portal,
+        );
         d.insert_temp(inst_gallery, fw.show_starter_gallery);
         d.insert_temp(dom_gallery, fw.show_starter_gallery);
         d.insert_temp(
-            egui::Id::new("SHOW_STARTER_GALLERY"),
+            egui::Id::unique("SHOW_STARTER_GALLERY"),
             fw.show_starter_gallery,
         );
     });

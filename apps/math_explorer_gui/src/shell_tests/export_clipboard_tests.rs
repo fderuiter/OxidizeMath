@@ -74,7 +74,7 @@ fn test_clipboard_unavailable_and_confirmation_timeout() {
     }));
     fw_err.queue_clipboard_export();
     let ctx = eframe::egui::Context::default();
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
         fw_err.show(ctx, "test_cb_err");
     });
     let err_status = fw_err.export.queue.status.as_ref().unwrap();
@@ -88,7 +88,7 @@ fn test_clipboard_unavailable_and_confirmation_timeout() {
             time: Some(time),
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| fw_ok.show(ctx, "test_cb_timeout"));
+        let _ = gui_framework::headless::run(&ctx, input, |ctx| fw_ok.show(ctx, "test_cb_timeout"));
         assert_eq!(fw_ok.export.queue.status.is_some(), expect_visible);
     }
 }

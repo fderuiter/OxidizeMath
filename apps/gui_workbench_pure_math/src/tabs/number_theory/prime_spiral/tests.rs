@@ -136,7 +136,7 @@ fn test_ulam_keyboard_navigation_and_role_meter_presence() {
         egui::Pos2::ZERO,
         egui::vec2(1280.0, 800.0),
     ));
-    let out = ctx.run(key_input(screen, &[]), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, key_input(screen, &[]), |ctx| tool.show(ctx));
     let ak = out
         .platform_output
         .accesskit_update
@@ -156,31 +156,36 @@ fn test_ulam_keyboard_navigation_and_role_meter_presence() {
         })
         .expect("Ulam Prime Spiral GraphicsDocument node present");
 
-    let _ = ctx.run(key_input(screen, &[egui::Key::Period]), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, key_input(screen, &[egui::Key::Period]), |ctx| {
         tool.show(ctx);
     });
     assert_eq!(tool.cursor_step, 1);
 
     let reached = (0..80).any(|_| {
-        ctx.run(key_input(screen, &[egui::Key::Tab]), |ctx| tool.show(ctx))
-            .platform_output
-            .accesskit_update
-            .is_some_and(|u| u.focus == canvas_id)
+        gui_framework::headless::run(&ctx, key_input(screen, &[egui::Key::Tab]), |ctx| {
+            tool.show(ctx)
+        })
+        .platform_output
+        .accesskit_update
+        .is_some_and(|u| u.focus == canvas_id)
     });
     assert!(reached, "Ulam canvas must be reachable via Tab");
     assert!(tool.focused_canvas_id().is_some());
 
-    let _ = ctx.run(key_input(screen, &[egui::Key::ArrowRight]), |ctx| {
-        tool.show(ctx);
-    });
+    let _ =
+        gui_framework::headless::run(&ctx, key_input(screen, &[egui::Key::ArrowRight]), |ctx| {
+            tool.show(ctx);
+        });
     assert_eq!(tool.cursor_step, 2);
 
-    let _ = ctx.run(key_input(screen, &[egui::Key::ArrowUp]), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, key_input(screen, &[egui::Key::ArrowUp]), |ctx| {
         tool.show(ctx);
     });
     assert_eq!(tool.ray_c, 42);
 
-    let _ = ctx.run(key_input(screen, &[egui::Key::Tab]), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, key_input(screen, &[egui::Key::Tab]), |ctx| {
+        tool.show(ctx)
+    });
     assert!(tool.focused_canvas_id().is_none());
     crate::audio::export_current_tool_wav("prime_spiral");
 }

@@ -23,11 +23,11 @@ struct ScopePlotStore {
 }
 
 fn active_scope_stack_id() -> Id {
-    Id::new("egui_plot_active_persistence_scope_stack")
+    Id::unique("egui_plot_active_persistence_scope_stack")
 }
 
 fn scope_store_id(scope_id: u64) -> Id {
-    Id::new(("egui_plot_persistence_scope_store", scope_id))
+    Id::unique(("egui_plot_persistence_scope_store", scope_id))
 }
 
 /// Enters a scoped plot persistence region for `scope_id`, seeding `snapshots` when `generation` advances.

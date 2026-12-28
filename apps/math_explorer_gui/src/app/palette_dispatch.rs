@@ -45,14 +45,14 @@ fn close_pane_starter_galleries(app: &mut MathExplorerApp, ctx: &egui::Context) 
     }
     for id in closed_ids {
         let mut open = false;
-        crate::ModalLifecycle::new(egui::Id::new(id)).show(ctx, &mut open, |_, _| {});
+        crate::ModalLifecycle::new(egui::Id::unique(id)).show(ctx, &mut open, |_, _| {});
     }
 }
 
 /// Renders the global workspace `StarterGallery` modal when opened via `View` or `CommandPalette`.
 pub(super) fn render_global_starter_gallery(app: &mut MathExplorerApp, ctx: &egui::Context) {
     if !app.show_starter_gallery {
-        let modal_id = egui::Id::new("global_workspace_starter_gallery_overlay");
+        let modal_id = egui::Id::unique("global_workspace_starter_gallery_overlay");
         let mut closed = false;
         crate::ModalLifecycle::new(modal_id).show(ctx, &mut closed, |_, _| {});
         crate::starter_gallery::filter_ui::clear_gallery_filter_state(ctx, modal_id);
@@ -168,11 +168,11 @@ fn request_pane_focus_handoff(app: &mut MathExplorerApp, ctx: &egui::Context, ta
     app.focus_pane(target_pane);
     ctx.data_mut(|d| {
         d.insert_temp(
-            egui::Id::new(super::viewport::focus::PENDING_PANE_FOCUS_KEY),
+            egui::Id::unique(super::viewport::focus::PENDING_PANE_FOCUS_KEY),
             target_pane,
         );
         d.insert_temp(
-            egui::Id::new(super::viewport::focus::ACTIVE_FOCUSED_PANE_KEY),
+            egui::Id::unique(super::viewport::focus::ACTIVE_FOCUSED_PANE_KEY),
             target_pane,
         );
     });

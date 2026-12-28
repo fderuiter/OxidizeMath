@@ -32,7 +32,7 @@ fn test_fractran_tool_headless_egui_render_and_prime_tape() {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
     assert!(out.platform_output.accesskit_update.is_some());
 
     tool.import_preset_json(PRESET_FRACTRAN_PRIMEGAME).unwrap();
@@ -101,7 +101,7 @@ fn test_algorithmic_fractran_sonification_complexity_timbre_and_cycle_mute() {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
     let ak = out.platform_output.accesskit_update.unwrap();
     assert!(ak
         .nodes

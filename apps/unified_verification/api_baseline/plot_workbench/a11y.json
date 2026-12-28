@@ -26,7 +26,7 @@
     ],
     "plot_workbench:src/a11y/controls.rs": [
       {
-        "signature": "pub fn labeled_combo_box < R > (_ : & mut Ui , _ : impl std :: hash :: Hash , _ : impl Into < WidgetText > , _ : impl Into < WidgetText > , _ : impl FnOnce (& mut Ui) -> R ,) -> egui :: InnerResponse < Option < R > >"
+        "signature": "pub fn labeled_combo_box < R > (_ : & mut Ui , _ : impl egui :: AsIdSalt , _ : impl Into < WidgetText > , _ : impl Into < WidgetText > , _ : impl FnOnce (& mut Ui) -> R ,) -> egui :: InnerResponse < Option < R > >"
       },
       {
         "signature": "pub fn labeled_drag_value (_ : & mut Ui , _ : impl Into < WidgetText > , _ : DragValue < '_ > ,) -> Response"

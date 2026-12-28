@@ -404,7 +404,7 @@ pub(super) fn extra_registry_commands(
     ctx: &egui::Context,
 ) -> Vec<egui_plot::commands::CommandMetadata> {
     let reg = ctx.data(|d| {
-        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::unique("CMD_REGISTRY"))
             .unwrap_or_default()
     });
     let mut out: Vec<egui_plot::commands::CommandMetadata> = Vec::new();

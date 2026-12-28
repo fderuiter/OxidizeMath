@@ -16,13 +16,14 @@ fn run_frame(
 ) -> egui::FullOutput {
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events,
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     )
 }
 
@@ -356,7 +357,8 @@ fn test_secondary_pane_plot_navigation_and_csv_error_live_region() {
         vec![egui::Event::AccessKitActionRequest(
             egui::accesskit::ActionRequest {
                 action: egui::accesskit::Action::Focus,
-                target,
+                target_tree: eframe::egui::accesskit::TreeId::ROOT,
+                target_node: target,
                 data: None,
             },
         )],
@@ -424,6 +426,7 @@ fn test_scoped_temp_keys_and_wcag_g195_focus_border_contrast() {
 
     for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
         app.theme = theme;
+        let _ = run_frame(&ctx, &mut app, Vec::new());
         let out = run_frame(&ctx, &mut app, Vec::new());
         let visuals = theme.visuals();
         let border = pane_focus_border_color(&visuals);

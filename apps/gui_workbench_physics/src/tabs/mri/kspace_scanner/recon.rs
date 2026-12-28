@@ -32,11 +32,7 @@ pub fn render_grayscale_panel(values: &[f64], high_contrast: bool) -> ColorImage
         let lum = (floor + norm * (255.0 - floor)).round() as u8;
         pixels.push(Color32::from_rgb(lum, lum, lum));
     }
-    ColorImage {
-        size: [KSPACE_DIM, KSPACE_DIM],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([KSPACE_DIM, KSPACE_DIM], pixels)
 }
 
 /// Renders the centered `64x64` log-magnitude k-space spectrum highlighting sampled vs erased bins.
@@ -71,11 +67,7 @@ pub fn render_kspace_panel(log_power: &[f64], mask: &[bool], high_contrast: bool
             pixels.push(Color32::from_rgb(ghost, ghost / 2, ghost / 2));
         }
     }
-    ColorImage {
-        size: [KSPACE_DIM, KSPACE_DIM],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([KSPACE_DIM, KSPACE_DIM], pixels)
 }
 
 /// Renders the `64x64` absolute reconstruction error heatmap.
@@ -102,11 +94,7 @@ pub fn render_error_panel(abs_error: &[f64], high_contrast: bool) -> ColorImage 
         };
         pixels.push(Color32::from_rgb(rgb[0], rgb[1], rgb[2]));
     }
-    ColorImage {
-        size: [KSPACE_DIM, KSPACE_DIM],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([KSPACE_DIM, KSPACE_DIM], pixels)
 }
 
 /// Stitches all four `64x64` panels into a `2x2` composite `ColorImage` for PNG/SVG/GIF figure export.
@@ -131,13 +119,9 @@ pub fn compose_quad_export_image(panels: [&ColorImage; 4], high_contrast: bool) 
         for r in 0..KSPACE_DIM {
             for c in 0..KSPACE_DIM {
                 let dst = flatten_2d_index(col_off + c, row_off + r, side);
-                pixels[dst] = panel.pixels[flatten_2d_index(c, r, KSPACE_DIM)];
+                pixels[dst] = panel.pixels()[flatten_2d_index(c, r, KSPACE_DIM)];
             }
         }
     }
-    ColorImage {
-        size: [side, side],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([side, side], pixels)
 }

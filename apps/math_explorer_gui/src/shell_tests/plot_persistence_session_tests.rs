@@ -10,7 +10,7 @@ use crate::app::{AppState, MathExplorerApp, ViewportLayout, WorkspaceSessionMana
 
 fn rich_test_snapshot() -> PlotOverlaySnapshot {
     let mut hidden = std::collections::BTreeSet::new();
-    hidden.insert(OrderedId(egui::Id::new("Secondary Series")));
+    hidden.insert(OrderedId(egui::Id::unique("Secondary Series")));
     PlotOverlaySnapshot {
         auto_bounds: Some([false, false]),
         bounds: Some(PlotBounds::from_min_max([1.5, 2.5], [80.0, 160.0])),

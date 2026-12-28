@@ -79,15 +79,8 @@ fn test_render_labeled_sensitivity_panel_ui_renders_custom_label() {
     let params = vec![("g_na".to_string(), 120.0)];
     engine.compute(&params, |p| p.get("g_na").copied().unwrap_or(0.0) * 0.25);
 
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_labeled_sensitivity_panel_ui(
-                ui,
-                &engine,
-                "hh_test",
-                "Peak Membrane Potential (mV)",
-            );
-        });
+    let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        render_labeled_sensitivity_panel_ui(ui, &engine, "hh_test", "Peak Membrane Potential (mV)");
     });
 
     let raw_shapes: Vec<egui::epaint::Shape> = out.shapes.into_iter().map(|cs| cs.shape).collect();
@@ -151,10 +144,8 @@ fn test_sensitivity_metric_card_uses_wcag_semantic_palette_across_themes() {
             assert!(crate::app::contrast_ratio(fill, bar_text_fg) >= 4.5);
         }
 
-        let out = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                render_sensitivity_panel_ui(ui, &engine, "wcag_sens");
-            });
+        let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            render_sensitivity_panel_ui(ui, &engine, "wcag_sens");
         });
         let raw_shapes: Vec<egui::epaint::Shape> =
             out.shapes.into_iter().map(|cs| cs.shape).collect();
@@ -182,10 +173,8 @@ fn test_four_param_progressive_convergence_and_repaint_gating() {
     assert!(!engine.is_converged());
 
     let ctx = egui::Context::default();
-    let out1 = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_sensitivity_panel_ui(ui, &engine, "conv_test");
-        });
+    let out1 = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        render_sensitivity_panel_ui(ui, &engine, "conv_test");
     });
     assert!(out1.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
@@ -202,15 +191,11 @@ fn test_four_param_progressive_convergence_and_repaint_gating() {
     engine.compute(&params, |p| eval_sum(p, &mut frame3_calls));
     assert_eq!(frame3_calls, 0);
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_sensitivity_panel_ui(ui, &engine, "conv_test");
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        render_sensitivity_panel_ui(ui, &engine, "conv_test");
     });
-    let out_idle = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_sensitivity_panel_ui(ui, &engine, "conv_test");
-        });
+    let out_idle = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        render_sensitivity_panel_ui(ui, &engine, "conv_test");
     });
     assert!(!out_idle.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
@@ -303,16 +288,14 @@ fn test_defer_for_gesture_retains_metrics_and_suppresses_repaint_until_release()
     // Deferring while unconverged retains metrics and suppresses request_repaint
     engine.defer_for_gesture();
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let show_panel = || {
+        gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
             render_sensitivity_panel_ui(ui, &engine, "defer_repaint_gate");
-        });
-    });
-    let out_deferred = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_sensitivity_panel_ui(ui, &engine, "defer_repaint_gate");
-        });
-    });
+        })
+    };
+    let _ = show_panel();
+    let _ = show_panel();
+    let out_deferred = show_panel();
     assert!(!out_deferred.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
@@ -366,38 +349,36 @@ fn test_pane_scoped_sweep_isolation() {
 
     let ctx = egui::Context::default();
     let (mut v0, mut v1) = (1.0, 2.0);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(egui::Id::new("CURRENT_RENDERING_PANE"), 0_usize));
-            begin_pane_sweep_scope(ui.ctx(), 0);
-            let id0 = crate::reflective_ui::slider::resolve_scoped_slider_id(
-                ui,
-                Some(egui::Id::new("pane_k")),
-                "k",
-            );
-            save_slider_state(
-                ui.ctx(),
-                id0,
-                AnimatedSliderState {
-                    playing: true,
-                    direction: 1.0,
-                    sweep_mode: SweepMode::Oscillate,
-                },
-            );
-            ui.add(AnimatedSlider::new(&mut v0, 0.0..=5.0).id_salt("pane_k"));
-            assert_eq!(current_pass_active_sweep_count(ui.ctx()), 1);
-            assert!(is_transient_parameter_gesture(ui.ctx(), true));
-            merge_pane_sweep_flags(ui.ctx(), 0);
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::unique("CURRENT_RENDERING_PANE"), 0_usize));
+        begin_pane_sweep_scope(ui.ctx(), 0);
+        let id0 = crate::reflective_ui::slider::resolve_scoped_slider_id(
+            ui,
+            Some(egui::Id::unique("pane_k")),
+            "k",
+        );
+        save_slider_state(
+            ui.ctx(),
+            id0,
+            AnimatedSliderState {
+                playing: true,
+                direction: 1.0,
+                sweep_mode: SweepMode::Oscillate,
+            },
+        );
+        ui.add(AnimatedSlider::new(&mut v0, 0.0..=5.0).id_salt("pane_k"));
+        assert_eq!(current_pass_active_sweep_count(ui.ctx()), 1);
+        assert!(is_transient_parameter_gesture(ui.ctx(), true));
+        merge_pane_sweep_flags(ui.ctx(), 0);
 
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(egui::Id::new("CURRENT_RENDERING_PANE"), 1_usize));
-            begin_pane_sweep_scope(ui.ctx(), 1);
-            ui.add(AnimatedSlider::new(&mut v1, 0.0..=5.0).id_salt("pane_k"));
-            assert_eq!(current_pass_active_sweep_count(ui.ctx()), 0);
-            assert!(!is_transient_parameter_gesture(ui.ctx(), false));
-            merge_pane_sweep_flags(ui.ctx(), 1);
-        });
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::unique("CURRENT_RENDERING_PANE"), 1_usize));
+        begin_pane_sweep_scope(ui.ctx(), 1);
+        ui.add(AnimatedSlider::new(&mut v1, 0.0..=5.0).id_salt("pane_k"));
+        assert_eq!(current_pass_active_sweep_count(ui.ctx()), 0);
+        assert!(!is_transient_parameter_gesture(ui.ctx(), false));
+        merge_pane_sweep_flags(ui.ctx(), 1);
     });
 }
 
@@ -417,8 +398,8 @@ fn test_unified_sim_drag_deferral_and_release_convergence() {
         )),
         ..Default::default()
     };
-    let _ = hh_ctx.run(base_in.clone(), |ctx| hh_tool.show(ctx));
-    let _ = hh_ctx.run(base_in.clone(), |ctx| hh_tool.show(ctx));
+    let _ = gui_framework::headless::run(&hh_ctx, base_in.clone(), |ctx| hh_tool.show(ctx));
+    let _ = gui_framework::headless::run(&hh_ctx, base_in.clone(), |ctx| hh_tool.show(ctx));
     assert!(hh_tool.sensitivity_engine.is_converged());
     let settled_baseline = hh_tool.sensitivity_engine.baseline_output;
 
@@ -434,7 +415,7 @@ fn test_unified_sim_drag_deferral_and_release_convergence() {
         pressed: true,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = hh_ctx.run(drag_in, |ctx| hh_tool.show(ctx));
+    let _ = gui_framework::headless::run(&hh_ctx, drag_in, |ctx| hh_tool.show(ctx));
     assert_eq!(hh_tool.sensitivity_engine.baseline_output, settled_baseline);
 
     let mut release_in = base_in.clone();
@@ -444,8 +425,8 @@ fn test_unified_sim_drag_deferral_and_release_convergence() {
         pressed: false,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = hh_ctx.run(release_in, |ctx| hh_tool.show(ctx));
-    let _ = hh_ctx.run(base_in, |ctx| hh_tool.show(ctx));
+    let _ = gui_framework::headless::run(&hh_ctx, release_in, |ctx| hh_tool.show(ctx));
+    let _ = gui_framework::headless::run(&hh_ctx, base_in, |ctx| hh_tool.show(ctx));
     assert!(hh_tool.sensitivity_engine.is_converged());
     assert!((hh_tool.sensitivity_engine.baseline_output - settled_baseline).abs() > 1e-3);
 }

@@ -9,18 +9,18 @@ use eframe::App;
 fn run_app_events(
     ctx: &egui::Context,
     app: &mut MathExplorerApp,
-    events: Vec<egui::Event>,
+    mut events: Vec<egui::Event>,
     modifiers: egui::Modifiers,
 ) -> egui::FullOutput {
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
     let mut frame = eframe::Frame::_new_kittest();
+    events.insert(0, egui::Event::ModifiersChanged(modifiers));
     let input = egui::RawInput {
         screen_rect: Some(screen),
-        modifiers,
         events,
         ..Default::default()
     };
-    ctx.run(input, |c| app.update(c, &mut frame))
+    gui_framework::headless::run(ctx, input, |c| c.root_ui(|ui| app.ui(ui, &mut frame)))
 }
 
 fn shortcut_events(modifiers: egui::Modifiers, key: egui::Key) -> Vec<egui::Event> {
@@ -94,14 +94,14 @@ fn test_duplicate_focused_pane_shortcut_clones_tool_and_registers_command() {
         Some(expected_state)
     );
 
-    let aria = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert!(
         aria.as_deref()
             .is_some_and(|m| m.contains("Duplicated") && m.contains("Right Pane")),
         "Expected polite ARIA clone announcement, got {aria:?}"
     );
     let registry = ctx.data(|d| {
-        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::unique("CMD_REGISTRY"))
             .unwrap_or_default()
     });
     assert!(registry
@@ -355,38 +355,41 @@ fn run_dual_sync_transport_frame(
     steps: &mut [usize; 2],
     playing: &mut [bool; 2],
 ) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             events: shortcut_events(egui::Modifiers::NONE, key),
             ..Default::default()
         },
         |c| {
             c.data_mut(|d| {
-                d.insert_temp(egui::Id::new("ACTIVE_FOCUSED_PANE"), 1_usize);
-                d.insert_temp(egui::Id::new("SHELL_MODAL_OR_SASH_FOCUSED"), false);
+                d.insert_temp(egui::Id::unique("ACTIVE_FOCUSED_PANE"), 1_usize);
+                d.insert_temp(egui::Id::unique("SHELL_MODAL_OR_SASH_FOCUSED"), false);
             });
             super::viewport::compare_sync::publish_multi_pane_sync_context(app, c);
-            egui::CentralPanel::default().show(c, |ui| {
-                for (pane_idx, (step_cnt, is_playing)) in
-                    steps.iter_mut().zip(playing.iter_mut()).enumerate()
-                {
-                    c.data_mut(|d| {
-                        d.insert_temp(egui::Id::new("CURRENT_RENDERING_PANE"), pane_idx)
-                    });
-                    ui.push_id(("pane_content", pane_idx), |pane_ui| {
-                        let act = PlaybackTransport::in_thread(
-                            "sync_test_transport",
-                            "Wave",
-                            *is_playing,
-                        )
-                        .show(pane_ui);
-                        if act == Some(PlaybackAction::Step) {
-                            *step_cnt += 1;
-                        } else if act == Some(PlaybackAction::Play) {
-                            *is_playing = true;
-                        }
-                    });
-                }
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    for (pane_idx, (step_cnt, is_playing)) in
+                        steps.iter_mut().zip(playing.iter_mut()).enumerate()
+                    {
+                        c.data_mut(|d| {
+                            d.insert_temp(egui::Id::unique("CURRENT_RENDERING_PANE"), pane_idx)
+                        });
+                        ui.push_id(("pane_content", pane_idx), |pane_ui| {
+                            let act = PlaybackTransport::in_thread(
+                                "sync_test_transport",
+                                "Wave",
+                                *is_playing,
+                            )
+                            .show(pane_ui);
+                            if act == Some(PlaybackAction::Step) {
+                                *step_cnt += 1;
+                            } else if act == Some(PlaybackAction::Play) {
+                                *is_playing = true;
+                            }
+                        });
+                    }
+                })
             });
         },
     );

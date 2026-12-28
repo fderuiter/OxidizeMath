@@ -238,11 +238,7 @@ impl CausticsRayBenchTool {
                     DARK_PALETTE.warning;
             }
         }
-        ColorImage {
-            size: [RASTER_SIDE, RASTER_SIDE],
-            pixels,
-            ..Default::default()
-        }
+        ColorImage::new([RASTER_SIDE, RASTER_SIDE], pixels)
     }
 
     fn build_export_primitives(&self) -> Vec<ExportPrimitive> {

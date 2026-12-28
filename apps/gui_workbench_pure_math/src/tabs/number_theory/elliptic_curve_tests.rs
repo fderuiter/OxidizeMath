@@ -49,8 +49,8 @@ fn test_point_selection_updates_algebra_accesskit_and_never_traps_tab_or_escape(
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
 
-    let out_initial = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let out_initial = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
     let ak = out_initial
         .platform_output
@@ -70,10 +70,12 @@ fn test_point_selection_updates_algebra_accesskit_and_never_traps_tab_or_escape(
     tool.select_curve_point_by_index(&ctx, 1);
     assert!(tool.status_summary.contains("P+Q ="));
 
-    let egui_canvas_id = egui::Id::new(canvas_id.0);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let egui_canvas_id = egui::Id::unique(canvas_id.0);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         ctx.memory_mut(|m| m.request_focus(egui_canvas_id));
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| tool.show_inside(ui))
+        });
     });
 
     let mut tab_input = egui::RawInput::default();
@@ -84,9 +86,7 @@ fn test_point_selection_updates_algebra_accesskit_and_never_traps_tab_or_escape(
         repeat: false,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = ctx.run(tab_input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-    });
+    let _ = gui_framework::headless::run_central(&ctx, tab_input, |ui| tool.show_inside(ui));
     let still_trapped_on_canvas = ctx.memory(|m| m.focused() == Some(egui_canvas_id));
     assert!(
         !still_trapped_on_canvas,
@@ -113,8 +113,8 @@ fn test_singular_curve_blocks_division_while_keeping_plot_and_exports_usable() {
     assert!(tool.status_summary.contains("Singular curve"));
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
 
     let datasets = tool.export_datasets();
@@ -215,8 +215,8 @@ fn test_elliptic_torsion_sonification_periodicity_singular_silence_and_meter() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
     let ak = out.platform_output.accesskit_update.unwrap();
     assert!(ak

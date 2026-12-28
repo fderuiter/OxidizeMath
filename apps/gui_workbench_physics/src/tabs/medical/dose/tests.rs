@@ -49,7 +49,7 @@ fn test_all_six_radar_gating_sites_publish_link_bus_telemetry() {
     // Site 2: continuous playing tick inside show_inside
     let ctx = egui::Context::default();
     radar.playing = true;
-    let _ = ctx.run(RawInput::default(), |ctx| radar.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, RawInput::default(), |ctx| radar.show(ctx));
     assert!(current_write_seq() > seq1);
     radar.playing = false;
 
@@ -75,7 +75,7 @@ fn test_all_six_radar_gating_sites_publish_link_bus_telemetry() {
     let _ = radar.reset_interlock();
     let _ = radar.arm_gating();
     let before_step = current_write_seq();
-    click_button_by_label(&ctx, &mut radar, "Step");
+    click_button_by_label(&ctx, &mut radar, "forward one step");
     assert!(current_write_seq() > before_step);
 }
 
@@ -83,13 +83,15 @@ fn test_all_six_radar_gating_sites_publish_link_bus_telemetry() {
 fn click_button_by_label(ctx: &egui::Context, tool: &mut dyn InteractiveTool, needle: &str) {
     ctx.enable_accesskit();
     let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 900.0));
-    let out = ctx.run(
-        RawInput {
+    let mut idle_frame = || {
+        let input = RawInput {
             screen_rect: Some(rect),
             ..Default::default()
-        },
-        |ctx| tool.show(ctx),
-    );
+        };
+        gui_framework::headless::run(ctx, input, |ctx| tool.show(ctx))
+    };
+    let _ = idle_frame();
+    let out = idle_frame();
     let pos = out
         .platform_output
         .accesskit_update
@@ -104,7 +106,8 @@ fn click_button_by_label(ctx: &egui::Context, tool: &mut dyn InteractiveTool, ne
             })
         })
         .unwrap_or_else(|| panic!("Button '{needle}' not found in AccessKit"));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: Some(rect),
             events: vec![
@@ -269,11 +272,9 @@ fn sculpt_sample_contours(tool: &mut DoseCalculationTool) {
             mode,
             drag_vector: [end[0] - start[0], end[1] - start[1]],
         };
-        let _ = ctx.run(RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let (_, r) = ui.allocate_exact_size(egui::vec2(120.0, 120.0), egui::Sense::click());
-                tool.on_brush(&InteractionContext::from_brush_stroke(&r, stroke));
-            });
+        let _ = gui_framework::headless::run_central(&ctx, RawInput::default(), |ui| {
+            let (_, r) = ui.allocate_exact_size(egui::vec2(120.0, 120.0), egui::Sense::click());
+            tool.on_brush(&InteractionContext::from_brush_stroke(&r, stroke));
         });
     }
 }
@@ -299,7 +300,7 @@ fn test_gantry_handle_keyboard_nudge_aria_and_non_trapping_tab() {
     send_key_frame(&ctx, &mut tool, screen, Key::ArrowRight, Modifiers::SHIFT);
     assert!((tool.beam_angles_deg[0] - (angle_before + 5.0)).abs() < 1e-6);
     let live = ctx
-        .data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")))
+        .data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")))
         .unwrap_or_default();
     assert!(live.contains("Beam 1") && live.contains("degrees"));
 
@@ -321,7 +322,8 @@ fn tab_to_dose_canvas(
     tool: &mut DoseCalculationTool,
     screen: Option<Rect>,
 ) -> egui::Id {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -344,7 +346,8 @@ fn send_key_frame(
     key: Key,
     modifiers: Modifiers,
 ) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: screen,
             events: vec![Event::Key {
@@ -369,7 +372,8 @@ fn test_sonification_meter_and_sub_30ms_safety_interlock_mute() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 820.0))),
             ..Default::default()

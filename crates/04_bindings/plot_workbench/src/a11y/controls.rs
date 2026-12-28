@@ -5,7 +5,7 @@ use egui::{ComboBox, DragValue, Response, TextEdit, Ui, WidgetText};
 /// Renders a visible label alongside a [`ComboBox`] and links them via `.labelled_by`.
 pub fn labeled_combo_box<R>(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl egui::AsIdSalt,
     label: impl Into<WidgetText>,
     selected_text: impl Into<WidgetText>,
     add_contents: impl FnOnce(&mut Ui) -> R,

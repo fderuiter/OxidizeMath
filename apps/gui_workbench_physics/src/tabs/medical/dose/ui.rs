@@ -50,7 +50,7 @@ pub fn show_tool_inside(tool: &mut DoseCalculationTool, parent_ui: &mut egui::Ui
         tool.refresh_model();
     }
 
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         super::canvas::render_dose_canvas(tool, ui, &ctx);
     });
 }

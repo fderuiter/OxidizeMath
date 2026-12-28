@@ -25,27 +25,25 @@ fn wasm_loss_landscape_on_brush_and_32_bump_url_budget() {
     tool.view_mode = LandscapeViewMode::View3D;
     let rect = egui::Rect::from_min_max(egui::pos2(260.0, 60.0), egui::pos2(960.0, 700.0));
 
-    let _ = ctx.run(wasm_raw_input(Vec::new()), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| {
-            let response = ui.allocate_rect(rect, egui::Sense::click_and_drag());
-            for step in 0..40 {
-                let frac = step as f32 / 40.0;
-                let pos = egui::pos2(rect.min.x + 20.0 + frac * 650.0, rect.min.y + frac * 580.0);
-                let brush_ctx = InteractionContext {
-                    pointer_pos: Some(pos),
-                    delta: egui::vec2(6.0, 6.0),
-                    is_dragging: true,
-                    is_clicked: false,
-                    response: &response,
-                    input_mode: InputMode::Mouse,
-                    multi_touch: None,
-                    keys_down: std::collections::HashSet::new(),
-                    modifiers: egui::Modifiers::NONE,
-                    brush_stroke: None,
-                };
-                tool.on_brush(&brush_ctx);
-            }
-        });
+    let _ = gui_framework::headless::run_central(&ctx, wasm_raw_input(Vec::new()), |ui| {
+        let response = ui.allocate_rect(rect, egui::Sense::click_and_drag());
+        for step in 0..40 {
+            let frac = step as f32 / 40.0;
+            let pos = egui::pos2(rect.min.x + 20.0 + frac * 650.0, rect.min.y + frac * 580.0);
+            let brush_ctx = InteractionContext {
+                pointer_pos: Some(pos),
+                delta: egui::vec2(6.0, 6.0),
+                is_dragging: true,
+                is_clicked: false,
+                response: &response,
+                input_mode: InputMode::Mouse,
+                multi_touch: None,
+                keys_down: std::collections::HashSet::new(),
+                modifiers: egui::Modifiers::NONE,
+                brush_stroke: None,
+            };
+            tool.on_brush(&brush_ctx);
+        }
     });
 
     assert_eq!(tool.sculpt_bumps.len(), MAX_SCULPT_BUMPS);
@@ -68,8 +66,9 @@ fn wasm_loss_landscape_slingshot_race_and_orbit_suppression() {
     let p0 = egui::pos2(620.0, 360.0);
     let p1 = egui::pos2(740.0, 440.0);
 
-    let _ = ctx.run(wasm_raw_input(Vec::new()), |c| tool.show(c));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(&ctx, wasm_raw_input(Vec::new()), |c| tool.show(c));
+    let _ = gui_framework::headless::run(
+        &ctx,
         wasm_raw_input(vec![
             egui::Event::PointerMoved(p0),
             egui::Event::PointerButton {
@@ -81,10 +80,13 @@ fn wasm_loss_landscape_slingshot_race_and_orbit_suppression() {
         ]),
         |c| tool.show(c),
     );
-    let _ = ctx.run(wasm_raw_input(vec![egui::Event::PointerMoved(p1)]), |c| {
-        tool.show(c)
-    });
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
+        wasm_raw_input(vec![egui::Event::PointerMoved(p1)]),
+        |c| tool.show(c),
+    );
+    let _ = gui_framework::headless::run(
+        &ctx,
         wasm_raw_input(vec![egui::Event::PointerButton {
             pos: p1,
             button: egui::PointerButton::Primary,

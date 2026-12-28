@@ -240,9 +240,7 @@ impl Camera3D {
         let sense = egui::Sense::click() | egui::Sense::focusable_noninteractive();
         let resp = ui.interact(handle.button_rect, btn_id, sense);
         let label = handle.axis.a11y_label();
-        resp.widget_info(move || {
-            egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label)
-        });
+        resp.widget_info(move || egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
         ui.ctx().accesskit_node_builder(resp.id, |builder| {
             builder.set_role(egui::accesskit::Role::Button);
             builder.set_label(label);

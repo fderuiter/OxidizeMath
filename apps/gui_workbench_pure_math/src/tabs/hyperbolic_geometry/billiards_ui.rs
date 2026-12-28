@@ -38,7 +38,7 @@ impl HyperbolicBilliardsTool {
             |this, ui| this.run_transport(ui, false),
         );
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.columns(2, |cols| {
                 self.render_billiard_disk_column(&mut cols[0]);
                 self.render_lyapunov_plot_column(&mut cols[1]);

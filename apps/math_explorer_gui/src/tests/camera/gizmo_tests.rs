@@ -41,7 +41,7 @@ fn assert_snapped_knob_selects_axis(setup: fn(&mut Camera3D), expected_axis: Giz
     let rect = egui::Rect::from_min_size(egui::pos2(40.0, 40.0), egui::vec2(600.0, 480.0));
     let palette = crate::app::ThemeMode::Dark.palette();
     let ctx = egui::Context::default();
-    let resp_id = egui::Id::new(("gizmo_snap", expected_axis));
+    let resp_id = egui::Id::unique(("gizmo_snap", expected_axis));
 
     let mut cam = Camera3D::default();
     setup(&mut cam);
@@ -53,20 +53,21 @@ fn assert_snapped_knob_selects_axis(setup: fn(&mut Camera3D), expected_axis: Giz
         .screen_pos;
 
     let mut probe = Camera3D::new(0.23, -0.41, 1.0);
-    let _ = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
+    let _ =
+        gui_framework::headless::run_central(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |ui| {
             let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
             let _ = probe.draw_gizmo_overlay(&r, ui);
         });
-    });
     setup(&mut probe);
     let mut clicked = false;
-    let _ = ctx.run(viewport_input(click_events(target), 1.0 / 60.0), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
+    let _ = gui_framework::headless::run_central(
+        &ctx,
+        viewport_input(click_events(target), 1.0 / 60.0),
+        |ui| {
             let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
             clicked = probe.draw_gizmo_overlay(&r, ui);
-        });
-    });
+        },
+    );
     assert!(clicked, "Expected gizmo click on {expected_axis:?}");
     assert_eq!((probe.pitch, probe.yaw), (cam.pitch, cam.yaw));
     assert_ne!((probe.pitch, probe.yaw), (0.5_f32, 0.5_f32));
@@ -108,8 +109,8 @@ fn test_gizmo_accesskit_buttons_target_size_and_toolbar_clearance() {
     let mut cam = Camera3D::default();
     let mut plot_rect = egui::Rect::NOTHING;
 
-    let out = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
+    let out =
+        gui_framework::headless::run_central(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |ui| {
             let pr = Plot3DViewport::new("a11y_gizmo_vp", 4.0).show(ui, &mut cam, |plot_ui| {
                 plot_ui.line(Line::new(
                     "axis",
@@ -118,7 +119,6 @@ fn test_gizmo_accesskit_buttons_target_size_and_toolbar_clearance() {
             });
             plot_rect = pr.response.rect;
         });
-    });
 
     let ak = out
         .platform_output
@@ -147,12 +147,11 @@ fn test_gizmo_modal_lifecycle_blocks_background_clicks() {
     let ctx = egui::Context::default();
     let mut cam = Camera3D::default();
     let mut plot_rect = egui::Rect::NOTHING;
-    let _ = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
+    let _ =
+        gui_framework::headless::run_central(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |ui| {
             let pr = Plot3DViewport::new("modal_occ_vp", 4.0).show(ui, &mut cam, |_| {});
             plot_rect = pr.response.rect;
         });
-    });
 
     let palette = crate::app::ThemeMode::Dark.palette();
     let (_, _, _, handles) = cam.gizmo_geometry(plot_rect, &palette);
@@ -162,12 +161,14 @@ fn test_gizmo_modal_lifecycle_blocks_background_clicks() {
         .expect("X handle")
         .screen_pos;
     let mut modal_open = true;
-    for evs in [Vec::new(), click_events(x_pos)] {
-        let _ = ctx.run(viewport_input(evs, 1.0 / 60.0), |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                let _ = Plot3DViewport::new("modal_occ_vp", 4.0).show(ui, &mut cam, |_| {});
+    for evs in [Vec::new(), Vec::new(), click_events(x_pos)] {
+        let _ = gui_framework::headless::run(&ctx, viewport_input(evs, 1.0 / 60.0), |c| {
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let _ = Plot3DViewport::new("modal_occ_vp", 4.0).show(ui, &mut cam, |_| {});
+                })
             });
-            ModalLifecycle::new(egui::Id::new("blocking_test_modal"))
+            ModalLifecycle::new(egui::Id::unique("blocking_test_modal"))
                 .title("Blocking Modal")
                 .show(c, &mut modal_open, |ui, _| {
                     ui.label("Foreground modal content");
@@ -181,15 +182,17 @@ fn test_gizmo_modal_lifecycle_blocks_background_clicks() {
 fn test_gizmo_keyboard_enter_activation_and_numeric_snap_shortcuts() {
     let ctx = egui::Context::default();
     let mut cam = Camera3D::default();
-    let resp_id = egui::Id::new("kbd_gizmo_canvas");
+    let resp_id = egui::Id::unique("kbd_gizmo_canvas");
     let rect = egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(400.0, 320.0));
     let x_btn_id = resp_id.with(("camera_gizmo_btn", GizmoAxis::X));
 
-    let _ = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| {
+    let _ = gui_framework::headless::run(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |c| {
         c.memory_mut(|m| m.request_focus(x_btn_id));
-        egui::CentralPanel::default().show(c, |ui| {
-            let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
-            cam.handle_interaction(&r, ui);
+        c.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
+                cam.handle_interaction(&r, ui);
+            })
         });
     });
     for pressed in [true, false] {
@@ -200,12 +203,14 @@ fn test_gizmo_keyboard_enter_activation_and_numeric_snap_shortcuts() {
             repeat: false,
             modifiers: egui::Modifiers::NONE,
         };
-        let _ = ctx.run(viewport_input(vec![ev], 1.0 / 60.0), |c| {
-            egui::CentralPanel::default().show(c, |ui| {
+        let _ = gui_framework::headless::run_central(
+            &ctx,
+            viewport_input(vec![ev], 1.0 / 60.0),
+            |ui| {
                 let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
                 cam.handle_interaction(&r, ui);
-            });
-        });
+            },
+        );
     }
     assert_eq!(
         (cam.pitch, cam.yaw),
@@ -225,11 +230,13 @@ fn test_gizmo_keyboard_enter_activation_and_numeric_snap_shortcuts() {
                 repeat: false,
                 modifiers: egui::Modifiers::NONE,
             };
-            let _ = ctx.run(viewport_input(vec![ev], 1.0 / 60.0), |c| {
+            let _ = gui_framework::headless::run(&ctx, viewport_input(vec![ev], 1.0 / 60.0), |c| {
                 c.memory_mut(|m| m.request_focus(resp_id));
-                egui::CentralPanel::default().show(c, |ui| {
-                    let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
-                    cam.handle_interaction(&r, ui);
+                c.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
+                        cam.handle_interaction(&r, ui);
+                    })
                 });
             });
         }
@@ -242,7 +249,7 @@ fn test_camera_modifier_guards_prevent_ctrl_a_and_ctrl_s_drift() {
     let ctx = egui::Context::default();
     let mut cam = Camera3D::new(0.4, -0.3, 1.2);
     let baseline = cam;
-    let resp_id = egui::Id::new("mod_guard_canvas");
+    let resp_id = egui::Id::unique("mod_guard_canvas");
     let rect = egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(400.0, 300.0));
 
     for mods in [
@@ -274,11 +281,13 @@ fn test_camera_modifier_guards_prevent_ctrl_a_and_ctrl_s_drift() {
                 modifiers: egui::Modifiers::NONE,
             };
             for evs in [vec![press], Vec::new(), vec![release]] {
-                let _ = ctx.run(viewport_input(evs, 1.0 / 60.0), |c| {
+                let _ = gui_framework::headless::run(&ctx, viewport_input(evs, 1.0 / 60.0), |c| {
                     c.memory_mut(|m| m.request_focus(resp_id));
-                    egui::CentralPanel::default().show(c, |ui| {
-                        let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
-                        cam.handle_interaction(&r, ui);
+                    c.root_ui(|root_ui| {
+                        egui::CentralPanel::default().show(root_ui, |ui| {
+                            let r = ui.interact(rect, resp_id, egui::Sense::click_and_drag());
+                            cam.handle_interaction(&r, ui);
+                        })
                     });
                 });
             }
@@ -291,7 +300,7 @@ fn simulate_keyboard_hold_for_one_second(hz: usize) -> Camera3D {
     let sim_ctx = egui::Context::default();
     let mut c3d = Camera3D::new(0.5, 0.5, 1.0);
     let dt = 1.0_f32 / (hz as f32);
-    let id = egui::Id::new(("hz_sim", hz));
+    let id = egui::Id::unique(("hz_sim", hz));
     let rect = egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(400.0, 300.0));
     for frame_idx in 0..hz {
         let evs = if frame_idx == 0 {
@@ -316,11 +325,13 @@ fn simulate_keyboard_hold_for_one_second(hz: usize) -> Camera3D {
         };
         let mut raw = viewport_input(evs, dt);
         raw.time = Some((frame_idx as f64) * f64::from(dt));
-        let _ = sim_ctx.run(raw, |c| {
+        let _ = gui_framework::headless::run(&sim_ctx, raw, |c| {
             c.memory_mut(|m| m.request_focus(id));
-            egui::CentralPanel::default().show(c, |ui| {
-                let r = ui.interact(rect, id, egui::Sense::click_and_drag());
-                c3d.handle_interaction(&r, ui);
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let r = ui.interact(rect, id, egui::Sense::click_and_drag());
+                    c3d.handle_interaction(&r, ui);
+                })
             });
         });
     }
@@ -336,7 +347,7 @@ fn test_camera_60hz_matches_144hz_keyboard_velocity_and_secondary_pan() {
 
     let ctx = egui::Context::default();
     let mut standalone = Camera3D::default();
-    let id = egui::Id::new("standalone_sec_pan");
+    let id = egui::Id::unique("standalone_sec_pan");
     let rect = egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(300.0, 300.0));
     let p0 = egui::pos2(140.0, 140.0);
     let p1 = egui::pos2(190.0, 110.0);
@@ -360,11 +371,9 @@ fn test_camera_60hz_matches_144hz_keyboard_velocity_and_secondary_pan() {
         }],
     ];
     for evs in seq {
-        let _ = ctx.run(viewport_input(evs, 1.0 / 60.0), |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                let r = ui.interact(rect, id, egui::Sense::click_and_drag());
-                standalone.handle_interaction(&r, ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, viewport_input(evs, 1.0 / 60.0), |ui| {
+            let r = ui.interact(rect, id, egui::Sense::click_and_drag());
+            standalone.handle_interaction(&r, ui);
         });
     }
     assert!(standalone.pan_x > 0.0 && standalone.pan_y > 0.0);
@@ -398,7 +407,9 @@ fn test_all_six_3d_tools_hide_2d_settings_and_preserve_exports() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         egui_plot::clear_last_plot_datasets(&ctx);
-        let out = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| tool.show(c));
+        let out = gui_framework::headless::run(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |c| {
+            tool.show(c)
+        });
         assert!(!egui_plot::get_last_plot_datasets(&ctx).is_empty());
         let ak = out.platform_output.accesskit_update.expect("AccessKit");
         for (_, node) in &ak.nodes {
@@ -420,21 +431,20 @@ fn test_plot3d_viewport_clears_stale_log_memory_without_culling_negative_bounds(
     let ctx = egui::Context::default();
     let mut cam = Camera3D::default();
     let mut pid = egui::Id::NULL;
-    let _ = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
+    let _ =
+        gui_framework::headless::run_central(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |ui| {
             let _ = Plot3DViewport::new("log_clear_3d", 4.0).show(ui, &mut cam, |p| {
                 pid = p.plot_id();
             });
         });
-    });
     let mut stale = PlotMemory::load(&ctx, pid).expect("PlotMemory");
     stale.log_x = true;
     stale.log_y = true;
     stale.show_settings_modal = true;
     stale.store(&ctx, pid);
 
-    let _ = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
+    let _ =
+        gui_framework::headless::run_central(&ctx, viewport_input(Vec::new(), 1.0 / 60.0), |ui| {
             let _ = Plot3DViewport::new("log_clear_3d", 4.0).show(ui, &mut cam, |p| {
                 p.line(Line::new(
                     "neg_3d_seg",
@@ -442,7 +452,6 @@ fn test_plot3d_viewport_clears_stale_log_memory_without_culling_negative_bounds(
                 ));
             });
         });
-    });
     let cleaned = PlotMemory::load(&ctx, pid).expect("PlotMemory after 3D frame");
     assert!(!cleaned.log_x && !cleaned.log_y && !cleaned.show_settings_modal);
     assert_eq!(cleaned.transform().log_axis(), egui::Vec2b::FALSE);

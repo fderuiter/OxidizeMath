@@ -200,7 +200,7 @@ impl FavoritismTool {
     }
 
     fn render_strategy_panel(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             if let Some(idx) = self.selected_child_index {
                 if let Some(child) = self.children.get_mut(idx) {
                     ui.heading(format!("Strategy: {}", child.name));

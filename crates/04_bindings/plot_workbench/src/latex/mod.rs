@@ -141,7 +141,7 @@ pub fn render_math_box_ui(ui: &mut Ui, math_box: &MathBox) -> Response {
         let enabled = ui.is_enabled();
         let info_label = spoken.clone();
         response.widget_info(move || {
-            egui::WidgetInfo::labeled(egui::WidgetType::Label, enabled, info_label.clone())
+            egui::WidgetInfo::labeled(egui::Role::Label, enabled, info_label.clone())
         });
         ui.ctx().accesskit_node_builder(response.id, |builder| {
             builder.set_role(egui::accesskit::Role::Label);

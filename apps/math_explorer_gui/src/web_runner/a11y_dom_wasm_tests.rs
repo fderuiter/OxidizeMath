@@ -7,7 +7,7 @@ use super::WebRunner;
 use crate::app::MathExplorerApp;
 use eframe::egui;
 use eframe::egui::accesskit::{
-    Action, Node, NodeId, Orientation, Rect, Role, Toggled, Tree, TreeUpdate,
+    Action, Node, NodeId, Orientation, Rect, Role, Toggled, TreeId, TreeInfo, TreeUpdate,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -66,6 +66,15 @@ pub(super) async fn start_shadow_runner() -> (WebRunner, HtmlCanvasElement, Shad
     (runner, canvas, shadow)
 }
 
+fn rooted_update(root_id: NodeId, nodes: Vec<(NodeId, Node)>, focus: NodeId) -> TreeUpdate {
+    TreeUpdate {
+        tree_id: TreeId::ROOT,
+        nodes,
+        tree: Some(TreeInfo::new(root_id)),
+        focus,
+    }
+}
+
 pub(super) fn mount_focusable_roles(runner: &WebRunner, roles: &[Role]) {
     let root_id = NodeId(1);
     let child_ids: Vec<NodeId> = (0..roles.len()).map(|i| NodeId((i + 2) as u64)).collect();
@@ -80,14 +89,8 @@ pub(super) fn mount_focusable_roles(runner: &WebRunner, roles: &[Role]) {
     let focus = child_ids.first().copied().unwrap_or(root_id);
     let mut guard = runner.core.borrow_mut();
     let core = guard.as_mut().expect("RunnerCore");
-    core.a11y_dom.apply_update(
-        TreeUpdate {
-            nodes,
-            tree: Some(Tree::new(root_id)),
-            focus,
-        },
-        1.0,
-    );
+    core.a11y_dom
+        .apply_update(rooted_update(root_id, nodes, focus), 1.0);
     core.input.raw.events.clear();
 }
 
@@ -181,15 +184,15 @@ fn test_shadow_dom_focus_transfer_and_reconcile_preserve_focus() {
     txt.add_action(Action::Focus);
 
     adapter.apply_update(
-        TreeUpdate {
-            nodes: vec![
+        rooted_update(
+            root_id,
+            vec![
                 (root_id, root.clone()),
                 (btn_id, btn.clone()),
                 (txt_id, txt),
             ],
-            tree: Some(Tree::new(root_id)),
-            focus: btn_id,
-        },
+            btn_id,
+        ),
         1.0,
     );
 
@@ -204,6 +207,7 @@ fn test_shadow_dom_focus_transfer_and_reconcile_preserve_focus() {
     btn.set_label("Running");
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(root_id, root), (btn_id, btn)],
             tree: None,
             focus: btn_id,
@@ -238,14 +242,8 @@ fn test_shadow_dom_syncs_checked_indeterminate_value_and_bounds() {
     ta.set_value("sin(x)");
     ta.add_action(Action::Focus);
 
-    adapter.apply_update(
-        TreeUpdate {
-            nodes: vec![(root_id, root), (cb_id, cb), (ta_id, ta)],
-            tree: Some(Tree::new(root_id)),
-            focus: root_id,
-        },
-        1.0,
-    );
+    let nodes = vec![(root_id, root), (cb_id, cb), (ta_id, ta)];
+    adapter.apply_update(rooted_update(root_id, nodes, root_id), 1.0);
 
     let host = doc.get_element_by_id("canvas_host").expect("canvas_host");
     let shadow = host.shadow_root().expect("shadow_root");
@@ -418,7 +416,7 @@ async fn test_host_router_preserves_slider_step_and_native_text_entry() {
     let sev = drain_runner_events(&runner);
     assert!(sev.iter().any(|e| matches!(
         e,
-        egui::Event::AccessKitActionRequest(r) if r.action == Action::Increment && r.target == NodeId(2)
+        egui::Event::AccessKitActionRequest(r) if r.action == Action::Increment && r.target_node == NodeId(2)
     )));
     assert!(!sev.iter().any(|e| matches!(e, egui::Event::Key { .. })));
 
@@ -469,17 +467,17 @@ fn test_shadow_dom_projects_application_selected_and_orientation() {
     let mut sash = Node::new(Role::Splitter);
     sash.set_orientation(Orientation::Vertical);
     adapter.apply_update(
-        TreeUpdate {
-            nodes: vec![
+        rooted_update(
+            root_id,
+            vec![
                 (root_id, root),
                 (app_id, Node::new(Role::Application)),
                 (tablist_id, tablist),
                 (tab_id, tab),
                 (sash_id, sash),
             ],
-            tree: Some(Tree::new(root_id)),
-            focus: root_id,
-        },
+            root_id,
+        ),
         1.0,
     );
     let host = doc.get_element_by_id("canvas_host").expect("canvas_host");

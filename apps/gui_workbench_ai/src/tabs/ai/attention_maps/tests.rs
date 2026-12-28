@@ -231,7 +231,7 @@ fn attn_key_raw(key: egui::Key) -> egui::RawInput {
 }
 
 fn focus_attention_weights(ctx: &egui::Context, tool: &mut AttentionMapsTool) -> egui::Id {
-    let out0 = ctx.run(attn_screen_raw(), |ctx| tool.show(ctx));
+    let out0 = gui_framework::headless::run(ctx, attn_screen_raw(), |ctx| tool.show(ctx));
     let update = out0
         .platform_output
         .accesskit_update
@@ -250,12 +250,13 @@ fn focus_attention_weights(ctx: &egui::Context, tool: &mut AttentionMapsTool) ->
     focus_raw.events.push(egui::Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Focus,
-            target: weights_node_id,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: weights_node_id,
             data: None,
         },
     ));
-    let _ = ctx.run(focus_raw, |ctx| tool.show(ctx));
-    let _ = ctx.run(attn_screen_raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(ctx, focus_raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(ctx, attn_screen_raw(), |ctx| tool.show(ctx));
     ctx.memory(|m| m.focused()).expect("Heatmap focused")
 }
 
@@ -275,11 +276,15 @@ fn test_attention_maps_arrow_key_cursor_and_live_announcements() {
     assert_eq!(tool.weights_texture().cursor(), (0, 0));
 
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(attn_key_raw(egui::Key::ArrowRight), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, attn_key_raw(egui::Key::ArrowRight), |ctx| {
+        tool.show(ctx)
+    });
     assert_eq!(tool.weights_texture().cursor(), (0, 1));
     assert_eq!(ctx.memory(|m| m.focused()), Some(heatmap_egui_id));
 
-    let _ = ctx.run(attn_key_raw(egui::Key::ArrowDown), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, attn_key_raw(egui::Key::ArrowDown), |ctx| {
+        tool.show(ctx)
+    });
     assert_eq!(tool.weights_texture().cursor(), (1, 1));
     assert_eq!(ctx.memory(|m| m.focused()), Some(heatmap_egui_id));
 
@@ -292,7 +297,7 @@ fn test_attention_maps_arrow_key_cursor_and_live_announcements() {
     );
 
     // Tab must never trap focus on the heatmap.
-    let _ = ctx.run(attn_key_raw(egui::Key::Tab), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, attn_key_raw(egui::Key::Tab), |ctx| tool.show(ctx));
     assert_ne!(
         ctx.memory(|m| m.focused()),
         Some(heatmap_egui_id),

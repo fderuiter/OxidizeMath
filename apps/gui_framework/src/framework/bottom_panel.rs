@@ -2,16 +2,14 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::panel_splitter::{
-    show_panel_splitter, show_root_panel_splitter, PanelSplitterConfig, PanelSplitterEdge,
-};
+use super::panel_splitter::{show_panel_splitter, PanelSplitterConfig, PanelSplitterEdge};
 use eframe::egui;
 use std::ops::RangeInclusive;
 
 const DEFAULT_BOTTOM_HEIGHT: f32 = 200.0;
 const DEFAULT_BOTTOM_MIN_HEIGHT: f32 = 80.0;
 
-/// Resizable bottom panel wrapper around [`egui::TopBottomPanel::bottom`] that disables `egui`'s
+/// Resizable bottom panel wrapper around [`egui::Panel::bottom`] that disables `egui`'s
 /// drag-only handle and attaches the shared focusable `Role::Splitter` widget.
 pub struct PaneBottomPanel {
     id: egui::Id,
@@ -98,14 +96,13 @@ impl PaneBottomPanel {
 
     fn resolve_target_height(
         &self,
-        ctx: &egui::Context,
+        parent_ui: &egui::Ui,
         min_h: f32,
         max_h: f32,
         default_h: f32,
     ) -> f32 {
-        egui::containers::panel::PanelState::load(ctx, self.id)
-            .map(|s| s.rect.height())
-            .unwrap_or(default_h)
+        super::load_panel_rect(parent_ui, self.id)
+            .map_or(default_h, |rect| rect.height())
             .clamp(min_h, max_h)
     }
 
@@ -116,43 +113,14 @@ impl PaneBottomPanel {
         add_contents: impl FnOnce(&mut egui::Ui) -> R,
     ) -> egui::InnerResponse<R> {
         let (min_h, max_h, default_h) = self.resolve_bounds(parent_ui.available_height());
-        let target_h = self.resolve_target_height(parent_ui.ctx(), min_h, max_h, default_h);
-        let inner = egui::TopBottomPanel::bottom(self.id)
+        let target_h = self.resolve_target_height(parent_ui, min_h, max_h, default_h);
+        let inner = egui::Panel::bottom(self.id)
             .resizable(false)
-            .exact_height(target_h)
-            .show_inside(parent_ui, add_contents);
+            .exact_size(target_h)
+            .show(parent_ui, add_contents);
         if self.resizable {
             let _ = show_panel_splitter(
                 parent_ui,
-                PanelSplitterConfig {
-                    panel_id: self.id,
-                    panel_rect: inner.response.rect,
-                    edge: PanelSplitterEdge::BottomPanelTopEdge,
-                    label: &self.splitter_label,
-                    min_size: min_h,
-                    max_size: max_h,
-                    default_size: default_h,
-                },
-            );
-        }
-        inner
-    }
-
-    /// Renders the bottom panel at root `egui::Context` level.
-    pub fn show<R>(
-        self,
-        ctx: &egui::Context,
-        add_contents: impl FnOnce(&mut egui::Ui) -> R,
-    ) -> egui::InnerResponse<R> {
-        let (min_h, max_h, default_h) = self.resolve_bounds(ctx.content_rect().height());
-        let target_h = self.resolve_target_height(ctx, min_h, max_h, default_h);
-        let inner = egui::TopBottomPanel::bottom(self.id)
-            .resizable(false)
-            .exact_height(target_h)
-            .show(ctx, add_contents);
-        if self.resizable {
-            let _ = show_root_panel_splitter(
-                ctx,
                 PanelSplitterConfig {
                     panel_id: self.id,
                     panel_rect: inner.response.rect,

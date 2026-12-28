@@ -398,7 +398,7 @@ impl MriKSpaceTool {
 
     fn draw_studio_central_panel(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.sync_studio_textures(&ctx);
             let avail = ui.available_size();
             let tile_side = ((avail.x - 48.0) / 3.0)
@@ -438,11 +438,7 @@ fn update_single_tex(
     size: usize,
     pixels: &[egui::Color32],
 ) {
-    let image = ColorImage {
-        size: [size, size],
-        pixels: pixels.to_vec(),
-        ..Default::default()
-    };
+    let image = ColorImage::new([size, size], pixels.to_vec());
     let opts = egui::TextureOptions::NEAREST;
     if let Some(tex) = slot {
         tex.set(image, opts);

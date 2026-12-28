@@ -16,7 +16,7 @@ fn run_framework_export(fw: &mut SimulationFramework, domain: &str, format: Expo
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         fw.export.show_modal = true;
         fw.queue_export(format);
         fw.show(ctx, domain);

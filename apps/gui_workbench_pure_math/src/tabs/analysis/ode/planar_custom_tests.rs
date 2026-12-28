@@ -109,7 +109,7 @@ fn export_planar_sweep_png(_: &[f64], _: &[f64], _: &[f64], _: &[f64]) {}
 
 fn assert_planar_ui_renders_single_synthesized_bank(tool: &mut OdeSolverTool) {
     let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
     let mut texts = Vec::new();
     collect_ui_texts(&shapes, &mut texts);

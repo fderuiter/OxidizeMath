@@ -99,21 +99,19 @@ fn run_brush_plot_frame(
     strokes: &mut Vec<super::spatial_brush::BrushStroke>,
 ) -> egui::Id {
     let mut plot_id = egui::Id::NULL;
-    let _ = ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = ui.button("Before");
-            let resp = Plot::new("kb_brush_test_plot")
-                .allow_drag(false)
-                .show(ui, |plot_ui| {
-                    plot_ui.line(Line::new(
-                        "ref",
-                        PlotPoints::from_iter([[0.0, 0.0], [100.0, 50.0]]),
-                    ));
-                    strokes.extend(kit.sample_plot(plot_ui, [0.0, 0.0], [100.0, 50.0], None));
-                });
-            plot_id = resp.response.id;
-            let _ = ui.button("After");
-        });
+    let _ = crate::headless::run_central(ctx, raw, |ui| {
+        let _ = ui.button("Before");
+        let resp = Plot::new("kb_brush_test_plot")
+            .allow_drag(false)
+            .show(ui, |plot_ui| {
+                plot_ui.line(Line::new(
+                    "ref",
+                    PlotPoints::from_iter([[0.0, 0.0], [100.0, 50.0]]),
+                ));
+                strokes.extend(kit.sample_plot(plot_ui, [0.0, 0.0], [100.0, 50.0], None));
+            });
+        plot_id = resp.response.id;
+        let _ = ui.button("After");
     });
     plot_id
 }
@@ -156,19 +154,19 @@ fn test_keyboard_cursor_stamps_announces_and_preserves_ctrl_z() {
 
     let mut ctrl_z_remained = false;
     let mut ctrl_input = egui::RawInput {
-        modifiers: Modifiers::CTRL,
-        events: vec![key_event(Key::Z, Modifiers::CTRL)],
+        events: vec![
+            Event::ModifiersChanged(Modifiers::CTRL),
+            key_event(Key::Z, Modifiers::CTRL),
+        ],
         ..Default::default()
     };
-    let _ = ctx.run(std::mem::take(&mut ctrl_input), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            Plot::new("kb_brush_test_plot")
-                .allow_drag(false)
-                .show(ui, |plot_ui| {
-                    let _ = kit.sample_plot(plot_ui, [0.0, 0.0], [100.0, 50.0], None);
-                });
-            ctrl_z_remained = ctx.input(|i| i.key_pressed(Key::Z) && i.modifiers.ctrl);
-        });
+    let _ = crate::headless::run_central(&ctx, std::mem::take(&mut ctrl_input), |ui| {
+        Plot::new("kb_brush_test_plot")
+            .allow_drag(false)
+            .show(ui, |plot_ui| {
+                let _ = kit.sample_plot(plot_ui, [0.0, 0.0], [100.0, 50.0], None);
+            });
+        ctrl_z_remained = ctx.input(|i| i.key_pressed(Key::Z) && i.modifiers.ctrl);
     });
     assert!(ctrl_z_remained, "SpatialBrushKit must never consume Ctrl+Z");
 }
@@ -196,8 +194,10 @@ fn test_keyboard_cursor_never_traps_tab_or_shift_tab_focus() {
     ctx.memory_mut(|m| m.request_focus(plot_id));
     let _ = run_brush_plot_frame(&ctx, egui::RawInput::default(), &mut kit, &mut strokes);
     let shift_tab = egui::RawInput {
-        modifiers: Modifiers::SHIFT,
-        events: vec![key_event(Key::Tab, Modifiers::SHIFT)],
+        events: vec![
+            Event::ModifiersChanged(Modifiers::SHIFT),
+            key_event(Key::Tab, Modifiers::SHIFT),
+        ],
         ..Default::default()
     };
     let _ = run_brush_plot_frame(&ctx, shift_tab, &mut kit, &mut strokes);
@@ -221,8 +221,8 @@ fn test_keyboard_cursor_shift_arrow_coarse_step_and_enter_stamp() {
     let _ = run_brush_plot_frame(&ctx, egui::RawInput::default(), &mut kit, &mut strokes);
 
     let shift_arrow = egui::RawInput {
-        modifiers: Modifiers::SHIFT,
         events: vec![
+            Event::ModifiersChanged(Modifiers::SHIFT),
             key_event(Key::ArrowLeft, Modifiers::SHIFT),
             key_event(Key::ArrowUp, Modifiers::SHIFT),
         ],
@@ -233,8 +233,8 @@ fn test_keyboard_cursor_shift_arrow_coarse_step_and_enter_stamp() {
     assert_eq!(kit.cursor_pos, [44.0, 37.0]);
 
     let stamp_frame = egui::RawInput {
-        modifiers: Modifiers::NONE,
         events: vec![
+            Event::ModifiersChanged(Modifiers::NONE),
             key_event(Key::OpenBracket, Modifiers::NONE),
             key_event(Key::Enter, Modifiers::NONE),
         ],
@@ -255,22 +255,14 @@ fn run_brush_rect_frame(
 ) -> (egui::Id, egui::Rect) {
     let mut canvas_id = egui::Id::NULL;
     let mut canvas_rect = egui::Rect::NOTHING;
-    let _ = ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = ui.button("Before Rect");
-            let (resp, _painter) =
-                ui.allocate_painter(egui::vec2(200.0, 200.0), egui::Sense::click_and_drag());
-            canvas_id = resp.id;
-            canvas_rect = resp.rect;
-            strokes.extend(kit.sample_rect(
-                ui,
-                &resp,
-                [0.0, 0.0],
-                [5.0, 5.0],
-                Some(BrushMode::Erase),
-            ));
-            let _ = ui.button("After Rect");
-        });
+    let _ = crate::headless::run_central(ctx, raw, |ui| {
+        let _ = ui.button("Before Rect");
+        let (resp, _painter) =
+            ui.allocate_painter(egui::vec2(200.0, 200.0), egui::Sense::click_and_drag());
+        canvas_id = resp.id;
+        canvas_rect = resp.rect;
+        strokes.extend(kit.sample_rect(ui, &resp, [0.0, 0.0], [5.0, 5.0], Some(BrushMode::Erase)));
+        let _ = ui.button("After Rect");
     });
     (canvas_id, canvas_rect)
 }

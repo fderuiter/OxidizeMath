@@ -146,7 +146,7 @@ pub(super) fn render_action_button(
     enabled: bool,
     min_size: egui::Vec2,
 ) -> bool {
-    let info = egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, a11y_label);
+    let info = egui::WidgetInfo::labeled(egui::Role::Button, enabled, a11y_label);
     let resp = ui.add_enabled(enabled, egui::Button::new(label).min_size(min_size));
     resp.widget_info({
         let info = info.clone();
@@ -166,10 +166,10 @@ pub(super) fn render_action_button(
 pub(super) fn button_min_size(ctx: &egui::Context) -> egui::Vec2 {
     let is_touch = ctx.data(|d| {
         let mode = d
-            .get_temp::<InputMode>(egui::Id::new("INPUT_MODE"))
+            .get_temp::<InputMode>(egui::Id::unique("INPUT_MODE"))
             .unwrap_or(InputMode::Mouse);
         let touch_flag = d
-            .get_temp::<bool>(egui::Id::new("INPUT_MODE_TOUCH"))
+            .get_temp::<bool>(egui::Id::unique("INPUT_MODE_TOUCH"))
             .unwrap_or(false);
         mode == InputMode::Touch || touch_flag
     });
@@ -198,8 +198,7 @@ pub(super) fn render_toggle_button(
     } else {
         format!("Play {tool_name} simulation{suffix}")
     };
-    let info =
-        egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, is_playing, &a11y_label);
+    let info = egui::WidgetInfo::selected(egui::Role::Button, enabled, is_playing, &a11y_label);
     let resp = ui.add_enabled(enabled, egui::Button::new(text).min_size(min_size));
     resp.widget_info({
         let info = info.clone();

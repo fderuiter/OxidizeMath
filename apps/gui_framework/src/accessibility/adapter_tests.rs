@@ -8,12 +8,15 @@ use super::tree_adapter::{translate_shadow_event, AccessKitTreeAdapter, DomPatch
 use super::*;
 use crate::audio::settings::AcousticSettings;
 use eframe::egui;
-use egui::accesskit::{Action, ActionData, Live, Node, NodeId, Rect, Role, Tree, TreeUpdate};
+use egui::accesskit::{
+    Action, ActionData, Live, Node, NodeId, Rect, Role, TreeId, TreeInfo, TreeUpdate,
+};
 
 fn make_tree_update(root_id: NodeId, nodes: Vec<(NodeId, Node)>, focus: NodeId) -> TreeUpdate {
     TreeUpdate {
         nodes,
-        tree: Some(Tree::new(root_id)),
+        tree: Some(TreeInfo::new(root_id)),
+        tree_id: TreeId::ROOT,
         focus,
     }
 }
@@ -48,9 +51,11 @@ fn test_native_accesskit_projects_polite_status_and_assertive_alert_nodes() {
         ..Default::default()
     };
 
-    let output = ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.label("Main surface");
+    let output = crate::headless::run(&ctx, raw, |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                ui.label("Main surface");
+            })
         });
         emit_live_region_accesskit_nodes(ctx);
     });
@@ -143,6 +148,7 @@ fn test_tree_adapter_emits_incremental_diffs_and_focus_updates() {
     let delta_patches = adapter.process_update(TreeUpdate {
         nodes: vec![(root_id, root), (slider_id, slider)],
         tree: None,
+        tree_id: TreeId::ROOT,
         focus: slider_id,
     });
 
@@ -165,7 +171,7 @@ fn test_shadow_dom_events_translate_to_accesskit_action_requests() {
 
     let focus = translate_shadow_event(ShadowDomEvent::Focus(target));
     assert_eq!(focus.action, Action::Focus);
-    assert_eq!(focus.target, target);
+    assert_eq!(focus.target_node, target);
 
     let click = translate_shadow_event(ShadowDomEvent::Click(target));
     assert_eq!(click.action, Action::Click);

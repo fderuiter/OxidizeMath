@@ -1,6 +1,6 @@
 use super::*;
 use crate::math_commons::math_kernel::types::flatten_2d_index;
-use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
+use eframe::egui::{vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use wasm_bindgen_test::wasm_bindgen_test;
 
 fn wasm_key_press(key: Key) -> Event {
@@ -24,17 +24,15 @@ fn step_wasm_canvas(
         events,
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let (_, stroke) = RasterBrushCanvas::new("wasm_lbm_grid", 40, 20, "WASM LBM Grid")
-                .flip_y(true)
-                .show_custom(ui, state, |painter, rect, palette| {
-                    painter.rect_filled(rect, 0.0, palette.surface_fill);
-                });
-            if let Some(s) = stroke {
-                stamped.extend(s.cells);
-            }
-        });
+    let _ = crate::headless::run_central(ctx, raw, |ui| {
+        let (_, stroke) = RasterBrushCanvas::new("wasm_lbm_grid", 40, 20, "WASM LBM Grid")
+            .flip_y(true)
+            .show_custom(ui, state, |painter, rect, palette| {
+                painter.rect_filled(rect, 0.0, palette.surface_fill);
+            });
+        if let Some(s) = stroke {
+            stamped.extend(s.cells);
+        }
     });
 }
 

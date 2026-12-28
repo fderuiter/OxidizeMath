@@ -4,6 +4,7 @@ use super::{TraceabilityScanStateTestExt, TraceabilityTabTestExt};
 use crate::tabs::traceability::*;
 use crate::tabs::ExplorerTab;
 use eframe::egui::{self, CentralPanel, Frame};
+use gui_framework::headless;
 
 mod portal_tests;
 mod snapshot_tests;
@@ -31,11 +32,13 @@ fn test_traceability_initial_state_transitions_to_scanning() {
     assert_eq!(tab.error_message(), None);
 
     let ctx = egui::Context::default();
-    let first_out = ctx.run(egui::RawInput::default(), |ctx| {
+    let first_out = headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut frame = eframe::Frame::_new_kittest();
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
     assert!(tab.has_initial_scan);
     assert_eq!(tab.state, TraceabilityScanState::Scanning);
@@ -71,11 +74,13 @@ fn test_traceability_successful_scan_transitions_to_ready() {
     tx.send(Ok(report)).unwrap();
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut frame = eframe::Frame::_new_kittest();
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
 
     assert_eq!(tab.state, TraceabilityScanState::Ready);
@@ -96,11 +101,13 @@ fn test_traceability_failed_scan_displays_error() {
     tx.send(Err(err_text.to_string())).unwrap();
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut frame = eframe::Frame::_new_kittest();
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
 
     assert_eq!(
@@ -122,11 +129,13 @@ fn test_traceability_channel_disconnect_transitions_to_failed() {
     drop(tx);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut frame = eframe::Frame::_new_kittest();
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
 
     assert!(tab.state.is_failed());
@@ -153,68 +162,37 @@ fn test_traceability_retry_clears_error_and_rescans() {
 fn test_traceability_no_repaint_in_terminal_states() {
     let mut tab = TraceabilityTab::default();
     tab.has_initial_scan = true;
-    tab.state = TraceabilityScanState::Failed("Scan failure".to_string());
-
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
-    // Warm up frame for font and layout initialization
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
-
-    let output_failed = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
-    let delay_failed = output_failed
-        .viewport_output
-        .get(&egui::ViewportId::ROOT)
-        .unwrap()
-        .repaint_delay;
-    assert_ne!(delay_failed, std::time::Duration::ZERO);
-
-    tab.state = TraceabilityScanState::Ready;
-    let output_ready = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
-    let delay_ready = output_ready
-        .viewport_output
-        .get(&egui::ViewportId::ROOT)
-        .unwrap()
-        .repaint_delay;
-    assert_ne!(delay_ready, std::time::Duration::ZERO);
-
-    tab.state = TraceabilityScanState::Idle;
-    let output_idle = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
-    let delay_idle = output_idle
-        .viewport_output
-        .get(&egui::ViewportId::ROOT)
-        .unwrap()
-        .repaint_delay;
-    assert_ne!(delay_idle, std::time::Duration::ZERO);
+    let mut repaint_delay = |state: TraceabilityScanState| {
+        tab.state = state;
+        let output = headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
+        });
+        output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
+    };
+    let failed = || TraceabilityScanState::Failed("Scan failure".to_string());
+    // Warm up frames for font, layout, and style initialization
+    for _ in 0..2 {
+        let _ = repaint_delay(failed());
+    }
+    for terminal in [
+        failed(),
+        TraceabilityScanState::Ready,
+        TraceabilityScanState::Idle,
+    ] {
+        assert_ne!(repaint_delay(terminal), std::time::Duration::ZERO);
+    }
 
     // Verify Scanning DOES request repaint with Duration::ZERO
-    tab.state = TraceabilityScanState::Scanning;
-    let output_scanning = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
-    let delay_scanning = output_scanning
-        .viewport_output
-        .get(&egui::ViewportId::ROOT)
-        .unwrap()
-        .repaint_delay;
-    assert_eq!(delay_scanning, std::time::Duration::ZERO);
+    assert_eq!(
+        repaint_delay(TraceabilityScanState::Scanning),
+        std::time::Duration::ZERO
+    );
 }
 
 #[test]
@@ -274,11 +252,13 @@ fn test_traceability_online_document_links() {
     );
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut frame = eframe::Frame::_new_kittest();
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
 }
 
@@ -287,10 +267,12 @@ fn wait_for_scan_completion(tab: &mut TraceabilityTab) {
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     for _ in 0..3000 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        let _ = headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
         });
         if !tab.state.is_scanning() {
             return;

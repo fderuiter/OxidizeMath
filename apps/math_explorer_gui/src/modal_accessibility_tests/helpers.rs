@@ -21,7 +21,7 @@ pub(super) fn screen_rect() -> Rect {
 
 #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
 pub(super) fn target_pane_rect(ctx: &Context, pane_idx: usize) -> Rect {
-    ctx.data(|d| d.get_temp::<Vec<Rect>>(Id::new("LAST_PANE_RECTS")))
+    ctx.data(|d| d.get_temp::<Vec<Rect>>(Id::unique("LAST_PANE_RECTS")))
         .and_then(|rects| rects.get(pane_idx).copied())
         .unwrap_or_else(screen_rect)
 }
@@ -33,7 +33,7 @@ pub(super) fn run_app(ctx: &Context, app: &mut MathExplorerApp, events: Vec<Even
         events,
         ..Default::default()
     };
-    ctx.run(raw, |c| app.update(c, &mut frame))
+    gui_framework::headless::run(ctx, raw, |c| c.root_ui(|ui| app.ui(ui, &mut frame)))
 }
 
 pub(super) fn key_evt(key: Key, modifiers: Modifiers) -> Event {
@@ -57,7 +57,8 @@ pub(super) fn cmd_mods() -> Modifiers {
 pub(super) fn ak_action_evt(action: accesskit::Action, target: accesskit::NodeId) -> Event {
     Event::AccessKitActionRequest(accesskit::ActionRequest {
         action,
-        target,
+        target_tree: eframe::egui::accesskit::TreeId::ROOT,
+        target_node: target,
         data: None,
     })
 }

@@ -394,7 +394,7 @@ impl InteractiveTool for FractranMachineTool {
             |this, ui| this.run_transport(ui, false),
         );
         self.show_complexity_panel(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.show_registers_and_rules(ui);
         });
     }

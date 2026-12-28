@@ -58,8 +58,8 @@ fn test_all_registered_tools_have_zero_unnamed_or_unknown_focusable_controls() {
         let mut tool = (meta.build)();
         let ctx = Context::default();
         ctx.enable_accesskit();
-        let _ = ctx.run(screen_raw(), |ctx| tool.show(ctx));
-        let out = ctx.run(screen_raw(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, screen_raw(), |ctx| tool.show(ctx));
+        let out = gui_framework::headless::run(&ctx, screen_raw(), |ctx| tool.show(ctx));
         let Some(update) = out.platform_output.accesskit_update else {
             all_violations.push(format!("{}: missing AccessKit update", meta.id));
             continue;
@@ -129,9 +129,11 @@ fn test_command_palette_modal_isolation_active_descendant_and_arrow_announcement
     palette.open();
     let tabs: Vec<Box<dyn crate::tabs::ExplorerTab>> = Vec::new();
     let run = |raw: RawInput, palette: &mut crate::command_palette::CommandPalette| {
-        ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let _ = ui.button("Background Behind Palette");
+        gui_framework::headless::run(&ctx, raw, |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let _ = ui.button("Background Behind Palette");
+                })
             });
             let _ = palette.show(ctx, &tabs);
         })
@@ -170,7 +172,7 @@ fn test_command_palette_modal_isolation_active_descendant_and_arrow_announcement
         );
     }
     let live_msg = ctx.data(|d| {
-        d.get_temp::<String>(egui::Id::new("aria_live_message"))
+        d.get_temp::<String>(egui::Id::unique("aria_live_message"))
             .unwrap_or_default()
     });
     assert!(
@@ -184,7 +186,8 @@ fn focus_node_raw(target: egui::accesskit::NodeId) -> RawInput {
     raw.events.push(Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Focus,
-            target,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: target,
             data: None,
         },
     ));
@@ -196,9 +199,11 @@ fn run_starter_gallery_frame(
     raw: RawInput,
     open: &mut bool,
 ) -> egui::accesskit::TreeUpdate {
-    ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = ui.button("Background Behind Gallery");
+    gui_framework::headless::run(ctx, raw, |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let _ = ui.button("Background Behind Gallery");
+            })
         });
         let _ = crate::starter_gallery::show_starter_gallery_overlay(
             ctx,
@@ -267,25 +272,29 @@ fn test_issues_panel_exposes_splitter_role_and_no_unknown_focusables() {
     ctx.enable_accesskit();
     let mut events = Vec::new();
     let (mut e, mut w, mut i, mut show) = (true, true, true, true);
-    let _ = ctx.run(screen_raw(), |ctx| {
-        crate::app::ui_panels::render_issues_panel(
-            ctx,
-            &mut events,
-            &mut e,
-            &mut w,
-            &mut i,
-            &mut show,
-        );
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |ctx| {
+        ctx.root_ui(|ui| {
+            crate::app::ui_panels::render_issues_panel(
+                ui,
+                &mut events,
+                &mut e,
+                &mut w,
+                &mut i,
+                &mut show,
+            )
+        });
     });
-    let out = ctx.run(screen_raw(), |ctx| {
-        crate::app::ui_panels::render_issues_panel(
-            ctx,
-            &mut events,
-            &mut e,
-            &mut w,
-            &mut i,
-            &mut show,
-        );
+    let out = gui_framework::headless::run(&ctx, screen_raw(), |ctx| {
+        ctx.root_ui(|ui| {
+            crate::app::ui_panels::render_issues_panel(
+                ui,
+                &mut events,
+                &mut e,
+                &mut w,
+                &mut i,
+                &mut show,
+            )
+        });
     });
     let upd = out.platform_output.accesskit_update.unwrap();
     assert!(

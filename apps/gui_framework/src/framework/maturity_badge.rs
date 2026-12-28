@@ -109,9 +109,8 @@ pub fn render_maturity_badge(
     let response = inner.response;
     let enabled = ui.is_enabled();
     let widget_label = a11y_label.clone();
-    response.widget_info(move || {
-        egui::WidgetInfo::labeled(egui::WidgetType::Label, enabled, &widget_label)
-    });
+    response
+        .widget_info(move || egui::WidgetInfo::labeled(egui::Role::Label, enabled, &widget_label));
     ui.ctx().accesskit_node_builder(response.id, |builder| {
         builder.set_role(egui::accesskit::Role::Label);
         builder.set_label(a11y_label.as_str());

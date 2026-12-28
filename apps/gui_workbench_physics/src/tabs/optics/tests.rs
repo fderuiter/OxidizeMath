@@ -76,7 +76,7 @@ fn optics_tools_export_svg_png_csv_json_and_zero_alloc_stepping() {
                 )),
                 ..Default::default()
             };
-            let _ = ctx.run(raw, |ctx| {
+            let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
                 fw.export.show_modal = true;
                 fw.queue_export(fmt);
                 fw.show(ctx, "optics_test_export");
@@ -116,7 +116,8 @@ fn optics_canvas_registers_accesskit_graphics_document() {
     let mut tab = OpticsTab::default();
     assert!(tab.select_tool_by_name("CausticsRayBenchTool"));
     let mut frame = eframe::Frame::_new_kittest();
-    let out = ctx.run(
+    let out = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -124,9 +125,7 @@ fn optics_canvas_registers_accesskit_graphics_document() {
             )),
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tab.show_inside(ui, &mut frame));
-        },
+        |ui| tab.show_inside(ui, &mut frame),
     );
     let ak = out
         .platform_output
@@ -165,7 +164,8 @@ fn optics_canvases_handle_keyboard_controls_without_focus_trap() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let before = tool.save_state().expect("initial state");
-        let out1 = ctx.run(
+        let out1 = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(rect),
                 ..Default::default()
@@ -187,7 +187,9 @@ fn optics_canvases_handle_keyboard_controls_without_focus_trap() {
 
         let mut reached = false;
         for _ in 0..80 {
-            let step = ctx.run(raw_key(rect, egui::Key::Tab), |ctx| tool.show(ctx));
+            let step = gui_framework::headless::run(&ctx, raw_key(rect, egui::Key::Tab), |ctx| {
+                tool.show(ctx)
+            });
             if step
                 .platform_output
                 .accesskit_update
@@ -198,12 +200,13 @@ fn optics_canvases_handle_keyboard_controls_without_focus_trap() {
             }
         }
         assert!(reached, "{expected_label} must be reachable via Key::Tab");
-        let _ = ctx.run(raw_key(rect, egui::Key::ArrowRight), |ctx| tool.show(ctx));
-        let _ = ctx.run(raw_key(rect, egui::Key::ArrowUp), |ctx| tool.show(ctx));
-        let _ = ctx.run(raw_key(rect, egui::Key::Enter), |ctx| tool.show(ctx));
+        for key in [egui::Key::ArrowRight, egui::Key::ArrowUp, egui::Key::Enter] {
+            let _ = gui_framework::headless::run(&ctx, raw_key(rect, key), |ctx| tool.show(ctx));
+        }
         assert_ne!(before, tool.save_state().expect("updated state"));
 
-        let exit_out = ctx.run(raw_key(rect, egui::Key::Tab), |ctx| tool.show(ctx));
+        let exit_out =
+            gui_framework::headless::run(&ctx, raw_key(rect, egui::Key::Tab), |ctx| tool.show(ctx));
         if let Some(u) = exit_out.platform_output.accesskit_update {
             assert_ne!(u.focus, canvas_nid, "Key::Tab must not trap focus");
         }
@@ -224,28 +227,28 @@ fn diffraction_uploader_skips_idle_frames_and_uploads_on_parameter_and_colormap_
         ..Default::default()
     };
 
-    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| tool.show(ctx));
     assert_eq!(tool.screen_uploader.upload_count(), 1);
     assert!(tool.texture.is_some());
 
     // Idle frames skip pixel clones and TextureHandle::set uploads.
-    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
-    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| tool.show(ctx));
     assert_eq!(tool.screen_uploader.upload_count(), 1);
 
     // Parameter / colormap / aperture recomputes trigger fresh uploads.
     tool.state.wavelength_nm = 633.0;
     tool.recompute();
-    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| tool.show(ctx));
     assert_eq!(tool.screen_uploader.upload_count(), 2);
 
     tool.state.colormap = OpticsColormap::WcagHighContrast;
     tool.state.aperture = ApertureChoice::SingleSlit;
     tool.recompute();
-    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| tool.show(ctx));
     assert_eq!(tool.screen_uploader.upload_count(), 3);
 
     // Subsequent idle frame skips upload again.
-    let _ = ctx.run(raw(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| tool.show(ctx));
     assert_eq!(tool.screen_uploader.upload_count(), 3);
 }

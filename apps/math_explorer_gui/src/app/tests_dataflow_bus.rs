@@ -47,7 +47,7 @@ fn test_core_dag_and_bus_staging_roundtrip() {
     assert!(dag.connect(0, 3, DataflowStreamKind::ScalarField2D).is_ok());
     bus.install_with_dag(&ctx, dag, false);
 
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(CURRENT_RENDERING_PANE_KEY), 0usize));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(CURRENT_RENDERING_PANE_KEY), 0usize));
     let g = SharedGraphSnapshot::from_raw_bounded(
         7,
         false,
@@ -77,7 +77,7 @@ fn test_core_dag_and_bus_staging_roundtrip() {
     );
 
     for (pane, expected_rev) in [(1usize, 7u64), (2, 8), (3, 9)] {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(CURRENT_RENDERING_PANE_KEY), pane));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(CURRENT_RENDERING_PANE_KEY), pane));
         let rev = poll_pane_graph(&ctx)
             .map(|p| p.revision)
             .or_else(|| poll_pane_landmarks(&ctx).map(|p| p.revision))
@@ -149,7 +149,7 @@ fn test_pipeline_dag_rejects_self_loops_and_cycles_with_twin_slot_aria() {
         Err(DagLinkError::CycleDetected)
     );
     let assertive =
-        ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_assertive_message")));
+        ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_assertive_message")));
     assert!(assertive
         .as_deref()
         .is_some_and(|m| m.contains("cycle") || m.contains("rejected")));
@@ -418,21 +418,29 @@ fn test_pipeline_links_undo_redo_and_challenge_lock_guard() {
     select_pane_tool(&mut app, 0, "GraphEditorTool");
     select_pane_tool(&mut app, 1, "NetworkPropagationTool");
 
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert!(app.buses.pipeline_dag.is_empty());
 
     assert!(app
         .connect_pane_pipeline_interactive(Some(&ctx), 0, 1)
         .is_ok());
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert_eq!(app.buses.pipeline_dag.links().len(), 1);
 
     app.undo();
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert!(app.buses.pipeline_dag.is_empty());
 
     app.redo();
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert_eq!(app.buses.pipeline_dag.links().len(), 1);
 
     if let Some(fw) = app.pane_tab_mut(1).and_then(|t| t.framework_mut()) {
@@ -440,7 +448,9 @@ fn test_pipeline_links_undo_redo_and_challenge_lock_guard() {
             .launch_challenge_by_id(CHALLENGE_EPI_HUB_VACCINATION, Some(&ctx))
             .is_ok());
     }
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     let locked_nodes = app
         .pane_tab(1)
         .and_then(|t| t.framework())

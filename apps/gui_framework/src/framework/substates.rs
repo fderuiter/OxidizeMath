@@ -137,7 +137,7 @@ pub struct FrameworkSessionState {
 
 impl FrameworkSessionState {
     pub(in crate::framework) fn new(instance_id: u64) -> Self {
-        let _ = egui::Id::new("framework_session_state");
+        let _ = egui::Id::unique("framework_session_state");
         Self {
             selected_tool_index: None,
             input_mode: InputMode::Mouse,

@@ -332,7 +332,7 @@ impl InteractiveTool for NetworkPropagationTool {
                 self.sync_from_bus(&ctx);
             }
         }
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             if self.is_running {
                 self.step_models_lockstep();
                 self.trace_step = self.trace_step.saturating_add(1);

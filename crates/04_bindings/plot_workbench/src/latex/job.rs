@@ -1,5 +1,6 @@
 //! Conversion of [`MathBox`] trees into single-line or display `egui::text::LayoutJob`s.
 
+use egui::epaint::text::ByteRangeExt as _;
 use egui::{
     Align,
     text::{LayoutJob, TextFormat},
@@ -43,7 +44,7 @@ pub(super) fn append_job_sections(
         if *remaining_chars == 0 {
             break;
         }
-        let txt = &src.text[section.byte_range.clone()];
+        let txt = &src.text[section.byte_range.as_usize()];
         let mut fmt = section.format.clone();
         if let Some(valign) = override_valign {
             fmt.valign = valign;

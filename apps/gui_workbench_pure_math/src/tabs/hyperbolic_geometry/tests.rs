@@ -45,12 +45,13 @@ fn test_disk_tool_pointer_drag_mobius_panning_preserves_gauss_bonnet_invariants(
     let rev_before = tool.state_revision();
 
     // Frame 1: lay out side panel and disk canvas.
-    let _ = ctx.run(viewport_input(Vec::new()), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, viewport_input(Vec::new()), |ctx| tool.show(ctx));
     let start = egui::pos2(820.0, 410.0);
     let end = egui::pos2(890.0, 360.0);
 
     // Frame 2-4: press, drag while held, then release across the central disk canvas.
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         viewport_input(vec![
             egui::Event::PointerMoved(start),
             egui::Event::PointerButton {
@@ -62,11 +63,13 @@ fn test_disk_tool_pointer_drag_mobius_panning_preserves_gauss_bonnet_invariants(
         ]),
         |ctx| tool.show(ctx),
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         viewport_input(vec![egui::Event::PointerMoved(end)]),
         |ctx| tool.show(ctx),
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         viewport_input(vec![egui::Event::PointerButton {
             pos: end,
             button: egui::PointerButton::Primary,
@@ -154,7 +157,7 @@ fn test_finite_state_guard_rollback_and_parameter_clamping_for_both_tools() {
     let ctx = egui::Context::default();
     let mut fw = SimulationFramework::new("hyperbolic_geometry");
     assert!(fw.select_tool_by_name("HyperbolicDiskTool"));
-    let _ = ctx.run(viewport_input(Vec::new()), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, viewport_input(Vec::new()), |ctx| {
         fw.show(ctx, "hyperbolic_geometry");
     });
 
@@ -197,7 +200,7 @@ fn test_billiards_lyapunov_stepping_and_modal_exports() {
     }
 
     for format in [ExportFormat::Csv, ExportFormat::Png, ExportFormat::Svg] {
-        let _ = ctx.run(viewport_input(Vec::new()), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, viewport_input(Vec::new()), |ctx| {
             egui_plot::clear_last_plot_datasets(ctx);
             fw.export.show_modal = true;
             fw.queue_export(format);
@@ -217,27 +220,28 @@ fn key_input(key: egui::Key, ctrl: bool) -> egui::RawInput {
         ctrl,
         ..egui::Modifiers::NONE
     };
-    egui::RawInput {
-        modifiers,
-        ..viewport_input(vec![egui::Event::Key {
+    viewport_input(vec![
+        egui::Event::ModifiersChanged(modifiers),
+        egui::Event::Key {
             key,
             physical_key: None,
             pressed: true,
             repeat: false,
             modifiers,
-        }])
-    }
+        },
+    ])
 }
 
 #[test]
 fn test_focused_canvas_id_lifecycle_and_ctrl_r_modifier_guard() {
     let ctx = egui::Context::default();
     let mut tool = HyperbolicDiskTool::default();
-    let _ = ctx.run(viewport_input(Vec::new()), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, viewport_input(Vec::new()), |ctx| tool.show(ctx));
     assert!(tool.focused_canvas_id().is_none());
 
     let click_pos = egui::pos2(820.0, 410.0);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         viewport_input(vec![
             egui::Event::PointerMoved(click_pos),
             egui::Event::PointerButton {
@@ -259,13 +263,15 @@ fn test_focused_canvas_id_lifecycle_and_ctrl_r_modifier_guard() {
 
     tool.apply_mobius_pan(Complex64::new(0.24, 0.16));
     assert!(tool.ruler_vertices[0].norm() > 0.05);
-    let _ = ctx.run(key_input(egui::Key::R, true), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, key_input(egui::Key::R, true), |ctx| tool.show(ctx));
     assert!(tool.ruler_vertices[0].norm() > 0.05);
 
-    let _ = ctx.run(key_input(egui::Key::R, false), |ctx| tool.show(ctx));
+    let _ =
+        gui_framework::headless::run(&ctx, key_input(egui::Key::R, false), |ctx| tool.show(ctx));
     assert!(tool.ruler_vertices[0].norm() < 1e-12);
 
-    let _ = ctx.run(key_input(egui::Key::Tab, false), |ctx| tool.show(ctx));
+    let _ =
+        gui_framework::headless::run(&ctx, key_input(egui::Key::Tab, false), |ctx| tool.show(ctx));
     assert_ne!(tool.focused_canvas_id(), Some(cid));
 }
 

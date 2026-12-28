@@ -118,7 +118,8 @@ fn test_multi_pane_input_isolation() {
     app.set_layout(ViewportLayout::SplitHorizontal);
 
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 800.0));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events: vec![egui::Event::PointerButton {
@@ -129,11 +130,12 @@ fn test_multi_pane_input_isolation() {
             }],
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     );
     assert_eq!(app.focused_pane, 1);
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events: vec![egui::Event::PointerButton {
@@ -144,7 +146,7 @@ fn test_multi_pane_input_isolation() {
             }],
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     );
     assert_eq!(app.focused_pane, 0);
 }
@@ -214,8 +216,8 @@ fn test_multi_pane_frame_rendering_split_horizontal() {
         ..Default::default()
     };
 
-    let output = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
+    let output = gui_framework::headless::run(&ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     assert!(!output.shapes.is_empty());
@@ -252,8 +254,8 @@ fn test_multi_pane_frame_rendering_quad_grid() {
         ..Default::default()
     };
 
-    let output = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
+    let output = gui_framework::headless::run(&ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     assert!(!output.shapes.is_empty());
@@ -289,8 +291,8 @@ fn test_multi_pane_frame_rendering_split_vertical() {
         ..Default::default()
     };
 
-    let output = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
+    let output = gui_framework::headless::run(&ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     assert!(!output.shapes.is_empty());
@@ -321,13 +323,14 @@ fn test_quad_grid_selection_overrides_active_split_layout() {
     assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Single);
 
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
-    let output = ctx.run(
+    let output = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
         },
         |ctx| {
-            app.update(ctx, &mut frame);
+            ctx.root_ui(|ui| app.ui(ui, &mut frame));
         },
     );
     assert!(
@@ -441,12 +444,13 @@ fn test_lazy_secondary_slots_and_same_domain_quad_isolation() {
         (ViewportLayout::QuadGrid, 3),
     ] {
         app.set_layout(layout);
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()
             },
-            |c| app.update(c, &mut frame),
+            |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
         );
         assert_eq!(app.active_secondary_slot_count(), expected_slots);
     }

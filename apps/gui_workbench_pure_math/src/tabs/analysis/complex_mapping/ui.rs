@@ -231,7 +231,7 @@ impl ComplexMappingTool {
         if self.domain_coloring {
             self.sync_domain_coloring_texture(&ctx);
         }
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading("Conformal Mapping & Phase-Modulus Domain Coloring");
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
             if self.domain_coloring && ui.available_width() >= 680.0 {

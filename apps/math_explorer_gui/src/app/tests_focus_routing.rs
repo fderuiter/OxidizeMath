@@ -14,13 +14,14 @@ fn run_frame(
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
     let mut frame = eframe::Frame::_new_kittest();
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events,
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     )
 }
 
@@ -168,7 +169,7 @@ fn test_typing_in_pane_0_while_hovering_pane_1_or_pointer_gone_isolates_keys_and
         screen,
         vec![key_press(egui::Key::End, egui::Modifiers::NONE)],
     );
-    assert!(ctx.wants_keyboard_input());
+    assert!(ctx.egui_wants_keyboard_input());
     assert_eq!(app.focused_pane, 0);
     assert!(!pane1_is_training(&app) && has_rendered_text(&out_init, "Epoch: 0"));
 
@@ -234,7 +235,7 @@ fn test_switching_focused_pane_surrenders_stale_widget_focus_in_inactive_pane() 
     click_pos(&ctx, &mut app, screen, pane1_pos);
     assert_eq!(app.focused_pane, 1);
     assert!(!ctx.memory(|m| m.has_focus(pane0_focused_widget)));
-    assert!(!ctx.wants_keyboard_input());
+    assert!(!ctx.egui_wants_keyboard_input());
 
     let before_pane0 = pane0_tool_state_json(&app);
     let _ = run_frame(

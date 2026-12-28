@@ -18,7 +18,7 @@ fn smoke_check_tool<T: InteractiveTool + Default>(ctx: &egui::Context) {
     let _ = tool.theory();
     let _ = tool.export_datasets();
     let _ = tool.export_figure_options();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 }
@@ -54,7 +54,7 @@ fn run_export_frame(framework: &mut SimulationFramework, format: ExportFormat) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         framework.export.show_modal = true;
         framework.queue_export(format);

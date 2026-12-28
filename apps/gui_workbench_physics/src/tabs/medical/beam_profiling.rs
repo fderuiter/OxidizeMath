@@ -62,7 +62,7 @@ impl InteractiveTool for BeamProfilingTool {
             ui.label("TERMA (Total Energy Released per Mass) represents the primary energy fluence released into the medium at a point, before accounting for secondary electron transport (scatter).");
         });
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let points: PlotPoints = (0..300)
                 .map(|i| {
                     let depth = i as f64 * 0.1;

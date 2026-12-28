@@ -151,7 +151,7 @@ fn test_glicko2_render_all_four_plot_modes_and_manual_round_commit() {
     ] {
         tool.plot_mode = mode;
         egui_plot::clear_last_plot_datasets(&ctx);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             tool.show(ctx);
         });
         assert!(

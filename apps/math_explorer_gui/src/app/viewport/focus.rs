@@ -89,8 +89,8 @@ pub fn focus_pane_interactive(app: &mut MathExplorerApp, ctx: &egui::Context, ta
     }
     app.focused_pane = target_pane;
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(PENDING_PANE_FOCUS_KEY), target_pane);
-        d.insert_temp(egui::Id::new(ACTIVE_FOCUSED_PANE_KEY), target_pane);
+        d.insert_temp(egui::Id::unique(PENDING_PANE_FOCUS_KEY), target_pane);
+        d.insert_temp(egui::Id::unique(ACTIVE_FOCUSED_PANE_KEY), target_pane);
     });
     announce_pane_focus(app, ctx, target_pane);
     ctx.request_repaint();
@@ -221,7 +221,7 @@ pub(super) fn finish_pending_pane_focus(
     let blocked_by_closing_modal =
         ctx.memory(|m| m.focused().is_none() && m.top_modal_layer().is_some());
     if blocked_by_closing_modal && ctx.current_pass_index() == 0 {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(PENDING_PANE_FOCUS_KEY), pane_idx));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(PENDING_PANE_FOCUS_KEY), pane_idx));
         ctx.request_discard("apply pending pane focus after modal close");
     }
 }
@@ -268,13 +268,13 @@ pub(super) fn resolve_frame_pane_focus(
 ) -> Option<usize> {
     let raw_input = ctx.input(|i| i.raw.clone());
     let pending_focus =
-        ctx.data_mut(|d| d.remove_temp::<usize>(egui::Id::new(PENDING_PANE_FOCUS_KEY)));
+        ctx.data_mut(|d| d.remove_temp::<usize>(egui::Id::unique(PENDING_PANE_FOCUS_KEY)));
     if pending_focus.is_none() {
         app.update_focused_pane_from_input(ctx, &raw_input, pane_rects);
     }
     let current_target = app.active_focused_pane();
     let last_resolved =
-        ctx.data(|d| d.get_temp::<usize>(egui::Id::new(LAST_RESOLVED_FOCUSED_PANE_KEY)));
+        ctx.data(|d| d.get_temp::<usize>(egui::Id::unique(LAST_RESOLVED_FOCUSED_PANE_KEY)));
     if let Some(&target_rect) = last_resolved
         .filter(|&prev| prev != current_target)
         .and_then(|_| pane_rects.get(current_target))
@@ -291,9 +291,9 @@ pub(super) fn resolve_frame_pane_focus(
     );
     let focused_idx = app.active_focused_pane();
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(ACTIVE_FOCUSED_PANE_KEY), focused_idx);
+        d.insert_temp(egui::Id::unique(ACTIVE_FOCUSED_PANE_KEY), focused_idx);
         d.insert_temp(
-            egui::Id::new(SHELL_MODAL_OR_SASH_FOCUSED_KEY),
+            egui::Id::unique(SHELL_MODAL_OR_SASH_FOCUSED_KEY),
             shell_focused,
         );
     });
@@ -303,8 +303,11 @@ pub(super) fn resolve_frame_pane_focus(
 /// Records the final resolved focused pane at the end of a multi-pane frame.
 pub(super) fn record_resolved_pane_focus(ctx: &egui::Context, focused_idx: usize) {
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(LAST_RESOLVED_FOCUSED_PANE_KEY), focused_idx);
-        d.insert_temp(egui::Id::new(ACTIVE_FOCUSED_PANE_KEY), focused_idx);
+        d.insert_temp(
+            egui::Id::unique(LAST_RESOLVED_FOCUSED_PANE_KEY),
+            focused_idx,
+        );
+        d.insert_temp(egui::Id::unique(ACTIVE_FOCUSED_PANE_KEY), focused_idx);
     });
 }
 
@@ -316,10 +319,10 @@ pub(super) fn with_pane_scoped_input<R>(
 ) -> R {
     let allow_input = ctx.data(|d| {
         let shell_focused = d
-            .get_temp::<bool>(egui::Id::new(SHELL_MODAL_OR_SASH_FOCUSED_KEY))
+            .get_temp::<bool>(egui::Id::unique(SHELL_MODAL_OR_SASH_FOCUSED_KEY))
             .unwrap_or(false);
         let active_pane = d
-            .get_temp::<usize>(egui::Id::new(ACTIVE_FOCUSED_PANE_KEY))
+            .get_temp::<usize>(egui::Id::unique(ACTIVE_FOCUSED_PANE_KEY))
             .unwrap_or(0);
         !shell_focused && pane_idx == active_pane
     });

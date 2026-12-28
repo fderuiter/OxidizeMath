@@ -47,8 +47,8 @@ fn collect_role_rects(out: &egui::FullOutput, role: Role) -> Vec<(String, egui::
 fn assert_no_2d_plot_chrome(tool: &mut dyn crate::framework::InteractiveTool, tool_label: &str) {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let _ = ctx.run(test_screen(), |c| tool.show(c));
-    let out = ctx.run(test_screen(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, test_screen(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, test_screen(), |c| tool.show(c));
     let buttons = collect_role_rects(&out, Role::Button);
     for forbidden in [
         "Collapse plot toolbar",
@@ -130,8 +130,8 @@ fn test_all_registered_tools_zero_legend_button_overlap() {
         let mut tool = (meta.build)();
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let _ = ctx.run(test_screen(), |c| tool.show(c));
-        let out = ctx.run(test_screen(), |c| tool.show(c));
+        let _ = gui_framework::headless::run(&ctx, test_screen(), |c| tool.show(c));
+        let out = gui_framework::headless::run(&ctx, test_screen(), |c| tool.show(c));
         assert_output_zero_legend_button_overlap(&out, meta.id);
     }
 }
@@ -145,11 +145,11 @@ fn test_all_app_tabs_zero_legend_button_overlap() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         app.select_tab(&ctx, idx);
-        let _ = ctx.run(test_screen(), |c| {
-            eframe::App::update(&mut app, c, &mut frame);
+        let _ = gui_framework::headless::run(&ctx, test_screen(), |c| {
+            c.root_ui(|ui| eframe::App::ui(&mut app, ui, &mut frame));
         });
-        let out = ctx.run(test_screen(), |c| {
-            eframe::App::update(&mut app, c, &mut frame);
+        let out = gui_framework::headless::run(&ctx, test_screen(), |c| {
+            c.root_ui(|ui| eframe::App::ui(&mut app, ui, &mut frame));
         });
         assert_output_zero_legend_button_overlap(&out, app.tabs[idx].name());
     }

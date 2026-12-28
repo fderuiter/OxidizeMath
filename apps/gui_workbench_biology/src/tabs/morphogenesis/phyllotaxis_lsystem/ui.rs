@@ -12,7 +12,7 @@ use oxidizemath::biology::phyllotaxis::MAX_PRIMORDIA;
 impl PhyllotaxisLSystemTool {
     pub(super) fn render_studio(&mut self, ui: &mut egui::Ui) {
         self.draw_side_panel(ui);
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.draw_telemetry_strip(ui);
             ui.add_space(4.0);
             self.draw_botanical_canvas(ui);

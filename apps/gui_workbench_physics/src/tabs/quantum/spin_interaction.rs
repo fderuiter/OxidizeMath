@@ -290,7 +290,7 @@ impl SpinVisualizer {
         ey: f64,
         ez: f64,
     ) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
             let dark_mode = ui.visuals().dark_mode;
             self.populate_scene(ex, ey, ez, palette.graph_edge, palette.accent, dark_mode);

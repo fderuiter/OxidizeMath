@@ -46,7 +46,7 @@ fn draw_top_left_nav_pill(
 ) -> bool {
     let mut reset_clicked = false;
     let pos = rect.left_top() + egui::vec2(12.0, 12.0);
-    let area_resp = egui::Area::new(ui.id().with("vol_hud_top_left"))
+    let area_resp = egui::Area::new(ui.scope_id().with("vol_hud_top_left"))
         .order(egui::Order::Foreground)
         .fixed_pos(pos)
         .movable(false)
@@ -109,7 +109,7 @@ fn draw_top_right_bounds_and_projection(
         ProjectionMode::Parallel => "PARALLEL ORTHO",
     };
     let anchor = rect.right_top() + egui::vec2(-12.0, 12.0);
-    let area_resp = egui::Area::new(ui.id().with("vol_hud_top_right"))
+    let area_resp = egui::Area::new(ui.scope_id().with("vol_hud_top_right"))
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::RIGHT_TOP)
         .fixed_pos(anchor)
@@ -170,7 +170,7 @@ fn draw_bottom_left_xyz_gizmo(
     palette: &SemanticPalette,
 ) {
     let anchor = rect.left_bottom() + egui::vec2(12.0, -12.0);
-    egui::Area::new(ui.id().with("vol_hud_xyz_gizmo"))
+    egui::Area::new(ui.scope_id().with("vol_hud_xyz_gizmo"))
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::LEFT_BOTTOM)
         .fixed_pos(anchor)
@@ -232,7 +232,7 @@ fn draw_bottom_right_telemetry_pill(
         palette.success
     };
     let anchor = rect.right_bottom() + egui::vec2(-12.0, -12.0);
-    egui::Area::new(ui.id().with("vol_hud_telemetry"))
+    egui::Area::new(ui.scope_id().with("vol_hud_telemetry"))
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::RIGHT_BOTTOM)
         .fixed_pos(anchor)

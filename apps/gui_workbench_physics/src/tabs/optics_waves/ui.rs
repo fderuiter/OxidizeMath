@@ -36,7 +36,7 @@ impl OpticsWaveTool {
 
     fn sync_texture(&mut self, ctx: &egui::Context) {
         let high_contrast =
-            ThemeMode::from_visuals(&ctx.style().visuals) == ThemeMode::HighContrast;
+            ThemeMode::from_visuals(&ctx.global_style().visuals) == ThemeMode::HighContrast;
         self.pull_latest_worker_snapshot();
         if !self.dirty && self.texture.is_some() {
             return;
@@ -62,17 +62,13 @@ impl OpticsWaveTool {
                     show_irradiance,
                     high_contrast,
                 });
-                self.pixels = recolored.pixels;
+                self.pixels = recolored.pixels().to_vec();
             }
         }
         if self.pixels.len() != self.grid_size * self.grid_size {
             return;
         }
-        let image = ColorImage {
-            size: [self.grid_size, self.grid_size],
-            pixels: self.pixels.clone(),
-            ..Default::default()
-        };
+        let image = ColorImage::new([self.grid_size, self.grid_size], self.pixels.clone());
         let opts = egui::TextureOptions::LINEAR;
         if let Some(tex) = &mut self.texture {
             tex.set(image, opts);
@@ -243,7 +239,7 @@ impl OpticsWaveTool {
 
     pub(crate) fn draw_canvas(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.sync_texture(&ctx);
             egui_plot::commands::CommandRegistryData::register(
                 &ctx,

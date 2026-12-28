@@ -41,7 +41,7 @@ impl AccessibleHoverText for Response {
                 let visual = match widget_text {
                     WidgetText::LayoutJob(_) | WidgetText::Galley(_) => widget_text,
                     _ => {
-                        let style = self.ctx.style();
+                        let style = self.ctx.global_style();
                         let font_id = eframe::egui::TextStyle::Body.resolve(&style);
                         let color = style.visuals.text_color();
                         WidgetText::from(plot_workbench::parse_prose_with_font(
@@ -70,7 +70,7 @@ impl AccessibleTheoryHover for Response {
         show_accessible_widget_tooltip(
             &self,
             || {
-                let style = self.ctx.style();
+                let style = self.ctx.global_style();
                 let font_id = eframe::egui::TextStyle::Body.resolve(&style);
                 let color = style.visuals.text_color();
                 let visual = WidgetText::from(plot_workbench::parse_prose_with_font(

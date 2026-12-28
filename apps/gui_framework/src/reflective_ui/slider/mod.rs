@@ -76,8 +76,8 @@ impl<'a> AnimatedSlider<'a> {
     }
 
     /// Sets the ID salt used for storing animation state and soft bounds in `egui` memory.
-    pub fn id_salt(mut self, salt: impl std::hash::Hash) -> Self {
-        self.id_salt = Some(egui::Id::new(salt));
+    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
+        self.id_salt = Some(egui::Id::unique(salt));
         self
     }
 
@@ -224,7 +224,7 @@ fn dispatch_play_status(ui: &egui::Ui, id: egui::Id, label: &str, now_playing: b
         d.insert_temp(
             id.with("play_button_info"),
             egui::WidgetInfo::selected(
-                egui::WidgetType::Button,
+                egui::Role::Button,
                 ui.is_enabled(),
                 now_playing,
                 next_label,
@@ -245,7 +245,7 @@ fn render_play_button(
     let button_text = if state.playing { "⏸" } else { "▶" };
     let button_label = format_play_label(label, state.playing);
     let play_info = egui::WidgetInfo::selected(
-        egui::WidgetType::Button,
+        egui::Role::Button,
         ui.is_enabled(),
         state.playing,
         &button_label,
