@@ -29,6 +29,9 @@ impl eframe::Storage for WasmMemoryStorage {
         self.entries.insert(key.to_string(), value);
     }
 
+    fn remove_string(&mut self, key: &str) {
+        self.entries.remove(key);
+    }
     fn flush(&mut self) {}
 }
 

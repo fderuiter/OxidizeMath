@@ -33,7 +33,7 @@ pub(crate) fn show_quantum_stats_inside(
             });
         });
 
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         render_central_panel(tool, ui);
     });
 }

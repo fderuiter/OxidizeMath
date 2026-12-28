@@ -198,7 +198,7 @@ impl InteractiveTool for TokenizationTool {
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading("Tokenization & Input Embeddings");
             ui.label(
                 "Explore how text is broken down into discrete tokens and mapped \

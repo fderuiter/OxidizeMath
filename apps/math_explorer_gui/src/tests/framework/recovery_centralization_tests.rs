@@ -19,7 +19,7 @@ fn run_frame(ctx: &egui::Context, fw: &mut SimulationFramework, domain: &str) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |c| fw.show(c, domain));
+    let _ = gui_framework::headless::run(ctx, raw, |c| fw.show(c, domain));
 }
 
 struct FaultingTestRunner {

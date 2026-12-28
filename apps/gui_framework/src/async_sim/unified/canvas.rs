@@ -206,8 +206,8 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
             }
         }
 
-        let width = texture.size()[0] as f32;
-        let height = texture.size()[1] as f32;
+        let width = texture.resolution()[0] as f32;
+        let height = texture.resolution()[1] as f32;
         let allow_pan = !M::supports_spatial_brush() || !self.brush_kit.is_sculpting();
         let mut brush_frame: Option<PlotBrushFrame> = None;
         let visuals = ui.visuals().clone();
@@ -349,7 +349,7 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
 
     pub(super) fn draw_central_panel(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let (handled, strokes) = M::custom_central_panel_with_brush(
                 ui,
                 self.controller.latest_snapshot(),
@@ -359,7 +359,7 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
                 if !strokes.is_empty() {
                     let resp = ui.interact(
                         ui.min_rect(),
-                        ui.id().with("unified_custom_brush"),
+                        ui.scope_id().with("unified_custom_brush"),
                         egui::Sense::hover(),
                     );
                     for stroke in strokes {

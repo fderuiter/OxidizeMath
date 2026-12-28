@@ -18,19 +18,19 @@
         "signature": "impl AllenCahn2D { pub fn spatial_mean (& self) -> f64 }"
       },
       {
-        "signature": "impl AllenCahn2D { pub fn step_explicit < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl AllenCahn2D { pub fn step_explicit < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl AllenCahn2D { pub fn step_split < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) }"
+        "signature": "impl AllenCahn2D { pub fn step_split < R : Rng + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R) }"
       },
       {
         "signature": "impl AllenCahn2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
       },
       {
-        "signature": "impl AllenCahn2D { pub fn try_step_explicit < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl AllenCahn2D { pub fn try_step_explicit < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
-        "signature": "impl AllenCahn2D { pub fn try_step_split < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl AllenCahn2D { pub fn try_step_split < R : Rng + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "pub fn ginzburg_landau_free_energy_2d (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> f64"
@@ -53,7 +53,7 @@
         "signature": "impl CahnHilliard2D { pub fn ginzburg_landau_energy (& self) -> f64 }"
       },
       {
-        "signature": "impl CahnHilliard2D { pub fn init_spinodal_perturbation < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) }"
+        "signature": "impl CahnHilliard2D { pub fn init_spinodal_perturbation < R : Rng + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) }"
       },
       {
         "signature": "impl CahnHilliard2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
@@ -62,22 +62,22 @@
         "signature": "impl CahnHilliard2D { pub fn spatial_mean (& self) -> f64 }"
       },
       {
-        "signature": "impl CahnHilliard2D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl CahnHilliard2D { pub fn step_fourier_dealiased < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl CahnHilliard2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl CahnHilliard2D { pub fn step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl CahnHilliard2D { pub fn try_init_spinodal_perturbation < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl CahnHilliard2D { pub fn try_init_spinodal_perturbation < R : Rng + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "impl CahnHilliard2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
       },
       {
-        "signature": "impl CahnHilliard2D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl CahnHilliard2D { pub fn try_step_fourier_dealiased < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
-        "signature": "impl CahnHilliard2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl CahnHilliard2D { pub fn try_step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "pub struct CahnHilliard2D"
@@ -97,16 +97,16 @@
         "signature": "pub fn random_walk_1d_with_rng < R : Rng + ? Sized > (_ : usize , _ : & mut R) -> f64"
       },
       {
-        "signature": "pub fn step_overdamped_brownian_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> f64"
+        "signature": "pub fn step_overdamped_brownian_1d < R : math_rng :: Rng + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> f64"
       },
       {
-        "signature": "pub fn step_underdamped_langevin_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> (f64 , f64)"
+        "signature": "pub fn step_underdamped_langevin_1d < R : math_rng :: Rng + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> (f64 , f64)"
       },
       {
-        "signature": "pub fn try_step_overdamped_brownian_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , StatMechError >"
+        "signature": "pub fn try_step_overdamped_brownian_1d < R : math_rng :: Rng + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , StatMechError >"
       },
       {
-        "signature": "pub fn try_step_underdamped_langevin_1d < R : math_rng :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < (f64 , f64) , StatMechError >"
+        "signature": "pub fn try_step_underdamped_langevin_1d < R : math_rng :: Rng + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < (f64 , f64) , StatMechError >"
       }
     ],
     "domain_physics:src/physics/stat_mech/edwards_wilkinson.rs": [
@@ -126,19 +126,19 @@
         "signature": "impl EdwardsWilkinson1D { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
       },
       {
-        "signature": "impl EdwardsWilkinson1D { pub fn step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl EdwardsWilkinson1D { pub fn step_fourier < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl EdwardsWilkinson1D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl EdwardsWilkinson1D { pub fn step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
         "signature": "impl EdwardsWilkinson1D { pub fn try_new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
       },
       {
-        "signature": "impl EdwardsWilkinson1D { pub fn try_step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl EdwardsWilkinson1D { pub fn try_step_fourier < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
-        "signature": "impl EdwardsWilkinson1D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl EdwardsWilkinson1D { pub fn try_step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "impl EdwardsWilkinson2D { pub fn field (& self) -> & [f64] }"
@@ -150,19 +150,19 @@
         "signature": "impl EdwardsWilkinson2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
       },
       {
-        "signature": "impl EdwardsWilkinson2D { pub fn step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl EdwardsWilkinson2D { pub fn step_fourier < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl EdwardsWilkinson2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl EdwardsWilkinson2D { pub fn step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
         "signature": "impl EdwardsWilkinson2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
       },
       {
-        "signature": "impl EdwardsWilkinson2D { pub fn try_step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl EdwardsWilkinson2D { pub fn try_step_fourier < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
-        "signature": "impl EdwardsWilkinson2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl EdwardsWilkinson2D { pub fn try_step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "pub fn interface_roughness (_ : & [f64]) -> f64"
@@ -407,10 +407,10 @@
         "signature": "impl KpzModel1D { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
       },
       {
-        "signature": "impl KpzModel1D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl KpzModel1D { pub fn step_fourier_dealiased < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl KpzModel1D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl KpzModel1D { pub fn step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
         "signature": "impl KpzModel1D { pub fn try_mean_slope_squared (& self) -> Result < f64 , StatMechError > }"
@@ -419,10 +419,10 @@
         "signature": "impl KpzModel1D { pub fn try_new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
       },
       {
-        "signature": "impl KpzModel1D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl KpzModel1D { pub fn try_step_fourier_dealiased < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
-        "signature": "impl KpzModel1D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl KpzModel1D { pub fn try_step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "impl KpzModel2D { pub fn field (& self) -> & [f64] }"
@@ -440,19 +440,19 @@
         "signature": "impl KpzModel2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
       },
       {
-        "signature": "impl KpzModel2D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl KpzModel2D { pub fn step_fourier_dealiased < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
-        "signature": "impl KpzModel2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+        "signature": "impl KpzModel2D { pub fn step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
       },
       {
         "signature": "impl KpzModel2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
       },
       {
-        "signature": "impl KpzModel2D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl KpzModel2D { pub fn try_step_fourier_dealiased < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
-        "signature": "impl KpzModel2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+        "signature": "impl KpzModel2D { pub fn try_step_stencil < R : Rng + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
       },
       {
         "signature": "pub struct KpzModel1D"

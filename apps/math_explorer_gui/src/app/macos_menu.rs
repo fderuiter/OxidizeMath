@@ -386,11 +386,11 @@ mod tests {
         use muda::accelerator::{Accelerator, Code, Modifiers};
         assert_eq!(
             edit::undo_accelerator(),
-            Accelerator::new(Some(Modifiers::SUPER), Code::KeyZ)
+            Accelerator::new(Modifiers::META, Code::KeyZ)
         );
         assert_eq!(
             edit::redo_accelerator(),
-            Accelerator::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyZ)
+            Accelerator::new(Modifiers::META | Modifiers::SHIFT, Code::KeyZ)
         );
     }
 }

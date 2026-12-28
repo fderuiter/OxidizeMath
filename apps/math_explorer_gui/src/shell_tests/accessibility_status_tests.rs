@@ -127,7 +127,8 @@ fn focus_ak_node_events(target: egui::accesskit::NodeId) -> Vec<egui::Event> {
     vec![egui::Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Focus,
-            target,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: target,
             data: None,
         },
     )]
@@ -139,7 +140,7 @@ fn run_reset_fw_frame(
     hover: Option<egui::Pos2>,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(input_with(hover, events, 1.0 / 60.0), |ctx| {
+    gui_framework::headless::run(ctx, input_with(hover, events, 1.0 / 60.0), |ctx| {
         sync_context_live_messages(ctx, true);
         fw.show(ctx, "reset_status_fw");
         sync_context_live_messages(ctx, false);
@@ -197,18 +198,20 @@ fn run_transport_ui(
     hover: Option<egui::Pos2>,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(input_with(hover, events, 1.0 / 60.0), |ctx| {
+    gui_framework::headless::run(ctx, input_with(hover, events, 1.0 / 60.0), |ctx| {
         sync_context_live_messages(ctx, true);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let action = PlaybackTransport::in_thread("a11y_transport", "SIR", *is_playing)
-                .can_step(true)
-                .can_reset(true)
-                .show(ui);
-            match action {
-                Some(PlaybackAction::Play) => *is_playing = true,
-                Some(PlaybackAction::Pause) => *is_playing = false,
-                _ => {}
-            }
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let action = PlaybackTransport::in_thread("a11y_transport", "SIR", *is_playing)
+                    .can_step(true)
+                    .can_reset(true)
+                    .show(ui);
+                match action {
+                    Some(PlaybackAction::Play) => *is_playing = true,
+                    Some(PlaybackAction::Pause) => *is_playing = false,
+                    _ => {}
+                }
+            })
         });
         sync_context_live_messages(ctx, false);
     })
@@ -269,11 +272,13 @@ fn run_animated_slider_ui(
     hover: Option<egui::Pos2>,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(input_with(hover, events, 1.0 / 60.0), |ctx| {
+    gui_framework::headless::run(ctx, input_with(hover, events, 1.0 / 60.0), |ctx| {
         crate::reflective_ui::slider::reset_frame_sweep_flags(ctx);
         sync_context_live_messages(ctx, true);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(AnimatedSlider::new(val, 0.0..=10.0).text("damping"));
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                ui.add(AnimatedSlider::new(val, 0.0..=10.0).text("damping"));
+            })
         });
         sync_context_live_messages(ctx, false);
     })
@@ -329,7 +334,7 @@ fn run_algo_canvas_frame(
     hover: Option<egui::Pos2>,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(input_with(hover, events, 1.0 / 60.0), |ctx| {
+    gui_framework::headless::run(ctx, input_with(hover, events, 1.0 / 60.0), |ctx| {
         sync_context_live_messages(ctx, true);
         tool.show(ctx);
         sync_context_live_messages(ctx, false);
@@ -396,8 +401,8 @@ fn run_app_shortcut_frame(
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
     use eframe::App as _;
-    ctx.run(input_with(hover, events, 1.0 / 60.0), |ctx| {
-        app.update(ctx, frame);
+    gui_framework::headless::run(ctx, input_with(hover, events, 1.0 / 60.0), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, frame));
     })
 }
 

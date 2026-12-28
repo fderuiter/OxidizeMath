@@ -50,12 +50,10 @@ fn make_stroke(start: [f64; 2], end: [f64; 2], radius: f64, mode: BrushMode) -> 
 
 fn send_brush_stroke(tool: &mut dyn InteractiveTool, stroke: BrushStroke) {
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let (_, resp) = ui.allocate_exact_size(egui::vec2(200.0, 100.0), egui::Sense::click());
-            let ic = InteractionContext::from_brush_stroke(&resp, stroke);
-            tool.on_brush(&ic);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let (_, resp) = ui.allocate_exact_size(egui::vec2(200.0, 100.0), egui::Sense::click());
+        let ic = InteractionContext::from_brush_stroke(&resp, stroke);
+        tool.on_brush(&ic);
     });
 }
 
@@ -88,7 +86,7 @@ fn test_lbm_on_brush_y_alignment() {
     poll_until(WORKER_POLL_TIMEOUT, || {
         let _ = tool.controller.update();
         tool.export_raster_image()
-            .is_some_and(|img| img.pixels[25 * LBM_WIDTH + 30] != obs_color)
+            .is_some_and(|img| img.pixels()[25 * LBM_WIDTH + 30] != obs_color)
     });
 
     send_brush_stroke(
@@ -98,13 +96,13 @@ fn test_lbm_on_brush_y_alignment() {
     poll_until(WORKER_POLL_TIMEOUT, || {
         let _ = tool.controller.update();
         tool.export_raster_image()
-            .is_some_and(|img| img.pixels[41 * LBM_WIDTH + 20] == obs_color)
+            .is_some_and(|img| img.pixels()[41 * LBM_WIDTH + 20] == obs_color)
     });
 
     let img = tool.export_raster_image().expect("LBM raster image");
-    assert_eq!(img.size, [LBM_WIDTH, LBM_HEIGHT]);
-    let bottom_px = img.pixels[41 * LBM_WIDTH + 20];
-    let mirrored_top_px = img.pixels[8 * LBM_WIDTH + 20];
+    assert_eq!(img.resolution(), [LBM_WIDTH, LBM_HEIGHT]);
+    let bottom_px = img.pixels()[41 * LBM_WIDTH + 20];
+    let mirrored_top_px = img.pixels()[8 * LBM_WIDTH + 20];
     assert_eq!(bottom_px, obs_color);
     assert_ne!(mirrored_top_px, obs_color);
 }
@@ -182,13 +180,13 @@ fn test_morphogenesis_on_brush_y_alignment_maze_and_url_roundtrip() {
     poll_until(WORKER_POLL_TIMEOUT, || {
         let _ = tool.worker.update();
         tool.export_raster_image()
-            .is_some_and(|img| img.pixels[87 * 100 + 15] == wall_color)
+            .is_some_and(|img| img.pixels()[87 * 100 + 15] == wall_color)
     });
 
     let img = tool.export_raster_image().expect("Morpho raster image");
-    assert_eq!(img.size, [100, 100]);
+    assert_eq!(img.resolution(), [100, 100]);
     assert_eq!(
-        img.pixels[87 * 100 + 15],
+        img.pixels()[87 * 100 + 15],
         wall_color,
         "Morphogenesis wall at plot_y = 12.5 must align with visual row 87"
     );
@@ -413,7 +411,7 @@ fn export_tool_png(tool: Box<dyn InteractiveTool>, path: &str) {
         screen_rect: Some(rect),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::export_queue::ExportFormat::Png);

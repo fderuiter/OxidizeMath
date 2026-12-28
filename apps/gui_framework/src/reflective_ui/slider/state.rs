@@ -88,8 +88,8 @@ pub fn resolve_scoped_slider_id(ui: &egui::Ui, id_salt: Option<egui::Id>, label:
     match id_salt {
         Some(raw_id) => {
             let scope_key = ui.ctx().data(|d| {
-                let pane = d.get_temp::<usize>(egui::Id::new("CURRENT_RENDERING_PANE"));
-                let owner = d.get_temp::<u64>(egui::Id::new("SCOPED_ANIMATED_SLIDER_OWNER"));
+                let pane = d.get_temp::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE"));
+                let owner = d.get_temp::<u64>(egui::Id::unique("SCOPED_ANIMATED_SLIDER_OWNER"));
                 (pane, owner)
             });
             if scope_key.0.is_some() || scope_key.1.is_some() {
@@ -125,7 +125,7 @@ const SLIDER_ID_REGISTRY_KEY: &str = "ANIMATED_SLIDER_ID_REGISTRY";
 
 fn register_persisted_slider_id(ctx: &egui::Context, id: egui::Id) {
     ctx.data_mut(|d| {
-        let key = egui::Id::new(SLIDER_ID_REGISTRY_KEY);
+        let key = egui::Id::unique(SLIDER_ID_REGISTRY_KEY);
         let mut ids = d.get_temp::<Vec<egui::Id>>(key).unwrap_or_default();
         if !ids.contains(&id) {
             ids.push(id);
@@ -169,7 +169,7 @@ pub struct SliderRecoverySnapshot {
 #[must_use]
 pub fn capture_slider_recovery_snapshot(ctx: &egui::Context) -> SliderRecoverySnapshot {
     let ids = ctx
-        .data(|d| d.get_temp::<Vec<egui::Id>>(egui::Id::new(SLIDER_ID_REGISTRY_KEY)))
+        .data(|d| d.get_temp::<Vec<egui::Id>>(egui::Id::unique(SLIDER_ID_REGISTRY_KEY)))
         .unwrap_or_default();
     let mut snapshot = SliderRecoverySnapshot::default();
     ctx.data_mut(|d| {
@@ -221,8 +221,8 @@ pub fn reset_frame_sweep_flags(ctx: &egui::Context) {
         mutation_count: 0,
     };
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(ROOT_SWEEP_FLAGS_KEY), flags);
-        d.insert_temp(egui::Id::new(LIVE_SWEEP_FLAGS_KEY), flags);
+        d.insert_temp(egui::Id::unique(ROOT_SWEEP_FLAGS_KEY), flags);
+        d.insert_temp(egui::Id::unique(LIVE_SWEEP_FLAGS_KEY), flags);
     });
 }
 
@@ -234,7 +234,7 @@ pub fn begin_pane_sweep_scope(ctx: &egui::Context, pane_idx: usize) {
         mutation_count: 0,
     };
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new((PANE_SWEEP_FLAGS_KEY, pane_idx)), flags);
+        d.insert_temp(egui::Id::unique((PANE_SWEEP_FLAGS_KEY, pane_idx)), flags);
     });
 }
 
@@ -243,11 +243,11 @@ pub fn merge_pane_sweep_flags(ctx: &egui::Context, pane_idx: usize) {
     let pass_nr = ctx.cumulative_pass_nr();
     ctx.data_mut(|d| {
         let Some(pane_flags) =
-            d.remove_temp::<SweepFrameFlags>(egui::Id::new((PANE_SWEEP_FLAGS_KEY, pane_idx)))
+            d.remove_temp::<SweepFrameFlags>(egui::Id::unique((PANE_SWEEP_FLAGS_KEY, pane_idx)))
         else {
             return;
         };
-        let root_id = egui::Id::new(ROOT_SWEEP_FLAGS_KEY);
+        let root_id = egui::Id::unique(ROOT_SWEEP_FLAGS_KEY);
         let mut root = d.get_temp::<SweepFrameFlags>(root_id).unwrap_or_default();
         if root.pass_nr != Some(pass_nr) {
             root = SweepFrameFlags {
@@ -279,7 +279,7 @@ fn read_valid_flags(ctx: &egui::Context, id: egui::Id) -> SweepFrameFlags {
 /// Returns the merged count of actively playing `AnimatedSlider` sweeps in the root context.
 #[must_use]
 pub fn active_sweep_count(ctx: &egui::Context) -> usize {
-    read_valid_flags(ctx, egui::Id::new(ROOT_SWEEP_FLAGS_KEY)).active_sweep_count
+    read_valid_flags(ctx, egui::Id::unique(ROOT_SWEEP_FLAGS_KEY)).active_sweep_count
 }
 
 /// Returns `true` when at least one `AnimatedSlider` sweep is active on the current frame.
@@ -291,7 +291,7 @@ pub fn has_active_sweeps(ctx: &egui::Context) -> bool {
 /// Returns the merged count of `AnimatedSlider` sweep mutations in the root context.
 #[must_use]
 pub fn frame_sweep_mutation_count(ctx: &egui::Context) -> u64 {
-    read_valid_flags(ctx, egui::Id::new(ROOT_SWEEP_FLAGS_KEY)).mutation_count
+    read_valid_flags(ctx, egui::Id::unique(ROOT_SWEEP_FLAGS_KEY)).mutation_count
 }
 
 /// Returns `true` when at least one `AnimatedSlider` sweep mutated a bound value this frame.
@@ -303,7 +303,7 @@ pub fn has_sweep_mutation(ctx: &egui::Context) -> bool {
 /// Returns the live intra-pass count of actively playing `AnimatedSlider` sweeps.
 #[must_use]
 pub fn live_active_sweep_count(ctx: &egui::Context) -> usize {
-    read_valid_flags(ctx, egui::Id::new(LIVE_SWEEP_FLAGS_KEY)).active_sweep_count
+    read_valid_flags(ctx, egui::Id::unique(LIVE_SWEEP_FLAGS_KEY)).active_sweep_count
 }
 
 /// Returns the count of actively playing `AnimatedSlider` sweeps recorded during the current
@@ -313,10 +313,10 @@ pub fn current_pass_active_sweep_count(ctx: &egui::Context) -> usize {
     let current_pass = ctx.cumulative_pass_nr();
     ctx.data(|d| {
         let target_id = d
-            .get_temp::<usize>(egui::Id::new("CURRENT_RENDERING_PANE"))
-            .map(|p| egui::Id::new((PANE_SWEEP_FLAGS_KEY, p)))
+            .get_temp::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE"))
+            .map(|p| egui::Id::unique((PANE_SWEEP_FLAGS_KEY, p)))
             .filter(|pane_id| d.get_temp::<SweepFrameFlags>(*pane_id).is_some())
-            .unwrap_or_else(|| egui::Id::new(LIVE_SWEEP_FLAGS_KEY));
+            .unwrap_or_else(|| egui::Id::unique(LIVE_SWEEP_FLAGS_KEY));
         d.get_temp::<SweepFrameFlags>(target_id)
     })
     .filter(|f| f.pass_nr == Some(current_pass))
@@ -326,7 +326,7 @@ pub fn current_pass_active_sweep_count(ctx: &egui::Context) -> usize {
 /// Returns the live intra-pass count of `AnimatedSlider` parameter mutations.
 #[must_use]
 pub fn live_sweep_mutation_count(ctx: &egui::Context) -> u64 {
-    read_valid_flags(ctx, egui::Id::new(LIVE_SWEEP_FLAGS_KEY)).mutation_count
+    read_valid_flags(ctx, egui::Id::unique(LIVE_SWEEP_FLAGS_KEY)).mutation_count
 }
 
 pub(super) fn record_slider_frame(ctx: &egui::Context, playing: bool, mutated: bool) {
@@ -334,7 +334,7 @@ pub(super) fn record_slider_frame(ctx: &egui::Context, playing: bool, mutated: b
     let add_active = usize::from(playing);
     let add_mut = u64::from(mutated);
     ctx.data_mut(|d| {
-        let live_id = egui::Id::new(LIVE_SWEEP_FLAGS_KEY);
+        let live_id = egui::Id::unique(LIVE_SWEEP_FLAGS_KEY);
         let mut live = d.get_temp::<SweepFrameFlags>(live_id).unwrap_or_default();
         if live.pass_nr != Some(pass_nr) {
             live = SweepFrameFlags {
@@ -348,10 +348,10 @@ pub(super) fn record_slider_frame(ctx: &egui::Context, playing: bool, mutated: b
         d.insert_temp(live_id, live);
 
         let target_id = d
-            .get_temp::<usize>(egui::Id::new("CURRENT_RENDERING_PANE"))
-            .map(|p| egui::Id::new((PANE_SWEEP_FLAGS_KEY, p)))
+            .get_temp::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE"))
+            .map(|p| egui::Id::unique((PANE_SWEEP_FLAGS_KEY, p)))
             .filter(|pane_id| d.get_temp::<SweepFrameFlags>(*pane_id).is_some())
-            .unwrap_or_else(|| egui::Id::new(ROOT_SWEEP_FLAGS_KEY));
+            .unwrap_or_else(|| egui::Id::unique(ROOT_SWEEP_FLAGS_KEY));
         let mut flags = d.get_temp::<SweepFrameFlags>(target_id).unwrap_or_default();
         if flags.pass_nr != Some(pass_nr) {
             flags = SweepFrameFlags {

@@ -13,6 +13,8 @@ pub use self::queue::{
     parse_immediate_csv_overlay, process_plot_csv_import,
 };
 #[cfg(target_arch = "wasm32")]
+pub(crate) use self::wasm::import_browser_csv_file;
+#[cfg(target_arch = "wasm32")]
 pub use self::wasm::{
     PickerOutcome, download_browser_file, open_browser_file_picker, request_browser_repaint,
 };
@@ -201,7 +203,7 @@ mod tests {
     #[test]
     fn test_trigger_import_and_sanitize_filename() {
         let ctx = egui::Context::default();
-        let plot_id = egui::Id::new("csv_import_test");
+        let plot_id = egui::Id::unique("csv_import_test");
         let _ = take_test_import_triggers();
         trigger_import_csv_for_plot(&ctx, plot_id);
         assert_eq!(take_test_import_triggers(), vec![plot_id]);
@@ -259,7 +261,7 @@ mod wasm_tests {
         );
 
         let ctx = egui::Context::default();
-        let plot_id = egui::Id::new("wasm_browser_csv_import_plot");
+        let plot_id = egui::Id::unique("wasm_browser_csv_import_plot");
         let _ = drain_imported_datasets(plot_id);
         let _ = drain_import_status(plot_id);
         trigger_import_csv_for_plot(&ctx, plot_id);

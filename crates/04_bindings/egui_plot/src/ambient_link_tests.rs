@@ -17,49 +17,56 @@ fn run_dual_linked_plots(
     let mut b0 = PlotBounds::NOTHING;
     let mut b1 = PlotBounds::NOTHING;
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 500.0));
-    let out = ctx.run(
+    let out = crate::run_headless(
+        ctx,
         RawInput {
             screen_rect: Some(screen),
             events,
             ..Default::default()
         },
         |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                ui.columns(2, |cols| {
-                    cols[0].push_id("pane_left", |p0_ui| {
-                        let plot_id = p0_ui.make_persistent_id(egui::Id::new("comparison_2d_plot"));
-                        if reset_pane0 {
-                            p0_ui
-                                .ctx()
-                                .data_mut(|d| d.insert_temp(plot_id.with("reset_view"), true));
-                        }
-                        let resp = Plot::new("comparison_2d_plot")
-                            .width(440.0)
-                            .height(360.0)
-                            .show(p0_ui, |plot_ui| {
-                                plot_ui.line(Line::new(
-                                    "curve",
-                                    vec![[0.0, 0.0], [5.0, pane0_peak], [10.0, 2.0]],
-                                ));
-                                if zoom_pane0 {
-                                    plot_ui.zoom_bounds(Vec2::splat(2.0), PlotPoint::new(5.0, 5.0));
-                                }
-                            });
-                        b0 = *resp.transform.bounds();
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    ui.columns(2, |cols| {
+                        cols[0].push_id("pane_left", |p0_ui| {
+                            let plot_id =
+                                p0_ui.make_persistent_id(egui::Id::unique("comparison_2d_plot"));
+                            if reset_pane0 {
+                                p0_ui
+                                    .ctx()
+                                    .data_mut(|d| d.insert_temp(plot_id.with("reset_view"), true));
+                            }
+                            let resp = Plot::new("comparison_2d_plot")
+                                .width(440.0)
+                                .height(360.0)
+                                .show(p0_ui, |plot_ui| {
+                                    plot_ui.line(Line::new(
+                                        "curve",
+                                        vec![[0.0, 0.0], [5.0, pane0_peak], [10.0, 2.0]],
+                                    ));
+                                    if zoom_pane0 {
+                                        plot_ui.zoom_bounds(
+                                            Vec2::splat(2.0),
+                                            PlotPoint::new(5.0, 5.0),
+                                        );
+                                    }
+                                });
+                            b0 = *resp.transform.bounds();
+                        });
+                        cols[1].push_id("pane_right", |p1_ui| {
+                            let resp = Plot::new("comparison_2d_plot")
+                                .width(440.0)
+                                .height(360.0)
+                                .show(p1_ui, |plot_ui| {
+                                    plot_ui.line(Line::new(
+                                        "curve",
+                                        vec![[0.0, 0.0], [5.0, pane1_peak], [10.0, 4.0]],
+                                    ));
+                                });
+                            b1 = *resp.transform.bounds();
+                        });
                     });
-                    cols[1].push_id("pane_right", |p1_ui| {
-                        let resp = Plot::new("comparison_2d_plot")
-                            .width(440.0)
-                            .height(360.0)
-                            .show(p1_ui, |plot_ui| {
-                                plot_ui.line(Line::new(
-                                    "curve",
-                                    vec![[0.0, 0.0], [5.0, pane1_peak], [10.0, 4.0]],
-                                ));
-                            });
-                        b1 = *resp.transform.bounds();
-                    });
-                });
+                })
             });
         },
     );
@@ -127,48 +134,51 @@ fn test_ambient_link_excludes_locked_3d_and_axis_hidden_raster_plots() {
     let mut bounds_2d = PlotBounds::NOTHING;
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 500.0));
     for _ in 0..2 {
-        let _ = ctx.run(
+        let _ = crate::run_headless(
+            &ctx,
             RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()
             },
             |c| {
-                egui::CentralPanel::default().show(c, |ui| {
-                    ui.push_id("pane_2d", |u0| {
-                        let resp = Plot::new("shared_id").show(u0, |pui| {
-                            pui.line(Line::new("2d", vec![[0.0, 0.0], [10.0, 20.0]]));
+                c.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        ui.push_id("pane_2d", |u0| {
+                            let resp = Plot::new("shared_id").show(u0, |pui| {
+                                pui.line(Line::new("2d", vec![[0.0, 0.0], [10.0, 20.0]]));
+                            });
+                            bounds_2d = *resp.transform.bounds();
                         });
-                        bounds_2d = *resp.transform.bounds();
-                    });
-                    ui.push_id("pane_3d_locked", |u1| {
-                        Plot::new("shared_id")
-                            .allow_drag(false)
-                            .allow_zoom(false)
-                            .allow_scroll(false)
-                            .allow_boxed_zoom(false)
-                            .show_navigation_controls(false)
-                            .show(u1, |pui| {
-                                pui.line(Line::new(
-                                    "3d_proj",
-                                    vec![[-5000.0, -5000.0], [5000.0, 5000.0]],
-                                ));
-                            });
-                    });
-                    ui.push_id("pane_raster_hidden_axes", |u2| {
-                        Plot::new("shared_id")
-                            .show_axes([false, false])
-                            .allow_drag(false)
-                            .allow_zoom(false)
-                            .allow_scroll(false)
-                            .show(u2, |pui| {
-                                pui.image(PlotImage::new(
-                                    "raster",
-                                    &tex,
-                                    PlotPoint::new(9000.0, 9000.0),
-                                    vec2(1000.0, 1000.0),
-                                ));
-                            });
-                    });
+                        ui.push_id("pane_3d_locked", |u1| {
+                            Plot::new("shared_id")
+                                .allow_drag(false)
+                                .allow_zoom(false)
+                                .allow_scroll(false)
+                                .allow_boxed_zoom(false)
+                                .show_navigation_controls(false)
+                                .show(u1, |pui| {
+                                    pui.line(Line::new(
+                                        "3d_proj",
+                                        vec![[-5000.0, -5000.0], [5000.0, 5000.0]],
+                                    ));
+                                });
+                        });
+                        ui.push_id("pane_raster_hidden_axes", |u2| {
+                            Plot::new("shared_id")
+                                .show_axes([false, false])
+                                .allow_drag(false)
+                                .allow_zoom(false)
+                                .allow_scroll(false)
+                                .show(u2, |pui| {
+                                    pui.image(PlotImage::new(
+                                        "raster",
+                                        &tex,
+                                        PlotPoint::new(9000.0, 9000.0),
+                                        vec2(1000.0, 1000.0),
+                                    ));
+                                });
+                        });
+                    })
                 });
             },
         );

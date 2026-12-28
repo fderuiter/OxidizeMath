@@ -245,9 +245,9 @@ allowlist = [
 ]
 
 [[unused_dependencies]]
-crate = "oxidize_core"
-dependency = "getrandom"
-reason = "Activates the getrandom js backend feature on wasm32-unknown-unknown for rand without direct Rust imports"
+crate = "gui_framework"
+dependency = "winit"
+reason = "Activates winit default features (wayland-dlopen, client-side decorations) for native eframe without its wgpu default backend"
 
 [[unused_dependencies]]
 crate = "crates/04_bindings/markdown_tests"
@@ -313,22 +313,8 @@ allowed_licenses = [
     "Unlicense",
     "Zlib",
 ]
-max_duplicate_crate_families = 36
+max_duplicate_crate_families = 28
 max_host_duplicate_crate_families = 12
-
-[[security.ignored_advisories]]
-id = "RUSTSEC-2024-0436"
-crate = "paste"
-reason = "Informational unmaintained notice; transitive dependency required by nalgebra with no security vulnerability"
-review_by = "2027-05-01"
-expires_on = "2027-06-30"
-
-[[security.ignored_advisories]]
-id = "RUSTSEC-2024-0370"
-crate = "proc-macro-error"
-reason = "Informational unmaintained notice; compile-time proc-macro helper with no runtime or security impact"
-review_by = "2027-05-01"
-expires_on = "2027-06-30"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0192"
@@ -336,6 +322,13 @@ crate = "ttf-parser"
 reason = "Informational unmaintained notice; transitive font parser required by egui and ab_glyph"
 review_by = "2027-05-01"
 expires_on = "2027-06-30"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0724"
+crate = "zbus"
+reason = "Fixed in the locked 5.19.1 backport; the advisory range still lists only 6.9.0 as patched, so remove this entry once it is corrected"
+review_by = "2027-01-31"
+expires_on = "2027-02-28"
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2026-0370"

@@ -19,7 +19,7 @@ mod tests {
         let _ = tool.theory();
         let _ = tool.export_datasets();
         let _ = tool.export_figure_options();
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(ctx, eframe::egui::RawInput::default(), |ctx| {
             tool.show(ctx);
         });
     }
@@ -210,7 +210,8 @@ mod tests {
             let mut tool = (meta.build)();
             let ctx = eframe::egui::Context::default();
             ctx.enable_accesskit();
-            let out = ctx.run(
+            let out = gui_framework::headless::run(
+                &ctx,
                 eframe::egui::RawInput {
                     screen_rect,
                     ..Default::default()
@@ -265,7 +266,7 @@ mod tests {
             .unwrap()
             .theory()
             .theory_citation();
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_portal_registration");
         });
         let registered = oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(

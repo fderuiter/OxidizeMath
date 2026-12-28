@@ -19,9 +19,10 @@ fn test_ode_sensitivity_converges_and_stops_repainting_across_presets() {
     let mut tool = OdeSolverTool::default();
 
     // Exponential has 2 parameters (k, y0) -> converges in 1 frame, then settles on idle pass
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
-    let out_exp_idle = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
+    let out_exp_idle = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(!out_exp_idle.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
@@ -29,15 +30,15 @@ fn test_ode_sensitivity_converges_and_stops_repainting_across_presets() {
     // HarmonicOscillator has 3 parameters (k, y0, v0) -> converges in 2 frames
     tool.params.preset = OdePreset::HarmonicOscillator;
     tool.recalculate();
-    let out_osc_1 = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let out_osc_1 = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(!tool.analysis.sensitivity_engine.is_converged());
     assert!(out_osc_1.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
 
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
-    let out_osc_idle = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let out_osc_idle = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(!out_osc_idle.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
@@ -56,12 +57,12 @@ fn test_ode_sensitivity_invalidates_on_preset_solver_dt_time_and_custom_ast() {
         __ode
     };
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let baseline_rk4 = tool.analysis.sensitivity_engine.baseline_output;
 
     // 1. Solver method invalidation (RK4 -> Euler)
     tool.set_method(IntegrationMethod::Euler);
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let baseline_euler = tool.analysis.sensitivity_engine.baseline_output;
     assert!(
         (baseline_euler - baseline_rk4).abs() > 1e-6,
@@ -71,7 +72,7 @@ fn test_ode_sensitivity_invalidates_on_preset_solver_dt_time_and_custom_ast() {
     // 2. Step size (dt) invalidation
     tool.params.dt = 0.01;
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let baseline_small_dt = tool.analysis.sensitivity_engine.baseline_output;
     assert!(
         (baseline_small_dt - baseline_euler).abs() > 1e-5,
@@ -81,7 +82,7 @@ fn test_ode_sensitivity_invalidates_on_preset_solver_dt_time_and_custom_ast() {
     // 3. Total time invalidation
     tool.params.total_time = 5.0;
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let baseline_long_time = tool.analysis.sensitivity_engine.baseline_output;
     assert!(
         (baseline_long_time - baseline_small_dt).abs() > 0.1,
@@ -92,7 +93,7 @@ fn test_ode_sensitivity_invalidates_on_preset_solver_dt_time_and_custom_ast() {
     tool.params.preset = OdePreset::Custom;
     tool.custom.math_input.set_expression("-k * y");
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let baseline_decay_ast = tool.analysis.sensitivity_engine.baseline_output;
     assert!(
         baseline_decay_ast < baseline_long_time,
@@ -101,7 +102,7 @@ fn test_ode_sensitivity_invalidates_on_preset_solver_dt_time_and_custom_ast() {
 
     tool.custom.math_input.set_expression("2 * k * y");
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let baseline_growth_ast = tool.analysis.sensitivity_engine.baseline_output;
     assert!(
         baseline_growth_ast > baseline_decay_ast + 1.0,
@@ -132,9 +133,9 @@ fn test_ode_custom_multi_parameter_sensitivity_discovery_and_perturbation() {
     tool.recalculate();
 
     // 3 parameters (alpha, beta, y0) converge across 2 frames
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(!tool.analysis.sensitivity_engine.is_converged());
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
 
     let names: Vec<&str> = tool
@@ -161,12 +162,12 @@ fn test_ode_sensitivity_nan_initial_condition_converges_cleanly() {
     };
     tool.recalculate();
 
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(!tool.analysis.sensitivity_engine.is_converged());
 
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
-    let out_idle = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let out_idle = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(!out_idle.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
@@ -189,7 +190,7 @@ fn test_ode_custom_logistic_preset_yields_finite_sensitivity_metrics() {
     tool.recalculate();
 
     for _ in 0..3 {
-        let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
         if tool.analysis.sensitivity_engine.is_converged() {
             break;
         }
@@ -246,11 +247,11 @@ fn test_ode_sweep_defers_perturbations_then_settles_on_pause() {
         __ode
     };
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
     let pre_sweep_baseline = tool.analysis.sensitivity_engine.baseline_output;
 
-    let slider_id = egui::Id::new("ode_param_k_exp");
+    let slider_id = egui::Id::unique("ode_param_k_exp");
     save_slider_state(
         &ctx,
         slider_id,
@@ -263,7 +264,7 @@ fn test_ode_sweep_defers_perturbations_then_settles_on_pause() {
     for _ in 0..3 {
         let mut sweep_in = compact_input();
         sweep_in.predicted_dt = 0.05;
-        let _ = ctx.run(sweep_in, |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, sweep_in, |ctx| tool.show(ctx));
         assert!(tool.params.param_k > 0.4);
         assert_eq!(
             tool.analysis.sensitivity_engine.baseline_output,
@@ -284,7 +285,7 @@ fn test_ode_sweep_defers_perturbations_then_settles_on_pause() {
             sweep_mode: SweepMode::Increasing,
         },
     );
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
     assert_eq!(
         tool.analysis.sensitivity_engine.baseline_output.to_bits(),
@@ -305,18 +306,18 @@ fn test_ode_pointer_drag_defers_sensitivity_and_settles_on_release() {
         __ode
     };
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let settled_baseline = tool.analysis.sensitivity_engine.baseline_output;
 
     tool.params.param_k = 0.85;
     tool.recalculate();
-    let _ = ctx.run(pointer_button_input(true), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, pointer_button_input(true), |ctx| tool.show(ctx));
     assert_eq!(
         tool.analysis.sensitivity_engine.baseline_output,
         settled_baseline
     );
 
-    let _ = ctx.run(pointer_button_input(false), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, pointer_button_input(false), |ctx| tool.show(ctx));
     assert!(tool.analysis.sensitivity_engine.is_converged());
     assert_eq!(
         tool.analysis.sensitivity_engine.baseline_output.to_bits(),
@@ -343,7 +344,7 @@ fn test_ode_baseline_fallbacks_and_recovery_sensitivity_sync() {
         .math_input
         .set_params_map(&BTreeMap::from([("y0".to_string(), 0.5)]));
     custom_shadow.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| custom_shadow.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| custom_shadow.show(ctx));
     assert!(custom_shadow.analysis.sensitivity_engine.is_converged());
     assert!(custom_shadow
         .analysis
@@ -353,7 +354,7 @@ fn test_ode_baseline_fallbacks_and_recovery_sensitivity_sync() {
 
     custom_shadow.custom.math_input.set_expression("x * y");
     custom_shadow.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| custom_shadow.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| custom_shadow.show(ctx));
     assert!(custom_shadow.analysis.sensitivity_engine.is_converged());
 
     let mut div_tool = {
@@ -366,7 +367,7 @@ fn test_ode_baseline_fallbacks_and_recovery_sensitivity_sync() {
         __ode
     };
     div_tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| div_tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| div_tool.show(ctx));
     assert!(!div_tool
         .analysis
         .sensitivity_engine
@@ -405,15 +406,15 @@ fn test_ode_custom_gesture_timing_with_platform_instant() {
     };
     tool.custom.math_input.set_expression("-k * y * sin(t)");
     tool.recalculate();
-    let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
     let settled_before = tool.analysis.sensitivity_engine.baseline_output;
 
     let start = PlatformInstant::now();
-    let _ = ctx.run(pointer_button_input(true), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, pointer_button_input(true), |ctx| tool.show(ctx));
     for step_k in [1.2, 1.4, 1.6] {
         tool.params.param_k = step_k;
         tool.recalculate();
-        let _ = ctx.run(compact_input(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, compact_input(), |ctx| tool.show(ctx));
         assert_eq!(
             tool.analysis.sensitivity_engine.baseline_output,
             settled_before
@@ -422,7 +423,7 @@ fn test_ode_custom_gesture_timing_with_platform_instant() {
     let drag_elapsed = start.elapsed();
 
     let release_start = PlatformInstant::now();
-    let _ = ctx.run(pointer_button_input(false), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, pointer_button_input(false), |ctx| tool.show(ctx));
     let release_elapsed = release_start.elapsed();
     assert!(tool.analysis.sensitivity_engine.is_converged());
     assert_eq!(

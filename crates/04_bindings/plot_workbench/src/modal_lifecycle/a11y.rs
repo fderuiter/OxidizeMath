@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use egui::{Context, FullOutput, Id, Plugin, accesskit::NodeId};
+use egui::{Context, FullOutput, Id, Plugin, Ui, accesskit::NodeId};
 
 use super::active_top_modal_layer;
 
@@ -16,11 +16,11 @@ impl Plugin for ModalAccessKitIsolationPlugin {
         "egui_plot_modal_accesskit_isolation"
     }
 
-    fn on_end_pass(&mut self, ctx: &Context) {
-        self.active_modal_id = active_top_modal_layer(ctx).map(|layer| layer.id);
+    fn on_end_pass(&mut self, ui: &mut Ui) {
+        self.active_modal_id = active_top_modal_layer(ui.ctx()).map(|layer| layer.id);
     }
 
-    fn output_hook(&mut self, output: &mut FullOutput) {
+    fn output_hook(&mut self, _ctx: &Context, output: &mut FullOutput) {
         let Some(modal_id) = self.active_modal_id else {
             return;
         };

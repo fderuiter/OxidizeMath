@@ -18,8 +18,8 @@ fn wasm_vietoris_rips_3d_lorenz_takens_and_sculpt_roundtrip() {
     assert!(!tool.barcode_intervals.is_empty());
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
     assert!(tool.has_finite_parameters());
 

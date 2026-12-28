@@ -28,7 +28,7 @@ pub(crate) fn show_win_ratio_inside(tool: &mut WinRatioTool, ui: &mut egui::Ui) 
             register_scroll_area_a11y(ui.ctx(), s.id, "Win ratio controls", true, false);
         });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let s = egui::ScrollArea::vertical().show(ui, |ui| render_central_panel(tool, ui));
         register_scroll_area_a11y(ui.ctx(), s.id, "Win ratio workspace", true, false);
     });

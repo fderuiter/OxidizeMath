@@ -11,7 +11,7 @@ Zero-allocation Tier 0 `#![no_std]` foundation crate providing deterministic Cha
 `math_rng` sits at Tier 0 (`crates/00_foundation/math_rng`) with zero internal OxidizeMath runtime dependencies and zero OS-entropy dependencies (`getrandom` is never linked). Every random stream and low-discrepancy point sequence is 100% deterministic across native (`x86_64`, `aarch64`) and WebAssembly (`wasm32-unknown-unknown`) targets.
 
 Key components:
-- **`OxidizeRng` (`rng`)**: Deterministic `ChaCha8Rng` wrapper implementing `RngCore`, `CryptoRng`, and `SeedableRng`, with orthogonal ChaCha8 stream splitting (`with_stream`, `set_stream`, `split_stream`) and 128-bit word-position seeking (`jump_words`, `set_word_pos`, `word_pos`).
+- **`OxidizeRng` (`rng`)**: Deterministic `ChaCha8Rng` wrapper implementing `Rng`, `CryptoRng`, and `SeedableRng`, with orthogonal ChaCha8 stream splitting (`with_stream`, `set_stream`, `split_stream`) and 128-bit word-position seeking (`jump_words`, `set_word_pos`, `word_pos`).
 - **Generic Scalar & Index Samplers (`scalar`)**: `RngScalar` trait for `f32` and `f64` supporting half-open `[0, 1)`, strictly open `(0, 1)`, symmetric `(-1, 1)`, inverse-CDF probit normal draws, Cranley-Patterson shift generation, and architecture-invariant unbiased bounded index draws (`sample_bounded_u64`, `sample_bounded_usize`).
 - **Static-Table 64D QMC Views (`qmc`)**:
   - `SobolView`: 64D 53-bit Joe-Kuo direction tables with $O(d)$ Gray-code XOR stepping, optional 53-bit nested hash Owen scrambling, and Cranley-Patterson torus shifts.

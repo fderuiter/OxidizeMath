@@ -81,7 +81,7 @@ fn measure_warmed_sir_frames(
     let ctx = egui::Context::default();
     let input = frame_input();
     for _ in 0..4 {
-        let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+        let _ = gui_framework::headless::run(&ctx, input.clone(), |c| framework.show(c, bench_id));
     }
     let (_, snap_allocs, snap_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
         for _ in 0..5 {
@@ -92,7 +92,8 @@ fn measure_warmed_sir_frames(
     let (avg_ms, alloc_count, alloc_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
         let start = PlatformInstant::now();
         for _ in 0..5 {
-            let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+            let _ =
+                gui_framework::headless::run(&ctx, input.clone(), |c| framework.show(c, bench_id));
         }
         start.elapsed().as_secs_f64() * 1000.0 / 5.0
     });
@@ -186,7 +187,7 @@ fn measure_warmed_ode_frames(
     let ctx = egui::Context::default();
     let input = frame_input();
     for _ in 0..5 {
-        let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+        let _ = gui_framework::headless::run(&ctx, input.clone(), |c| framework.show(c, bench_id));
     }
     let (_, snap_allocs, snap_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
         for _ in 0..5 {
@@ -197,7 +198,8 @@ fn measure_warmed_ode_frames(
     let (avg_ms, alloc_count, alloc_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
         let start = PlatformInstant::now();
         for _ in 0..5 {
-            let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+            let _ =
+                gui_framework::headless::run(&ctx, input.clone(), |c| framework.show(c, bench_id));
         }
         start.elapsed().as_secs_f64() * 1000.0 / 5.0
     });
@@ -262,7 +264,7 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
     assert!(framework.select_tool_by_name("OdeSolverTool"));
     let ctx = egui::Context::default();
     let input = frame_input();
-    let _ = ctx.run(input.clone(), |c| framework.show(c, "ode_parity"));
+    let _ = gui_framework::headless::run(&ctx, input.clone(), |c| framework.show(c, "ode_parity"));
 
     let ds_frame1 = egui_plot::get_last_plot_datasets(&ctx);
     let prms_frame1 = plot_workbench::get_last_plot_primitives(&ctx);
@@ -280,7 +282,7 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
         plot_workbench::export_primitives::export_primitives_svg(&prms_frame1, &opts)
             .expect("prm svg");
 
-    let _ = ctx.run(input, |c| framework.show(c, "ode_parity"));
+    let _ = gui_framework::headless::run(&ctx, input, |c| framework.show(c, "ode_parity"));
     let ds_frame2 = egui_plot::get_last_plot_datasets(&ctx);
     let prms_frame2 = plot_workbench::get_last_plot_primitives(&ctx);
     assert_eq!(csv_before, plot_workbench::export::format_csv(&ds_frame2));

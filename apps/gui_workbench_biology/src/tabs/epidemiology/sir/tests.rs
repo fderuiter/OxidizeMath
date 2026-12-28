@@ -66,15 +66,15 @@ fn test_sir_sensitivity_converges_in_two_frames_and_invalidates_on_duration() {
     };
     let mut tool = SirTool::default();
 
-    let out1 = ctx.run(input.clone(), |ctx| tool.show(ctx));
+    let out1 = gui_framework::headless::run(&ctx, input.clone(), |ctx| tool.show(ctx));
     assert!(!tool.sensitivity_engine.is_converged());
     assert!(out1.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
 
-    let _ = ctx.run(input.clone(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, input.clone(), |ctx| tool.show(ctx));
     assert!(tool.sensitivity_engine.is_converged());
-    let out_idle = ctx.run(input.clone(), |ctx| tool.show(ctx));
+    let out_idle = gui_framework::headless::run(&ctx, input.clone(), |ctx| tool.show(ctx));
     assert!(!out_idle.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
@@ -84,12 +84,13 @@ fn test_sir_sensitivity_converges_in_two_frames_and_invalidates_on_duration() {
     // Changing duration invalidates the 4-parameter sensitivity cache
     tool.duration = 180.0;
     tool.recalculate();
-    let out_after_duration = ctx.run(input.clone(), |ctx| tool.show(ctx));
+    let out_after_duration =
+        gui_framework::headless::run(&ctx, input.clone(), |ctx| tool.show(ctx));
     assert!(!tool.sensitivity_engine.is_converged());
     assert!(out_after_duration.viewport_output[&egui::ViewportId::ROOT]
         .repaint_delay
         .is_zero());
-    let _ = ctx.run(input.clone(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, input.clone(), |ctx| tool.show(ctx));
     assert!(tool.sensitivity_engine.is_converged());
 
     // Pointer-down drag defers SIR perturbations and settles on release
@@ -103,7 +104,7 @@ fn test_sir_sensitivity_converges_in_two_frames_and_invalidates_on_duration() {
         pressed: true,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = ctx.run(drag_in, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, drag_in, |ctx| tool.show(ctx));
     assert_eq!(tool.sensitivity_engine.baseline_output, settled_baseline);
 
     let mut release_in = input.clone();
@@ -113,8 +114,8 @@ fn test_sir_sensitivity_converges_in_two_frames_and_invalidates_on_duration() {
         pressed: false,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = ctx.run(release_in, |ctx| tool.show(ctx));
-    let _ = ctx.run(input, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, release_in, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, input, |ctx| tool.show(ctx));
     assert!(tool.sensitivity_engine.is_converged());
     assert!((tool.sensitivity_engine.baseline_output - settled_baseline).abs() > 1.0);
 }
@@ -188,14 +189,15 @@ fn test_sir_animated_slider_sweep_recalculates_without_history_flood() {
     let ctx = egui::Context::default();
     save_slider_state(
         &ctx,
-        egui::Id::new("sir_beta"),
+        egui::Id::unique("sir_beta"),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
             sweep_mode: SweepMode::Oscillate,
         },
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             predicted_dt: 0.1,
             ..Default::default()
@@ -227,7 +229,7 @@ fn test_sir_100k_steps_decimates_display_polylines_and_preserves_peak_and_export
     assert!((full_peak.1 - short_peak.1).abs() < 1e-9);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     let plot_datasets = egui_plot::get_last_plot_datasets(&ctx);
     assert!(plot_datasets
         .iter()
@@ -255,7 +257,7 @@ fn test_sir_forked_100k_steps_decimates_both_branches_and_exports_full_series() 
     assert!(tool.display_r.len() <= cap && tool.cf.display_r_a.len() <= cap);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     let plot_datasets = egui_plot::get_last_plot_datasets(&ctx);
     assert_eq!(plot_datasets.len(), 6);
     assert!(plot_datasets.iter().all(|(_, pts)| pts.len() <= cap));
@@ -277,7 +279,7 @@ fn test_sir_plot_uses_shared_import_csv_toolbar_without_duplicate_header_button(
         ..Default::default()
     };
     let mut tool = SirTool::default();
-    let out = ctx.run(input, |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, input, |c| tool.show(c));
     let ak = out
         .platform_output
         .accesskit_update

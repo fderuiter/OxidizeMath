@@ -206,7 +206,7 @@ assert!(tool.theory_latex_equation().is_some());
 
 ### Step 3: Implement the `InteractiveTool` Trait (`show_inside`)
 
-Because `math_explorer_gui` is a binary package (`src/main.rs`), import GUI framework types via crate-relative `crate::` paths (never `math_explorer_gui::`). `InteractiveTool::show` delegates to [`InteractiveTool::show_inside`](../../apps/gui_framework/src/framework/mod.rs) so tools render cleanly inside single-pane and multi-pane split viewports. Use `PaneSidePanel::left(scoped_panel_id(parent_ui, ...)).show_inside(parent_ui, ...)` for controls and `egui::CentralPanel::default().show_inside(parent_ui, ...)` for the visualization canvas (or rely on the default `show_inside` helper by overriding `show_ui` and `draw`).
+Because `math_explorer_gui` is a binary package (`src/main.rs`), import GUI framework types via crate-relative `crate::` paths (never `math_explorer_gui::`). `InteractiveTool::show` delegates to [`InteractiveTool::show_inside`](../../apps/gui_framework/src/framework/mod.rs) so tools render cleanly inside single-pane and multi-pane split viewports. Use `PaneSidePanel::left(scoped_panel_id(parent_ui, ...)).show_inside(parent_ui, ...)` for controls and `egui::CentralPanel::default().show(parent_ui, ...)` for the visualization canvas (or rely on the default `show_inside` helper by overriding `show_ui` and `draw`).
 
 Note that the interactive frame loop invokes `show_inside()` every frame (never `step_simulation()`). Interactive controls advance state inside `show_inside()` (or background `async_sim` workers), whereas `step_simulation()` is an optional offscreen hook invoked **only** during multi-frame GIF animation export (`InteractiveTool::sample_animation_frames`), after which `SimulationFramework` restores the tool's saved state:
 
@@ -263,7 +263,7 @@ impl InteractiveTool for HarmonicOscillatorTool {
             });
         });
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let (response, painter) =
                 ui.allocate_painter(ui.available_size(), egui::Sense::focusable_noninteractive());
             let summary = format!("x = {:.2} m, v = {:.2} m/s", self.position, self.velocity);

@@ -190,19 +190,17 @@ fn step_keyboard_canvas(
         events,
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = ui.button("Before");
-            let (_, stroke) = RasterBrushCanvas::new("test_grid", 20, 20, "Test Raster Grid")
-                .role(crate::accessibility::CanvasSemanticRole::GraphicsDocument)
-                .show_custom(ui, state, |painter, rect, palette| {
-                    painter.rect_filled(rect, 0.0, palette.surface_fill);
-                });
-            if let Some(s) = stroke {
-                strokes.push(s);
-            }
-            let _ = ui.button("After");
-        });
+    let _ = crate::headless::run_central(ctx, raw, |ui| {
+        let _ = ui.button("Before");
+        let (_, stroke) = RasterBrushCanvas::new("test_grid", 20, 20, "Test Raster Grid")
+            .role(crate::accessibility::CanvasSemanticRole::GraphicsDocument)
+            .show_custom(ui, state, |painter, rect, palette| {
+                painter.rect_filled(rect, 0.0, palette.surface_fill);
+            });
+        if let Some(s) = stroke {
+            strokes.push(s);
+        }
+        let _ = ui.button("After");
     });
 }
 
@@ -257,20 +255,24 @@ fn test_raster_brush_canvas_continuous_pointer_drag_bresenham() {
             events,
             ..Default::default()
         };
-        let _ = ctx.run(raw, |ctx| {
-            egui::CentralPanel::default()
-                .frame(egui::Frame::NONE)
-                .show(ctx, |ui| {
-                    let (resp, stroke) = RasterBrushCanvas::new("drag_grid", 20, 20, "Drag Grid")
-                        .show_custom(ui, &mut state, |_painter, rect, _palette| {
-                            rect_out = rect;
-                        });
-                    let _ = resp;
-                    if let Some(s) = stroke {
-                        touched.extend(s.cells);
-                    }
+        let _ =
+            crate::headless::run(&ctx, raw, |ctx| {
+                ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default()
+                        .frame(egui::Frame::NONE)
+                        .show(root_ui, |ui| {
+                            let (resp, stroke) =
+                                RasterBrushCanvas::new("drag_grid", 20, 20, "Drag Grid")
+                                    .show_custom(ui, &mut state, |_painter, rect, _palette| {
+                                        rect_out = rect;
+                                    });
+                            let _ = resp;
+                            if let Some(s) = stroke {
+                                touched.extend(s.cells);
+                            }
+                        })
                 });
-        });
+            });
         rect_out
     };
 

@@ -407,10 +407,10 @@ fn assert_overlay_launch_buttons_clamped(cards: &[StarterCard], size: egui::Vec2
         screen_rect: Some(screen),
         ..Default::default()
     };
-    let _ = ctx.run(raw(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| {
         let _ = show_starter_gallery_overlay(ctx, "analysis", cards, &mut is_open);
     });
-    let out = ctx.run(raw(), |ctx| {
+    let out = gui_framework::headless::run(&ctx, raw(), |ctx| {
         let _ = show_starter_gallery_overlay(ctx, "analysis", cards, &mut is_open);
     });
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();

@@ -35,7 +35,12 @@ pub enum DispatchedPlotUiAction {
 
 /// Queues a [`DispatchedPlotUiAction`] for execution on the active focused plot on the next frame.
 pub fn dispatch_plot_ui_action(ctx: &egui::Context, action: DispatchedPlotUiAction) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(DISPATCHED_PLOT_UI_ACTION_KEY), Some(action)));
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            egui::Id::unique(DISPATCHED_PLOT_UI_ACTION_KEY),
+            Some(action),
+        )
+    });
     ctx.request_repaint();
 }
 
@@ -44,10 +49,10 @@ pub(crate) fn take_dispatched_plot_ui_action(
 ) -> Option<DispatchedPlotUiAction> {
     let allowed =
         ctx.data(
-            |d| match d.get_temp::<usize>(egui::Id::new("CURRENT_RENDERING_PANE")) {
+            |d| match d.get_temp::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE")) {
                 Some(rp) => {
                     rp == d
-                        .get_temp::<usize>(egui::Id::new("ACTIVE_FOCUSED_PANE"))
+                        .get_temp::<usize>(egui::Id::unique("ACTIVE_FOCUSED_PANE"))
                         .unwrap_or(0)
                 }
                 None => true,
@@ -57,7 +62,7 @@ pub(crate) fn take_dispatched_plot_ui_action(
         return None;
     }
     ctx.data_mut(|d| {
-        d.remove_temp::<Option<DispatchedPlotUiAction>>(egui::Id::new(
+        d.remove_temp::<Option<DispatchedPlotUiAction>>(egui::Id::unique(
             DISPATCHED_PLOT_UI_ACTION_KEY,
         ))
         .flatten()

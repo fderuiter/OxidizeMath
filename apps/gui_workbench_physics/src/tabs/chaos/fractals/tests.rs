@@ -5,6 +5,7 @@ use crate::async_sim::SimulationRunner;
 use crate::framework::InteractiveToolExt;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
+use gui_framework::headless;
 use std::time::Duration;
 
 fn raw_input_for_size(width: f32, height: f32, max_texture_side: Option<usize>) -> egui::RawInput {
@@ -37,6 +38,16 @@ fn find_image_rect(output: &egui::FullOutput, screen: egui::Rect) -> egui::Rect 
     )
 }
 
+fn show_at_size(
+    ctx: &egui::Context,
+    viewer: &mut FractalViewer,
+    w: f32,
+    h: f32,
+    max_side: Option<usize>,
+) -> egui::FullOutput {
+    headless::run(ctx, raw_input_for_size(w, h, max_side), |c| viewer.show(c))
+}
+
 fn run_drag_sequence(
     ctx: &egui::Context,
     viewer: &mut FractalViewer,
@@ -53,12 +64,12 @@ fn run_drag_sequence(
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(press, |c| viewer.show(c));
+    let _ = headless::run(ctx, press, |c| viewer.show(c));
 
     let mut drag = raw_input_for_size(1024.0, 768.0, Some(2048));
     drag.events = vec![egui::Event::PointerMoved(end_pos)];
     let t0 = PlatformInstant::now();
-    let _ = ctx.run(drag, |c| viewer.show(c));
+    let _ = headless::run(ctx, drag, |c| viewer.show(c));
     let drag_elapsed = t0.elapsed();
 
     let mut release = raw_input_for_size(1024.0, 768.0, Some(2048));
@@ -68,7 +79,7 @@ fn run_drag_sequence(
         pressed: false,
         modifiers: egui::Modifiers::NONE,
     }];
-    let _ = ctx.run(release, |c| viewer.show(c));
+    let _ = headless::run(ctx, release, |c| viewer.show(c));
     drag_elapsed
 }
 
@@ -123,7 +134,7 @@ fn test_progressive_strides_and_exact_final_parity_mandelbrot_and_julia() {
         let final_snap = runner.get_snapshot();
         let expected = render_fractal_color_image(&req);
         let actual = final_snap.pixels.read().unwrap().clone();
-        assert_eq!(actual, expected.pixels);
+        assert_eq!(actual, expected.pixels());
     }
 }
 
@@ -137,9 +148,7 @@ fn test_drag_140_pixels_updates_center_and_cancels_active_worker_pass() {
     };
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1024.0, 768.0));
 
-    let out0 = ctx.run(raw_input_for_size(1024.0, 768.0, Some(2048)), |c| {
-        viewer.show(c);
-    });
+    let out0 = show_at_size(&ctx, &mut viewer, 1024.0, 768.0, Some(2048));
     let img_rect = find_image_rect(&out0, screen);
     let view_w = f64::from(img_rect.width());
     let view_h = f64::from(img_rect.height());
@@ -184,16 +193,12 @@ fn test_1920x1080_max_iterations_5000_frame_latency_under_16_67ms() {
     };
     assert_eq!(viewer.max_iter, 5_000);
 
-    let _ = ctx.run(raw_input_for_size(1920.0, 1080.0, Some(2048)), |c| {
-        viewer.show(c);
-    });
+    let _ = show_at_size(&ctx, &mut viewer, 1920.0, 1080.0, Some(2048));
 
     let mut min_elapsed = Duration::MAX;
     for _ in 0..5 {
         let start = PlatformInstant::now();
-        let _ = ctx.run(raw_input_for_size(1920.0, 1080.0, Some(2048)), |c| {
-            viewer.show(c);
-        });
+        let _ = show_at_size(&ctx, &mut viewer, 1920.0, 1080.0, Some(2048));
         min_elapsed = min_elapsed.min(start.elapsed());
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::sleep(Duration::from_millis(4));
@@ -215,9 +220,7 @@ fn test_2560x1440_clamps_texture_dimensions_within_limit_with_debug_assertions()
         let ctx = egui::Context::default();
         let mut viewer = FractalViewer::default();
         for _ in 0..4 {
-            let _ = ctx.run(raw_input_for_size(2560.0, 1440.0, Some(max_side)), |c| {
-                viewer.show(c);
-            });
+            let _ = show_at_size(&ctx, &mut viewer, 2560.0, 1440.0, Some(max_side));
             #[cfg(not(target_arch = "wasm32"))]
             std::thread::sleep(Duration::from_millis(5));
         }
@@ -225,7 +228,7 @@ fn test_2560x1440_clamps_texture_dimensions_within_limit_with_debug_assertions()
             .texture
             .as_ref()
             .expect("FractalViewer texture must be initialized");
-        let [tw, th] = tex.size();
+        let [tw, th] = tex.resolution();
         let expected_cap = max_side.min(MAX_FRACTAL_TEXTURE_SIDE);
         assert!(
             tw <= expected_cap && th <= expected_cap,
@@ -246,9 +249,7 @@ fn test_scroll_100_notches_in_and_out_clamps_zoom_and_roundtrips_state() {
     let mut viewer = FractalViewer::default();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
 
-    let out0 = ctx.run(raw_input_for_size(800.0, 600.0, Some(2048)), |c| {
-        viewer.show(c);
-    });
+    let out0 = show_at_size(&ctx, &mut viewer, 800.0, 600.0, Some(2048));
     let hover_pos = find_image_rect(&out0, screen).center();
 
     for _ in 0..100 {
@@ -257,9 +258,11 @@ fn test_scroll_100_notches_in_and_out_clamps_zoom_and_roundtrips_state() {
         input.events.push(egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
             delta: egui::vec2(0.0, 24.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
             modifiers: egui::Modifiers::NONE,
         });
-        let _ = ctx.run(input, |c| viewer.show(c));
+        let _ = headless::run(&ctx, input, |c| viewer.show(c));
         assert!((ZOOM_MIN..=ZOOM_MAX).contains(&viewer.zoom));
     }
     assert!((viewer.zoom - ZOOM_MAX).abs() < 1e-6);
@@ -275,9 +278,11 @@ fn test_scroll_100_notches_in_and_out_clamps_zoom_and_roundtrips_state() {
         input.events.push(egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
             delta: egui::vec2(0.0, -24.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
             modifiers: egui::Modifiers::NONE,
         });
-        let _ = ctx.run(input, |c| viewer.show(c));
+        let _ = headless::run(&ctx, input, |c| viewer.show(c));
         assert!((ZOOM_MIN..=ZOOM_MAX).contains(&viewer.zoom));
     }
     assert!((viewer.zoom - ZOOM_MIN).abs() < 1e-6);
@@ -426,9 +431,7 @@ fn test_mandelbrot_hover_inset_and_click_or_enter_teleports_julia_c() {
         ..Default::default()
     };
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(960.0, 720.0));
-    let out0 = ctx.run(raw_input_for_size(960.0, 720.0, Some(2048)), |c| {
-        viewer.show(c);
-    });
+    let out0 = show_at_size(&ctx, &mut viewer, 960.0, 720.0, Some(2048));
     let img_rect = find_image_rect(&out0, screen);
     let target_pos = egui::pos2(
         img_rect.min.x + img_rect.width() * 0.35,
@@ -438,15 +441,18 @@ fn test_mandelbrot_hover_inset_and_click_or_enter_teleports_julia_c() {
 
     let mut hover_in = raw_input_for_size(960.0, 720.0, Some(2048));
     hover_in.events = vec![egui::Event::PointerMoved(target_pos)];
-    let _ = ctx.run(hover_in, |c| viewer.show(c));
+    let _ = headless::run(&ctx, hover_in, |c| viewer.show(c));
     assert!((viewer.julia_c - expected_c).norm() < 1e-6);
     let inset_tex = viewer
         .julia_inset_texture
         .as_ref()
         .expect("hovering Mandelbrot must materialize 160x120 Julia inset texture");
-    assert_eq!(inset_tex.size(), [JULIA_INSET_SIZE.0, JULIA_INSET_SIZE.1]);
+    assert_eq!(
+        inset_tex.resolution(),
+        [JULIA_INSET_SIZE.0, JULIA_INSET_SIZE.1]
+    );
 
-    let _ = ctx.run(primary_click_input(target_pos), |c| viewer.show(c));
+    let _ = headless::run(&ctx, primary_click_input(target_pos), |c| viewer.show(c));
     assert_eq!(viewer.mode, FractalMode::Julia);
     assert!((viewer.julia_c.re - expected_c.re).abs() < 1e-6);
     assert!((viewer.julia_c.im - expected_c.im).abs() < 1e-6);
@@ -468,13 +474,11 @@ fn test_custom_mandelbrot_inset_and_focused_enter_teleports_to_custom_julia() {
         ..Default::default()
     };
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(960.0, 720.0));
-    let out0 = ctx.run(raw_input_for_size(960.0, 720.0, Some(2048)), |c| {
-        viewer.show(c);
-    });
+    let out0 = show_at_size(&ctx, &mut viewer, 960.0, 720.0, Some(2048));
     assert!(viewer.julia_inset_texture.is_some());
     let center_pos = find_image_rect(&out0, screen).center();
 
-    let _ = ctx.run(primary_click_input(center_pos), |c| viewer.show(c));
+    let _ = headless::run(&ctx, primary_click_input(center_pos), |c| viewer.show(c));
     assert!(viewer.focused_canvas.is_some());
 
     viewer.linked_explorer = true;
@@ -487,7 +491,7 @@ fn test_custom_mandelbrot_inset_and_focused_enter_teleports_to_custom_julia() {
         repeat: false,
         modifiers: egui::Modifiers::NONE,
     }];
-    let _ = ctx.run(enter_in, |c| viewer.show(c));
+    let _ = headless::run(&ctx, enter_in, |c| viewer.show(c));
     assert_eq!(viewer.mode, FractalMode::CustomJulia);
     assert!((viewer.julia_c.re + 0.7).abs() < 1e-9);
 }

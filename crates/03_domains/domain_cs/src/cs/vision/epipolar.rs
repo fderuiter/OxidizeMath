@@ -5,7 +5,7 @@
 use super::registration::{det3, mul3, transpose3};
 use crate::error::VisionError;
 use engine_linalg::{SolverWorkspace, svd_jacobi};
-use math_rng::{OxidizeRng, RngCore};
+use math_rng::{OxidizeRng, Rng};
 
 /// Configuration for deterministic RANSAC homography estimation.
 #[derive(Clone, Copy, Debug, PartialEq)]

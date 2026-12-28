@@ -202,7 +202,7 @@ mod biology_shell {
                 )),
                 ..Default::default()
             };
-            let _ = ctx.run(raw, |ctx| {
+            let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
                 fw.queue_export(format);
                 fw.show(ctx, "mri");
             });

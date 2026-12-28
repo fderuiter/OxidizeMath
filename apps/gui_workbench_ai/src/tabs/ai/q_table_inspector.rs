@@ -382,7 +382,7 @@ impl InteractiveTool for QTableInspectorTool {
         }
 
         let input_mode = ctx.data(|d| {
-            d.get_temp(egui::Id::new("INPUT_MODE"))
+            d.get_temp(egui::Id::unique("INPUT_MODE"))
                 .unwrap_or(InputMode::Mouse)
         });
         let legend_size = if input_mode == InputMode::Touch {

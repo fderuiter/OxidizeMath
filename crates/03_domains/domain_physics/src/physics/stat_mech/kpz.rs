@@ -10,7 +10,7 @@ use engine_pde::{
 };
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, ScalarWorkspace, StepSize};
-use math_rng::RngCore;
+use math_rng::Rng;
 
 /// 1D Kardar-Parisi-Zhang (KPZ) nonlinear interface growth solver evolving
 /// $\partial_t h = \nu \partial_{xx} h + \frac{\lambda}{2}(\partial_x h)^2 + \eta(x, t)$.
@@ -155,7 +155,7 @@ impl KpzModel1D {
 
     /// Fallibly advances one explicit finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_stencil<R: RngCore + ?Sized>(
+    pub fn try_step_stencil<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -184,14 +184,14 @@ impl KpzModel1D {
 
     /// Advances one explicit finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_stencil<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_stencil<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_stencil(dt, rng)
             .expect("Valid KpzModel1D::step_stencil parameters");
     }
 
     /// Fallibly advances one radix-2 2/3-rule dealiased semi-implicit Fourier step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_fourier_dealiased<R: RngCore + ?Sized>(
+    pub fn try_step_fourier_dealiased<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -219,7 +219,7 @@ impl KpzModel1D {
 
     /// Advances one radix-2 2/3-rule dealiased semi-implicit Fourier step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_fourier_dealiased<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_fourier_dealiased<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_fourier_dealiased(dt, rng)
             .expect("Valid KpzModel1D::step_fourier_dealiased parameters");
     }
@@ -361,7 +361,7 @@ impl KpzModel2D {
 
     /// Fallibly advances one explicit 2D finite-difference KPZ step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_stencil<R: RngCore + ?Sized>(
+    pub fn try_step_stencil<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -392,14 +392,14 @@ impl KpzModel2D {
 
     /// Advances one explicit 2D finite-difference KPZ step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_stencil<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_stencil<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_stencil(dt, rng)
             .expect("Valid KpzModel2D::step_stencil parameters");
     }
 
     /// Fallibly advances one 2D radix-2 2/3-rule dealiased semi-implicit Fourier KPZ step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_fourier_dealiased<R: RngCore + ?Sized>(
+    pub fn try_step_fourier_dealiased<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -429,7 +429,7 @@ impl KpzModel2D {
 
     /// Advances one 2D radix-2 2/3-rule dealiased semi-implicit Fourier KPZ step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_fourier_dealiased<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_fourier_dealiased<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_fourier_dealiased(dt, rng)
             .expect("Valid KpzModel2D::step_fourier_dealiased parameters");
     }

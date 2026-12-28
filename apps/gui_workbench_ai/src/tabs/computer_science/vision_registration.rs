@@ -356,7 +356,7 @@ impl InteractiveTool for VisionRegistrationTool {
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::TopBottomPanel::top("cs_vision_controls").show_inside(parent_ui, |ui| {
+        egui::Panel::top("cs_vision_controls").show(parent_ui, |ui| {
             self.draw_controls(ui);
         });
         let out = self.evaluate();

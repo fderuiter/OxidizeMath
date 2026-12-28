@@ -67,7 +67,8 @@ pub fn calculate_quad_pane_rects_with_ratios(
 ) -> (Vec<egui::Rect>, egui::Rect, egui::Rect) {
     let rx = quad_ratios.0.clamp(0.20, 0.80);
     let ry = quad_ratios.1.clamp(0.20, 0.80);
-    const HALF_T: f32 = 3.0;
+    // With the pane's 8px content padding, this clears the 24px sash grip's 12px half-width
+    const HALF_T: f32 = 4.0;
     let div_x = total_rect.min.x + total_rect.width() * rx;
     let div_y = total_rect.min.y + total_rect.height() * ry;
 
@@ -105,7 +106,7 @@ pub fn calculate_pane_rects_with_ratio(
     split_ratio: f32,
 ) -> (Vec<egui::Rect>, Option<egui::Rect>) {
     let clamped = split_ratio.clamp(0.20, 0.80);
-    const THICKNESS: f32 = 6.0;
+    const THICKNESS: f32 = 8.0;
 
     match layout {
         ViewportLayout::Single => (vec![total_rect], None),
@@ -151,17 +152,19 @@ pub fn calculate_pane_rects_with_ratio(
 /// Renders `ViewportLayout::Single` inside the root central panel with a `Main Viewport` `Role::Region`.
 pub(super) fn render_single_pane_viewport(
     app: &mut MathExplorerApp,
-    ctx: &egui::Context,
+    root_ui: &mut egui::Ui,
     frame: &mut eframe::Frame,
 ) {
+    let ctx = &root_ui.ctx().clone();
     app.flush_stale_pane_focus(ctx);
     crate::starter_gallery::begin_root_starter_gallery_scope(ctx);
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE)
-        .show(ctx, |ui| {
+        .show(root_ui, |ui| {
             let total_rect = ui.available_rect_before_wrap();
-            let pending_focus = ctx
-                .data_mut(|d| d.remove_temp::<usize>(egui::Id::new(focus::PENDING_PANE_FOCUS_KEY)));
+            let pending_focus = ctx.data_mut(|d| {
+                d.remove_temp::<usize>(egui::Id::unique(focus::PENDING_PANE_FOCUS_KEY))
+            });
             let shell_focused = focus::sync_focused_pane_from_widget_focus(
                 app,
                 ctx,
@@ -170,10 +173,10 @@ pub(super) fn render_single_pane_viewport(
                 pending_focus.is_some(),
             );
             ctx.data_mut(|d| {
-                d.remove::<Vec<egui::Rect>>(egui::Id::new("LAST_PANE_RECTS"));
-                d.insert_temp(egui::Id::new(focus::ACTIVE_FOCUSED_PANE_KEY), 0usize);
+                d.remove::<Vec<egui::Rect>>(egui::Id::unique("LAST_PANE_RECTS"));
+                d.insert_temp(egui::Id::unique(focus::ACTIVE_FOCUSED_PANE_KEY), 0usize);
                 d.insert_temp(
-                    egui::Id::new(focus::SHELL_MODAL_OR_SASH_FOCUSED_KEY),
+                    egui::Id::unique(focus::SHELL_MODAL_OR_SASH_FOCUSED_KEY),
                     shell_focused,
                 );
             });
@@ -290,23 +293,23 @@ fn resolve_sashes_and_rects(
 /// Renders the multi-pane viewport manager layout in the central panel on the root `egui::Context`.
 pub fn render_multi_pane_manager(
     app: &mut MathExplorerApp,
-    ctx: &egui::Context,
+    root_ui: &mut egui::Ui,
     frame: &mut eframe::Frame,
 ) {
+    let ctx = &root_ui.ctx().clone();
     app.flush_stale_pane_focus(ctx);
     crate::starter_gallery::begin_root_starter_gallery_scope(ctx);
     let pane_count = app.viewport_layout.pane_count();
 
-    egui::CentralPanel::default().show(ctx, |ui| {
+    egui::CentralPanel::default().show(root_ui, |ui| {
         let total_rect = ui.available_rect_before_wrap();
         if total_rect.width() < 20.0 || total_rect.height() < 20.0 {
             return;
         }
 
         let outcome = resolve_sashes_and_rects(app, ctx, ui, total_rect);
-        ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::new("LAST_PANE_RECTS"), outcome.pane_rects.clone())
-        });
+        let pane_rects_id = egui::Id::unique("LAST_PANE_RECTS");
+        ctx.data_mut(|d| d.insert_temp(pane_rects_id, outcome.pane_rects.clone()));
         let pending_focus =
             focus::resolve_frame_pane_focus(app, ctx, &outcome.pane_rects, outcome.sash_focused);
         compare_sync::publish_multi_pane_sync_context(app, ctx);

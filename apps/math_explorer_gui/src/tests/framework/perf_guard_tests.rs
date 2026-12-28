@@ -376,14 +376,15 @@ fn test_temperature_omits_static_series_and_heavy_tools_roundtrip() {
         "Default TemperatureAnomaliesTool must omit static climate series from save_state"
     );
     egui_plot::clear_last_plot_datasets(&ctx);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| temp.show(ctx));
     let rendered = egui_plot::get_last_plot_datasets(&ctx);
     assert!(!rendered.is_empty() && rendered[0].1.len() > 50);
 
     let mut custom_temp = TemperatureAnomaliesTool::default();
     custom_temp.load_state(r#"{"time_series":[[2020.0,1.25],[2021.0,1.31]]}"#);
     egui_plot::clear_last_plot_datasets(&ctx);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| custom_temp.show(ctx));
+    let _ =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| custom_temp.show(ctx));
     assert_eq!(egui_plot::get_last_plot_datasets(&ctx)[0].1.len(), 2);
 
     let mut vr = VietorisRipsTool::default();
@@ -449,7 +450,7 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
     let ctx = egui::Context::default();
     let mut temp = TemperatureAnomaliesTool::default();
     egui_plot::clear_last_plot_datasets(&ctx);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| temp.show(ctx));
     if let Ok(png) =
         plot_workbench::export::export_custom_png(&egui_plot::get_last_plot_datasets(&ctx), &opts)
     {

@@ -153,7 +153,7 @@ impl HeatmapTexture {
             return;
         }
 
-        let current_theme = ThemeContrastMode::from_visuals(&ctx.style().visuals);
+        let current_theme = ThemeContrastMode::from_visuals(&ctx.global_style().visuals);
         if !self.dirty && self.texture.is_some() && self.last_theme == Some(current_theme) {
             return;
         }
@@ -186,11 +186,8 @@ impl HeatmapTexture {
             }
         }
 
-        let image = egui::ColorImage {
-            size: [matrix.ncols(), matrix.nrows()],
-            pixels: self.pixels_buffer.clone(),
-            ..Default::default()
-        };
+        let image =
+            egui::ColorImage::new([matrix.ncols(), matrix.nrows()], self.pixels_buffer.clone());
         let texture_opts = egui::TextureOptions::NEAREST;
         if let Some(texture) = &mut self.texture {
             texture.set(image, texture_opts);

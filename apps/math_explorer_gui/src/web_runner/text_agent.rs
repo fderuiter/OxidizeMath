@@ -193,13 +193,11 @@ fn bind_ime_listeners(
     })?);
 
     let input_cs = input.clone();
-    let core_cs = Rc::clone(core);
     handles.push(add_listener(
         &target,
         "compositionstart",
         move |_: CompositionEvent| {
             input_cs.set_value("");
-            super::push_event_and_repaint(&core_cs, egui::Event::Ime(egui::ImeEvent::Enabled));
         },
     )?);
 
@@ -211,7 +209,10 @@ fn bind_ime_listeners(
             if let Some(text) = ev.data() {
                 super::push_event_and_repaint(
                     &core_cu,
-                    egui::Event::Ime(egui::ImeEvent::Preedit(text)),
+                    egui::Event::Ime(egui::ImeEvent::Preedit {
+                        text,
+                        active_range_chars: None,
+                    }),
                 );
             }
         },

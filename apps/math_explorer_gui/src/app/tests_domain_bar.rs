@@ -3,6 +3,7 @@
 use super::*;
 use crate::app::domain_bar::AcademicDomain;
 use eframe::App;
+use gui_framework::headless;
 use std::collections::HashMap;
 
 #[test]
@@ -82,14 +83,11 @@ fn test_domain_switcher_bar_renders_within_height_constraint() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
-    });
+    let _ = headless::run(&ctx, raw_input, |c| c.root_ui(|ui| app.ui(ui, &mut frame)));
 
     // Check that domain_switcher_bar panel is registered in context
-    let panel_id = egui::Id::new("domain_switcher_bar");
-    let panel_rect = ctx.memory(|m| m.area_rect(panel_id));
-    if let Some(rect) = panel_rect {
+    let panel_id = egui::Id::unique("domain_switcher_bar");
+    if let Some(rect) = ctx.memory(|m| m.area_rect(panel_id)) {
         assert!(
             rect.height() <= 40.0,
             "Domain switcher bar height {} exceeds 40px limit",
@@ -114,13 +112,10 @@ fn test_domain_switcher_bar_renders_at_720p_without_overflow() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
-    });
+    let _ = headless::run(&ctx, raw_input, |c| c.root_ui(|ui| app.ui(ui, &mut frame)));
 
-    let panel_id = egui::Id::new("domain_switcher_bar");
-    let panel_rect = ctx.memory(|m| m.area_rect(panel_id));
-    if let Some(rect) = panel_rect {
+    let panel_id = egui::Id::unique("domain_switcher_bar");
+    if let Some(rect) = ctx.memory(|m| m.area_rect(panel_id)) {
         assert!(
             rect.height() <= 40.0,
             "Domain switcher bar height {} exceeds 40px limit on 720p",
@@ -151,7 +146,7 @@ fn test_select_tab_updates_state_and_announces() {
     assert_eq!(app.selected_tab, fluid_idx);
     assert_eq!(app.layout.pane_tabs[0], fluid_idx);
 
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some("Switched to tab Fluid Dynamics".to_string()));
 }
 
@@ -267,8 +262,8 @@ fn test_active_domain_button_renders_selection_fill_and_high_contrast() {
         ..Default::default()
     };
 
-    let out = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
+    let out = headless::run(&ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame))
     });
     let shapes: Vec<egui::epaint::Shape> = out.shapes.into_iter().map(|cs| cs.shape).collect();
     assert!(
@@ -287,7 +282,8 @@ fn run_320_frame(
     frame: &mut eframe::Frame,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(
+    headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -296,7 +292,7 @@ fn run_320_frame(
             events,
             ..Default::default()
         },
-        |c| app.update(c, frame),
+        |c| c.root_ui(|ui| app.ui(ui, frame)),
     )
 }
 
@@ -434,7 +430,7 @@ fn verify_overflow_popup_and_tab_switch(
             });
         let _ = press_and_release_at_320(ctx, app, frame, tab_rect.center());
         assert_eq!(app.selected_tab, target_idx);
-        let live = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+        let live = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
         assert_eq!(live, Some(format!("Switched to tab {target_name}")));
     }
 }
@@ -451,10 +447,12 @@ fn test_domain_switcher_bar_reflows_at_320px_without_clipping() {
     let _ = run_320_frame(&ctx, &mut app, &mut frame, Vec::new());
     let out = run_320_frame(&ctx, &mut app, &mut frame, Vec::new());
 
-    let panel_rect =
-        egui::containers::panel::PanelState::load(&ctx, egui::Id::new("domain_switcher_bar"))
-            .map(|s| s.rect)
-            .expect("domain_switcher_bar panel must exist");
+    let panel_rect = egui::containers::panel::PanelState::load(
+        &ctx,
+        egui::Id::unique(super::APP_CHROME_SCOPE).with("domain_switcher_bar"),
+    )
+    .map(|s| s.outer_rect)
+    .expect("domain_switcher_bar panel must exist");
     assert!(
         panel_rect.height() <= 40.0,
         "height {}",

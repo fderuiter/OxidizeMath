@@ -36,7 +36,8 @@ fn key_press(key: egui::Key) -> Vec<egui::Event> {
 }
 
 fn click_at(ctx: &egui::Context, tool: &mut BifurcationDiagram, pos: egui::Pos2) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         screen_input(vec![
             egui::Event::PointerMoved(pos),
             egui::Event::PointerButton {
@@ -48,7 +49,8 @@ fn click_at(ctx: &egui::Context, tool: &mut BifurcationDiagram, pos: egui::Pos2)
         ]),
         |c| tool.show(c),
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         screen_input(vec![egui::Event::PointerButton {
             pos,
             button: egui::PointerButton::Primary,
@@ -87,7 +89,8 @@ fn run_animated_sweep_frames(ctx: &egui::Context, tool: &mut BifurcationDiagram)
         egui::Pos2::ZERO,
         egui::vec2(1280.0, 800.0),
     ));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -96,7 +99,7 @@ fn run_animated_sweep_frames(ctx: &egui::Context, tool: &mut BifurcationDiagram)
     );
     ctx.data_mut(|d| {
         d.insert_persisted(
-            egui::Id::new("bifurcation_r_min"),
+            egui::Id::unique("bifurcation_r_min"),
             AnimatedSliderState {
                 playing: true,
                 direction: 1.0,
@@ -107,7 +110,8 @@ fn run_animated_sweep_frames(ctx: &egui::Context, tool: &mut BifurcationDiagram)
     let mut min_elapsed = Duration::MAX;
     for _ in 0..3 {
         let t0 = PlatformInstant::now();
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            ctx,
             egui::RawInput {
                 screen_rect: screen,
                 predicted_dt: 0.05,
@@ -288,12 +292,13 @@ fn test_hover_click_arrow_keys_enter_and_tab_exit_same_frame() {
     ctx.enable_accesskit();
     let mut tool = BifurcationDiagram::default();
 
-    let _ = ctx.run(screen_input(Vec::new()), |c| tool.show(c));
-    let out = ctx.run(screen_input(Vec::new()), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |c| tool.show(c));
     let rect = find_bifurcation_canvas_bounds(&out);
 
     let hover_pos = egui::pos2(rect.left() + rect.width() * 0.82, rect.center().y);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         screen_input(vec![egui::Event::PointerMoved(hover_pos)]),
         |c| tool.show(c),
     );
@@ -313,18 +318,23 @@ fn test_hover_click_arrow_keys_enter_and_tab_exit_same_frame() {
     assert!(tool.r_pinned);
     let pinned_r = tool.selected_r;
 
-    let _ = ctx.run(screen_input(key_press(egui::Key::ArrowRight)), |c| {
-        tool.show(c);
-    });
+    let _ =
+        gui_framework::headless::run(&ctx, screen_input(key_press(egui::Key::ArrowRight)), |c| {
+            tool.show(c);
+        });
     assert!(tool.selected_r > pinned_r);
 
-    let _ = ctx.run(screen_input(key_press(egui::Key::Enter)), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, screen_input(key_press(egui::Key::Enter)), |c| {
+        tool.show(c)
+    });
     assert!(!tool.r_pinned);
 
     let pre_focus = ctx.memory(|m| m.focused());
     assert!(pre_focus.is_some());
     assert_eq!(tool.focused_canvas_id(), pre_focus);
-    let _ = ctx.run(screen_input(key_press(egui::Key::Tab)), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, screen_input(key_press(egui::Key::Tab)), |c| {
+        tool.show(c)
+    });
     assert_ne!(ctx.memory(|m| m.focused()), pre_focus);
 }
 
@@ -355,7 +365,7 @@ fn test_custom_ast_map_valid_and_invalid_syntax_no_panic() {
     tool.recompute();
     assert!(tool.math_input.error_message().is_some());
 
-    let _ = ctx.run(screen_input(Vec::new()), |c| fw.show(c, "chaos"));
+    let _ = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |c| fw.show(c, "chaos"));
     assert!(!fw.is_diverged());
 }
 
@@ -364,7 +374,7 @@ fn test_custom_ast_map_divergence_triggers_state_guard_rollback() {
     let ctx = egui::Context::default();
     let mut fw = SimulationFramework::new("chaos");
     assert!(fw.select_tool_by_name("BifurcationDiagram"));
-    let _ = ctx.run(screen_input(Vec::new()), |c| fw.show(c, "chaos"));
+    let _ = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |c| fw.show(c, "chaos"));
 
     {
         let tool = fw
@@ -382,7 +392,7 @@ fn test_custom_ast_map_divergence_triggers_state_guard_rollback() {
         assert!(tool.has_finite_parameters());
         assert!(tool.runtime_divergence_status().is_some());
     }
-    let _ = ctx.run(screen_input(Vec::new()), |c| fw.show(c, "chaos"));
+    let _ = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |c| fw.show(c, "chaos"));
     assert!(fw.is_diverged());
     assert!(fw.rollback_step_back());
     assert!(!fw.is_diverged());

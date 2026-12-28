@@ -441,9 +441,9 @@ pub fn queue_topology_handoff(
     let prev_rev = read_shared_topology_buffer(ctx).map_or(0, |t| t.revision());
     topology.snapshot.revision = prev_rev.wrapping_add(1).max(1);
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(SHARED_BUFFER_KEY), topology.clone());
+        d.insert_temp(egui::Id::unique(SHARED_BUFFER_KEY), topology.clone());
         d.insert_temp(
-            egui::Id::new(HANDOFF_KEY),
+            egui::Id::unique(HANDOFF_KEY),
             PendingTopologyHandoff { target, topology },
         );
     });
@@ -453,7 +453,7 @@ pub fn queue_topology_handoff(
 /// Reads the latest shared topology published in `ctx`, if non-empty.
 #[must_use]
 pub fn read_shared_topology_buffer(ctx: &egui::Context) -> Option<SharedGraphTopology> {
-    ctx.data(|d| d.get_temp::<SharedGraphTopology>(egui::Id::new(SHARED_BUFFER_KEY)))
+    ctx.data(|d| d.get_temp::<SharedGraphTopology>(egui::Id::unique(SHARED_BUFFER_KEY)))
         .filter(|t| !t.is_empty())
 }
 
@@ -462,7 +462,7 @@ pub(crate) fn sync_shared_buffer_to_ctx(ctx: &egui::Context, tab_buffer: &Shared
     if tab_buffer.is_empty() {
         return;
     }
-    let id = egui::Id::new(SHARED_BUFFER_KEY);
+    let id = egui::Id::unique(SHARED_BUFFER_KEY);
     if ctx.data(|d| {
         d.get_temp::<SharedGraphTopology>(id)
             .is_none_or(|cur| cur.revision() < tab_buffer.revision())
@@ -473,7 +473,7 @@ pub(crate) fn sync_shared_buffer_to_ctx(ctx: &egui::Context, tab_buffer: &Shared
 
 /// Consumes any queued [`PendingTopologyHandoff`] for `GraphTheoryTab` to switch tools immediately.
 pub(crate) fn take_any_pending_handoff(ctx: &egui::Context) -> Option<PendingTopologyHandoff> {
-    ctx.data_mut(|d| d.remove_temp::<PendingTopologyHandoff>(egui::Id::new(HANDOFF_KEY)))
+    ctx.data_mut(|d| d.remove_temp::<PendingTopologyHandoff>(egui::Id::unique(HANDOFF_KEY)))
 }
 
 /// Consumes a queued [`PendingTopologyHandoff`] only if it targets `expected` (for split-pane mode).
@@ -481,7 +481,7 @@ pub(crate) fn take_pending_handoff_for(
     ctx: &egui::Context,
     expected: TopologyHandoffTarget,
 ) -> Option<SharedGraphTopology> {
-    let id = egui::Id::new(HANDOFF_KEY);
+    let id = egui::Id::unique(HANDOFF_KEY);
     ctx.data_mut(|d| {
         let cur = d.get_temp::<PendingTopologyHandoff>(id)?;
         (cur.target == expected)

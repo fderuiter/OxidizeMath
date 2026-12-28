@@ -333,7 +333,7 @@ fn test_radar_60ghz_doppler_music_scatterers_cough_and_30ms_interlock_mute() {
     tool.inject_nan_fault();
     assert_eq!(tool.step_gating(), BeamState::SafetyInterlock);
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     assert!(super::snapshot_ui_state().muted);
     assert_eq!(tool.sonification_frame().master_gain, 0.0);
 
@@ -358,7 +358,8 @@ fn click_export_wav_button<F: FnMut(&egui::Context)>(ctx: &egui::Context, mut re
         egui::Pos2::ZERO,
         egui::vec2(1440.0, 1080.0),
     ));
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -376,7 +377,8 @@ fn click_export_wav_button<F: FnMut(&egui::Context)>(ctx: &egui::Context, mut re
         ((bounds.x0 + bounds.x1) * 0.5) as f32,
         ((bounds.y0 + bounds.y1) * 0.5) as f32,
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             events: vec![
@@ -446,7 +448,9 @@ fn test_ui_export_wav_buttons_across_mri_kspace_and_radar_tools() {
     ctx_ks.enable_accesskit();
     let mut ks_tool = MriKSpaceTool::default();
     click_export_wav_button(&ctx_ks, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| ks_tool.show_inside(ui));
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| ks_tool.show_inside(ui))
+        });
     });
     let (name_ks, wav_ks) = super::take_last_exported_wav().expect("MriKSpaceTool wav exported");
     assert_valid_non_silent_stereo_wav(&wav_ks, "mri_kspace_sonification.wav", &name_ks);

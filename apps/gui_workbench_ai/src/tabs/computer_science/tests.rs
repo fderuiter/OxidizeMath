@@ -76,10 +76,8 @@ fn test_all_seven_cs_tools_render_and_roundtrip_state() {
             )),
             ..Default::default()
         };
-        let _ = ctx.run(raw_input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+            tool.show_inside(ui);
         });
     }
 }
@@ -143,7 +141,7 @@ fn assert_fv_tab_reaches_canvas(
 ) {
     let mut reached = false;
     for _ in 0..160 {
-        let tab_out = ctx.run(tab_key_raw_input(), |ctx| tool.show(ctx));
+        let tab_out = gui_framework::headless::run(ctx, tab_key_raw_input(), |ctx| tool.show(ctx));
         if let Some(upd) = tab_out.platform_output.accesskit_update {
             if graphics_nodes.contains(&upd.focus) {
                 reached = true;
@@ -169,8 +167,8 @@ fn test_formal_verification_canvas_accessibility_and_tab_focus() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw.clone(), |ctx| tool.show(ctx));
-    let out = ctx.run(raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw.clone(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
     let update = out
         .platform_output
         .accesskit_update
@@ -219,7 +217,7 @@ fn run_fv_export_frame(
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         framework.export.show_modal = true;
         framework.queue_export(format);

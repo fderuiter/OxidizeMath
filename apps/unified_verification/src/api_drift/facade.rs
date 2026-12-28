@@ -67,7 +67,7 @@ const STD_AND_REEXPORTED_TYPES: &[&str] = &[
     "IntoEdgeReferences", "IntoEdges", "IntoNeighbors", "IntoNodeIdentifiers", "Isometry2",
     "Isometry3", "LU", "Matrix", "Matrix2", "Matrix3", "Matrix4", "Matrix6", "MatrixView",
     "MatrixViewMut", "NodeIndex", "OMatrix", "OVector", "Owned", "Point2", "Point3", "QR",
-    "RealField", "Rng", "RngCore", "Rotation2", "Rotation3", "RowDVector", "RowSVector",
+    "RealField", "Rng", "Rng", "Rotation2", "Rotation3", "RowDVector", "RowSVector",
     "RowVector2", "RowVector3", "RowVector4", "SMatrix", "SVD", "SVector", "Scalar",
     "SeedableRng", "SimdComplexField", "SimdRealField", "Storage", "StorageMut", "StdRng",
     "SymmetricEigen", "Translation2", "Translation3", "U1", "U2", "U3", "U4", "U6", "UnGraph",

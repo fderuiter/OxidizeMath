@@ -42,7 +42,7 @@ pub fn show_tool_inside(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
             |tool, ui| run_radar_transport(tool, ui, false),
         );
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         render_central_workspace(tool, ui);
     });
     tool.last_frame_ms = frame_start.elapsed().as_secs_f64() * 1.0e3;

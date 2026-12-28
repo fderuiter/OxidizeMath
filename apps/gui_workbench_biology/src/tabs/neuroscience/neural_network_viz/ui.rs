@@ -172,7 +172,7 @@ impl NeuralNetworkVizTool {
     }
 
     pub(super) fn draw_network(&self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if self.mode == NeuralDynamicsMode::Kuramoto {
                 self.draw_kuramoto_view(ui);
                 return;

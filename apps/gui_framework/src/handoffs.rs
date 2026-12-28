@@ -213,7 +213,7 @@ impl RiemannianPresetTarget {
 /// Queues a cross-tab navigation request to open `Geometry & Topology -> Riemannian PDE Studio`.
 pub fn request_open_riemannian_preset(ctx: &egui::Context, target: RiemannianPresetTarget) {
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(OPEN_RIEMANNIAN_STUDIO_ID), target);
+        d.insert_temp(egui::Id::unique(OPEN_RIEMANNIAN_STUDIO_ID), target);
     });
     ctx.request_repaint();
 }
@@ -222,7 +222,7 @@ pub fn request_open_riemannian_preset(ctx: &egui::Context, target: RiemannianPre
 #[must_use]
 pub fn take_open_riemannian_preset(ctx: &egui::Context) -> Option<RiemannianPresetTarget> {
     ctx.data_mut(|d| {
-        d.remove_temp::<RiemannianPresetTarget>(egui::Id::new(OPEN_RIEMANNIAN_STUDIO_ID))
+        d.remove_temp::<RiemannianPresetTarget>(egui::Id::unique(OPEN_RIEMANNIAN_STUDIO_ID))
     })
 }
 
@@ -289,14 +289,14 @@ pub const fn curve_point_to_affine_fp(pt: CurvePoint<i64>) -> AffinePointFp {
 
 /// Queues a pending cross-tab elliptic torus handoff on `ctx`.
 pub fn request_elliptic_torus_handoff(ctx: &egui::Context, payload: EllipticTorusHandoff) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(HANDOFF_ELLIPTIC_KEY), payload));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(HANDOFF_ELLIPTIC_KEY), payload));
     ctx.request_repaint();
 }
 
 /// Drains a pending cross-tab elliptic torus handoff from `ctx`.
 #[must_use]
 pub fn take_elliptic_torus_handoff(ctx: &egui::Context) -> Option<EllipticTorusHandoff> {
-    ctx.data_mut(|d| d.remove_temp::<EllipticTorusHandoff>(egui::Id::new(HANDOFF_ELLIPTIC_KEY)))
+    ctx.data_mut(|d| d.remove_temp::<EllipticTorusHandoff>(egui::Id::unique(HANDOFF_ELLIPTIC_KEY)))
 }
 
 /// Inventory-registered callback allowing workbench crates to handle cross-tab handoffs

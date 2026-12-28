@@ -69,7 +69,7 @@ fn test_theme_apply_to_context_enforces_wcag_spacing_floors() {
     for theme in ALL_THEMES {
         let ctx = egui::Context::default();
         theme.apply_to_context(&ctx);
-        let style = ctx.style();
+        let style = ctx.global_style();
         assert!(
             style.spacing.interact_size.x >= 40.0,
             "{theme:?} interact_size.x = {}",
@@ -94,17 +94,27 @@ fn test_animated_slider_play_gear_and_slider_meet_24px_with_zero_overlap() {
         theme.apply_to_context(&ctx);
         let mut val = 10.0_f64;
         let mut run = |c: &egui::Context| {
-            egui::CentralPanel::default().show(c, |ui| {
-                ui.set_max_width(220.0);
-                ui.add(
-                    AnimatedSlider::new(&mut val, 0.0..=50.0)
-                        .text("sigma")
-                        .speed(1.0),
-                );
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    ui.set_max_width(220.0);
+                    ui.add(
+                        AnimatedSlider::new(&mut val, 0.0..=50.0)
+                            .text("sigma")
+                            .speed(1.0),
+                    );
+                })
             });
         };
-        let _ = ctx.run(raw_screen(egui::vec2(320.0, 120.0), Vec::new()), &mut run);
-        let out = ctx.run(raw_screen(egui::vec2(320.0, 120.0), Vec::new()), &mut run);
+        let _ = gui_framework::headless::run(
+            &ctx,
+            raw_screen(egui::vec2(320.0, 120.0), Vec::new()),
+            &mut run,
+        );
+        let out = gui_framework::headless::run(
+            &ctx,
+            raw_screen(egui::vec2(320.0, 120.0), Vec::new()),
+            &mut run,
+        );
         let buttons = ak_nodes_by_roles(&out, &[Role::Button]);
         let sliders = ak_nodes_by_roles(&out, &[Role::Slider]);
         assert!(buttons.len() >= 2, "Expected play and gear buttons");
@@ -132,30 +142,43 @@ fn test_playback_and_history_mouse_24px_and_touch_44px_floors() {
         ctx.enable_accesskit();
         ThemeMode::Dark.apply_to_context(&ctx);
         ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::new("INPUT_MODE"), mode);
-            d.insert_temp(egui::Id::new("INPUT_MODE_TOUCH"), mode == InputMode::Touch);
+            d.insert_temp(egui::Id::unique("INPUT_MODE"), mode);
+            d.insert_temp(
+                egui::Id::unique("INPUT_MODE_TOUCH"),
+                mode == InputMode::Touch,
+            );
         });
         let run = |c: &egui::Context| {
-            egui::CentralPanel::default().show(c, |ui| {
-                ui.horizontal(|ui| {
-                    render_workspace_history_buttons(ui);
-                });
-                let _ = PlaybackTransport::from_worker_state(
-                    "wcag_playback",
-                    "TestSim",
-                    SimWorkerState::Ready,
-                )
-                .timeline(Some(TimelineMetadata {
-                    current_step: 5,
-                    min_step: 0,
-                    max_step: 100,
-                    stride: 1,
-                }))
-                .show(ui);
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    ui.horizontal(|ui| {
+                        render_workspace_history_buttons(ui);
+                    });
+                    let _ = PlaybackTransport::from_worker_state(
+                        "wcag_playback",
+                        "TestSim",
+                        SimWorkerState::Ready,
+                    )
+                    .timeline(Some(TimelineMetadata {
+                        current_step: 5,
+                        min_step: 0,
+                        max_step: 100,
+                        stride: 1,
+                    }))
+                    .show(ui);
+                })
             });
         };
-        let _ = ctx.run(raw_screen(egui::vec2(900.0, 200.0), Vec::new()), run);
-        let out = ctx.run(raw_screen(egui::vec2(900.0, 200.0), Vec::new()), run);
+        let _ = gui_framework::headless::run(
+            &ctx,
+            raw_screen(egui::vec2(900.0, 200.0), Vec::new()),
+            run,
+        );
+        let out = gui_framework::headless::run(
+            &ctx,
+            raw_screen(egui::vec2(900.0, 200.0), Vec::new()),
+            run,
+        );
         let controls = ak_nodes_by_roles(&out, &[Role::Button, Role::Slider]);
         assert!(
             controls.len() >= 6,
@@ -186,9 +209,13 @@ fn test_dual_and_quad_split_sashes_and_headers_meet_24px_zero_overlap_across_the
 
             let run = |c: &egui::Context, a: &mut MathExplorerApp| {
                 let mut frame = eframe::Frame::_new_kittest();
-                c.run(raw_screen(egui::vec2(1280.0, 800.0), Vec::new()), |ctx| {
-                    a.update(ctx, &mut frame);
-                })
+                gui_framework::headless::run(
+                    c,
+                    raw_screen(egui::vec2(1280.0, 800.0), Vec::new()),
+                    |ctx| {
+                        ctx.root_ui(|ui| a.ui(ui, &mut frame));
+                    },
+                )
             };
             let _ = run(&ctx, &mut app);
             let out = run(&ctx, &mut app);
@@ -231,16 +258,27 @@ fn test_side_panel_and_framework_tool_selector_meet_24px() {
         theme.apply_to_context(&ctx);
         let mut fw = SimulationFramework::new("wcag_selector_test");
         let mut run = |c: &egui::Context| {
-            egui::CentralPanel::default().show(c, |ui| {
-                crate::framework::PaneSidePanel::right(egui::Id::new("wcag_sp"))
-                    .resizable(false)
-                    .show_inside(ui, |ui| {
-                        let _ = ui.checkbox(&mut fw.show_theory_portal, "Theory Context Portal");
-                    });
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    crate::framework::PaneSidePanel::right(egui::Id::unique("wcag_sp"))
+                        .resizable(false)
+                        .show_inside(ui, |ui| {
+                            let _ =
+                                ui.checkbox(&mut fw.show_theory_portal, "Theory Context Portal");
+                        });
+                })
             });
         };
-        let _ = ctx.run(raw_screen(egui::vec2(800.0, 600.0), Vec::new()), &mut run);
-        let out = ctx.run(raw_screen(egui::vec2(800.0, 600.0), Vec::new()), &mut run);
+        let _ = gui_framework::headless::run(
+            &ctx,
+            raw_screen(egui::vec2(800.0, 600.0), Vec::new()),
+            &mut run,
+        );
+        let out = gui_framework::headless::run(
+            &ctx,
+            raw_screen(egui::vec2(800.0, 600.0), Vec::new()),
+            &mut run,
+        );
         let interactive = ak_nodes_by_roles(&out, &[Role::Button, Role::CheckBox]);
         assert!(interactive.len() >= 2);
         assert_min_bounds(&interactive, 24.0, &format!("SidePanel {theme:?}"));

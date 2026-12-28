@@ -1,5 +1,6 @@
 //! Over-symbol math accents (`\dot`, `\ddot`, `\hat`, `\bar`, `\vec`, `\tilde`) layout and painting.
 
+use egui::epaint::text::ByteRangeExt as _;
 use egui::{
     Align, Color32, Pos2, Stroke, Ui, Vec2,
     text::{LayoutJob, TextFormat},
@@ -66,7 +67,7 @@ pub(super) fn accent_to_layout_job(
         if *remaining_chars == 0 {
             break;
         }
-        let slice = &base_job.text[section.byte_range.clone()];
+        let slice = &base_job.text[section.byte_range.as_usize()];
         if !attached && !slice.trim().is_empty() {
             let accented = format_accented_slice(slice, kind);
             append_bounded(

@@ -148,7 +148,7 @@ impl RiemannIntegrationTool {
     }
 
     pub(super) fn draw_plot(&self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading("Visualization");
             let valid_bounds =
                 self.min_x.is_finite() && self.max_x.is_finite() && self.max_x > self.min_x;

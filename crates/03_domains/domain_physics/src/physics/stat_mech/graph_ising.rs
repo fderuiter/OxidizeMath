@@ -10,7 +10,7 @@ mod evolution;
 
 use super::KB;
 use math_commons::error::MathError;
-use math_rng::RngCore;
+use math_rng::Rng;
 use math_scalars::CsrGraph;
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;

@@ -8,7 +8,7 @@ use egui_plot::{Callout, PlotUi};
 fn callout_frame_styling(
     plot_ui: &PlotUi<'_>,
 ) -> (Color32, Stroke, Color32, crate::app::SemanticPalette) {
-    let visuals = plot_ui.ctx().style().visuals.clone();
+    let visuals = plot_ui.ctx().global_style().visuals.clone();
     let palette = crate::app::SemanticPalette::from_visuals(&visuals);
     let bg_fill = Color32::from_rgba_unmultiplied(
         visuals.window_fill().r(),

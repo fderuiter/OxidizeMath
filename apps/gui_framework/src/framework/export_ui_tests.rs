@@ -136,7 +136,8 @@ fn click_framework_button(
         egui::Pos2::ZERO,
         egui::vec2(1280.0, 800.0),
     ));
-    let _ = ctx.run(
+    let _ = crate::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![
@@ -152,7 +153,8 @@ fn click_framework_button(
         },
         |ctx| framework.show(ctx, id_source),
     );
-    let _ = ctx.run(
+    let _ = crate::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![egui::Event::PointerButton {
@@ -165,7 +167,8 @@ fn click_framework_button(
         },
         |ctx| framework.show(ctx, id_source),
     );
-    ctx.run(
+    crate::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             ..Default::default()
@@ -222,7 +225,8 @@ fn test_framework_unified_modal_gif_sampling_and_close_button() {
         egui::Pos2::ZERO,
         egui::vec2(1280.0, 800.0),
     ));
-    let out1 = ctx.run(
+    let out1 = crate::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect,
             ..Default::default()
@@ -246,7 +250,8 @@ fn test_framework_unified_modal_gif_sampling_and_close_button() {
         }
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::sleep(std::time::Duration::from_millis(10));
-        out_gif = ctx.run(
+        out_gif = crate::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect,
                 ..Default::default()
@@ -286,7 +291,7 @@ fn test_framework_polls_scoped_clipboard_status_when_modal_closed() {
         );
     });
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         framework_a.show(ctx, "shared_domain");
     });
 
@@ -315,7 +320,8 @@ fn assert_framework_hover_and_escape(
         egui::Pos2::ZERO,
         egui::vec2(1400.0, 800.0),
     ));
-    let out = ctx.run(
+    let out = crate::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![egui::Event::PointerMoved(egui::pos2(1390.0, 790.0))],
@@ -326,7 +332,8 @@ fn assert_framework_hover_and_escape(
     let pos = find_ak_button_center(&out, btn_label);
 
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(
+    let _ = crate::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![egui::Event::PointerMoved(pos)],
@@ -342,7 +349,8 @@ fn assert_framework_hover_and_escape(
     );
 
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(
+    let _ = crate::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![

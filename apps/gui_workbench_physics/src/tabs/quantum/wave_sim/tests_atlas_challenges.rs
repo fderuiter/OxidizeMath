@@ -263,7 +263,9 @@ fn test_subbarrier_50_split_and_double_barrier_challenge_hud_and_url_clamping() 
     }
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| fw.show(ctx, "quantum"));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        fw.show(ctx, "quantum")
+    });
 
     let db_meta = find_challenge_metadata(CHALLENGE_DOUBLE_BARRIER_RESONANCE)
         .expect("double barrier resonance card");

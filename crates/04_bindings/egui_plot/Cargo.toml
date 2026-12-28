@@ -87,7 +87,7 @@ workspace = true
 optional = true
 
 [dev-dependencies]
-egui = { workspace = true, features = ["default_fonts"] }
+egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 
 [lints.rust]
 missing_docs = "warn"

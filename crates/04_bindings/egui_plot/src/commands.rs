@@ -70,10 +70,10 @@ const DISPATCHED_CMD_KEY: &str = "DISPATCHED_PALETTE_CMD";
 
 fn is_active_pane_allowed(ctx: &Context) -> bool {
     ctx.data(
-        |d| match d.get_temp::<usize>(Id::new("CURRENT_RENDERING_PANE")) {
+        |d| match d.get_temp::<usize>(Id::unique("CURRENT_RENDERING_PANE")) {
             Some(rp) => {
                 rp == d
-                    .get_temp::<usize>(Id::new("ACTIVE_FOCUSED_PANE"))
+                    .get_temp::<usize>(Id::unique("ACTIVE_FOCUSED_PANE"))
                     .unwrap_or(0)
             }
             None => true,
@@ -93,7 +93,7 @@ impl CommandRegistryData {
             name: name.into(),
             context: context_name.into(),
         };
-        ctx.data_mut(|d| d.insert_temp(Id::new(DISPATCHED_CMD_KEY), cmd));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(DISPATCHED_CMD_KEY), cmd));
         ctx.request_repaint();
     }
 
@@ -104,7 +104,7 @@ impl CommandRegistryData {
             return false;
         }
         ctx.data(|d| {
-            d.get_temp::<DispatchedCommand>(Id::new(DISPATCHED_CMD_KEY))
+            d.get_temp::<DispatchedCommand>(Id::unique(DISPATCHED_CMD_KEY))
                 .is_some_and(|c| c.context == context_name)
         })
     }
@@ -115,7 +115,7 @@ impl CommandRegistryData {
             return false;
         }
         let matched = ctx.data_mut(|d| {
-            let key = Id::new(DISPATCHED_CMD_KEY);
+            let key = Id::unique(DISPATCHED_CMD_KEY);
             let is_match = d
                 .get_temp::<DispatchedCommand>(key)
                 .is_some_and(|c| c.name == name && c.context == context_name);
@@ -140,7 +140,7 @@ impl CommandRegistryData {
         context_name: &str,
     ) {
         let mut data = ctx.data_mut(|d| {
-            d.get_temp::<Self>(Id::new("CMD_REGISTRY"))
+            d.get_temp::<Self>(Id::unique("CMD_REGISTRY"))
                 .unwrap_or_default()
         });
 
@@ -157,7 +157,7 @@ impl CommandRegistryData {
                 desktop_only,
                 context: context_name.to_owned(),
             });
-            ctx.data_mut(|d| d.insert_temp(Id::new("CMD_REGISTRY"), data));
+            ctx.data_mut(|d| d.insert_temp(Id::unique("CMD_REGISTRY"), data));
         }
     }
 
@@ -184,7 +184,7 @@ impl CommandRegistryData {
         }
 
         let input_mode = ctx.data(|d| {
-            d.get_temp::<bool>(Id::new("INPUT_MODE_TOUCH"))
+            d.get_temp::<bool>(Id::unique("INPUT_MODE_TOUCH"))
                 .unwrap_or(false)
         });
         if desktop_only && input_mode {
@@ -455,18 +455,20 @@ mod tests {
     fn test_register_records_metadata_without_consuming_events() {
         let ctx = Context::default();
         let raw_input = egui::RawInput {
-            events: vec![egui::Event::Key {
-                key: Key::K,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: Modifiers::CTRL,
-            }],
-            modifiers: Modifiers::CTRL,
+            events: vec![
+                egui::Event::ModifiersChanged(Modifiers::CTRL),
+                egui::Event::Key {
+                    key: Key::K,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::CTRL,
+                },
+            ],
             ..Default::default()
         };
 
-        let _ = ctx.run(raw_input, |ctx| {
+        let _ = crate::run_headless(&ctx, raw_input, |ctx| {
             CommandRegistryData::register(
                 ctx,
                 "Command Palette",
@@ -483,13 +485,13 @@ mod tests {
         });
 
         let reg = ctx.data(|d| {
-            d.get_temp::<CommandRegistryData>(Id::new("CMD_REGISTRY"))
+            d.get_temp::<CommandRegistryData>(Id::unique("CMD_REGISTRY"))
                 .unwrap_or_default()
         });
         assert_eq!(reg.commands.len(), 1);
         assert_eq!(reg.commands[0].name, "Command Palette");
         assert!(
-            ctx.data(|d| d.get_temp::<String>(Id::new("aria_live_message")))
+            ctx.data(|d| d.get_temp::<String>(Id::unique("aria_live_message")))
                 .is_none()
         );
     }
@@ -523,7 +525,7 @@ mod tests {
         );
 
         let reg = ctx.data(|d| {
-            d.get_temp::<CommandRegistryData>(Id::new("CMD_REGISTRY"))
+            d.get_temp::<CommandRegistryData>(Id::unique("CMD_REGISTRY"))
                 .unwrap_or_default()
         });
         assert_eq!(reg.commands.len(), 2);

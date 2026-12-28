@@ -22,7 +22,7 @@ fn run_tool_and_capture_3d(tool: &mut dyn InteractiveTool) -> Vec<(String, Vec<[
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input, |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, input, |sub_ctx| {
         egui_plot::clear_last_plot_datasets(&ctx);
         tool.show(sub_ctx);
     });
@@ -229,7 +229,7 @@ fn test_framework_export_queue_csv_json_and_url_roundtrip_preserve_3d_state() {
     fw.active_tool = Some(Box::new(restored));
     fw.export.queue.destination_dir = Some(temp_dir.clone());
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |sub_ctx| {
         fw.queue_export(ExportFormat::Csv);
         fw.show(sub_ctx, "fw_3d_csv");
     });
@@ -242,7 +242,7 @@ fn test_framework_export_queue_csv_json_and_url_roundtrip_preserve_3d_state() {
     assert!(csv.starts_with("Dataset,X,Y,Z\n"), "Got: {csv}");
     assert!(csv.contains("Atoms,0,0,0\n"));
 
-    let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |sub_ctx| {
         fw.queue_export(ExportFormat::Json);
         fw.show(sub_ctx, "fw_3d_json");
     });

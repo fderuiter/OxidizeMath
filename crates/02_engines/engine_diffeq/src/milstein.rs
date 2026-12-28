@@ -5,7 +5,7 @@ use math_commons::math_kernel::types::{
     Scalar, fill_standard_normal, flatten_2d_index, sample_standard_normal_pair,
 };
 use math_memory::{ByteCursor, SolverWorkspace};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Multivariate strong-order-1.0 Milstein SDE solver supporting both Itô and Stratonovich calculi:
 /// $X_{n+1} = X_n + f_n \Delta t + G_n \Delta W_n + \sum_{j_1, j_2} (D g_{j_2}) g_{j_1} I_{(j_1, j_2)}$.
@@ -78,7 +78,7 @@ impl MilsteinSolver {
     /// Returns [`DiffeqError`] if `dt < 0` or non-finite, `state` is undersized, or `workspace`
     /// lacks [`Self::scratch_len`] elements.
     #[verified_engine::verified]
-    pub fn try_step<T: Scalar, S: SdeSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn try_step<T: Scalar, S: SdeSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         t: T,
@@ -155,7 +155,7 @@ impl MilsteinSolver {
     /// # Panics
     /// Panics if `dt < 0`, `state` is undersized, or `workspace` is too small; prefer [`Self::try_step`].
     #[verified_engine::verified]
-    pub fn step<T: Scalar, S: SdeSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn step<T: Scalar, S: SdeSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         t: T,
@@ -351,7 +351,7 @@ fn accumulate_milstein_update<T: Scalar, S: SdeSystem<T> + ?Sized>(
 /// Samples the anti-symmetric Lévy area matrix $A_{j_1, j_2} = \frac{1}{2}(I_{(j_1, j_2)} - I_{(j_2, j_1)})$
 /// via Kloeden-Platen truncated Fourier series with `modes` harmonics.
 #[verified_engine::verified]
-fn sample_levy_area<T: Scalar, R: RngCore + ?Sized>(
+fn sample_levy_area<T: Scalar, R: Rng + ?Sized>(
     dt: T,
     dw: &[T],
     modes: usize,

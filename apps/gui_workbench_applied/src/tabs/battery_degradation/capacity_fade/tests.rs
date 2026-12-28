@@ -46,14 +46,15 @@ fn test_capacity_fade_animated_dod_sweep() {
     let ctx = egui::Context::default();
     save_slider_state(
         &ctx,
-        egui::Id::new("capacity_fade_dod"),
+        egui::Id::unique("capacity_fade_dod"),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
             sweep_mode: SweepMode::Oscillate,
         },
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             predicted_dt: 0.1,
             ..Default::default()
@@ -182,7 +183,7 @@ fn test_capacity_fade_deferred_png_export_and_residuals_view() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);

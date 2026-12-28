@@ -290,8 +290,8 @@ impl WaveSimulatorTool {
                 .clicked()
             {
                 ctx.data_mut(|d| {
-                    d.insert_temp(egui::Id::new("SHOW_STARTER_GALLERY"), true);
-                    d.insert_temp(egui::Id::new("SHOW_STARTER_GALLERY").with("quantum"), true);
+                    d.insert_temp(egui::Id::unique("SHOW_STARTER_GALLERY"), true);
+                    d.insert_temp(egui::Id::unique("SHOW_STARTER_GALLERY").with("quantum"), true);
                 });
                 ctx.request_repaint();
             }

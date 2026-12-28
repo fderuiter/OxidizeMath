@@ -27,59 +27,51 @@ fn test_unclamped_soft_entry_and_finite_hard_bounds() {
 
     // 1. Value outside soft bounds [0.0, 10.0] but within hard_bounds [-50.0, 50.0] is NOT clamped to 10.0
     let mut val = 27.5;
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .hard_bounds(-50.0..=50.0)
-                    .text("Gain")
-                    .id_salt("unclamped_soft_test"),
-            );
-            assert!(!resp.changed());
-        });
+    let _ = crate::headless::run_central(&ctx, dt_input(0.016), |ui| {
+        let resp = ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .hard_bounds(-50.0..=50.0)
+                .text("Gain")
+                .id_salt("unclamped_soft_test"),
+        );
+        assert!(!resp.changed());
     });
     assert!((val - 27.5).abs() < 1e-12);
 
     // 2. Value exceeding upper hard bound clamps strictly to hard_max (50.0)
     let mut over_val = 125.0;
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui.add(
-                AnimatedSlider::new(&mut over_val, 0.0..=10.0)
-                    .hard_bounds(-50.0..=50.0)
-                    .text("Gain")
-                    .id_salt("hard_upper_clamp_test"),
-            );
-            assert!(resp.changed());
-        });
+    let _ = crate::headless::run_central(&ctx, dt_input(0.016), |ui| {
+        let resp = ui.add(
+            AnimatedSlider::new(&mut over_val, 0.0..=10.0)
+                .hard_bounds(-50.0..=50.0)
+                .text("Gain")
+                .id_salt("hard_upper_clamp_test"),
+        );
+        assert!(resp.changed());
     });
     assert_eq!(over_val, 50.0);
 
     // 3. Value below lower hard bound clamps strictly to hard_min (-50.0)
     let mut under_val = -999.0;
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut under_val, 0.0..=10.0)
-                    .hard_bounds(-50.0..=50.0)
-                    .text("Gain")
-                    .id_salt("hard_lower_clamp_test"),
-            );
-        });
+    let _ = crate::headless::run_central(&ctx, dt_input(0.016), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut under_val, 0.0..=10.0)
+                .hard_bounds(-50.0..=50.0)
+                .text("Gain")
+                .id_salt("hard_lower_clamp_test"),
+        );
     });
     assert_eq!(under_val, -50.0);
 
     // 4. Non-finite inputs (NaN / Inf) sanitize to finite fallback inside hard_bounds
     let mut nan_val = f64::NAN;
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut nan_val, 2.0..=8.0)
-                    .hard_bounds(0.5..=20.0)
-                    .text("Safe")
-                    .id_salt("nan_guard_test"),
-            );
-        });
+    let _ = crate::headless::run_central(&ctx, dt_input(0.016), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut nan_val, 2.0..=8.0)
+                .hard_bounds(0.5..=20.0)
+                .text("Safe")
+                .id_salt("nan_guard_test"),
+        );
     });
     assert!(nan_val.is_finite());
     assert_eq!(nan_val, 2.0);
@@ -91,7 +83,7 @@ fn run_single_sweep_step(
     mode: SweepMode,
     start_val: f64,
 ) -> (f64, bool) {
-    let id = egui::Id::new(salt);
+    let id = egui::Id::unique(salt);
     save_slider_state(
         ctx,
         id,
@@ -106,15 +98,13 @@ fn run_single_sweep_step(
         },
     );
     let mut val = start_val;
-    let _ = ctx.run(dt_input(0.1), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .speed(10.0)
-                    .sweep_mode(mode)
-                    .id_salt(salt),
-            );
-        });
+    let _ = crate::headless::run_central(ctx, dt_input(0.1), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .speed(10.0)
+                .sweep_mode(mode)
+                .id_salt(salt),
+        );
     });
     (val, load_slider_state(ctx, id, mode).playing)
 }
@@ -145,47 +135,45 @@ fn test_persisted_state_and_soft_bounds_scoped_by_pane_and_owner() {
     let (mut v_pane0, mut v_pane1) = (1.0, 1.0);
     let (mut id_p0, mut id_p1) = (egui::Id::NULL, egui::Id::NULL);
 
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(egui::Id::new("CURRENT_RENDERING_PANE"), 0_usize));
-            id_p0 = super::resolve_scoped_slider_id(ui, Some(egui::Id::new("shared_k")), "k");
-            save_slider_settings(
-                ui.ctx(),
-                id_p0,
-                AnimatedSliderSettings {
-                    min: Some(-2.0),
-                    max: Some(4.0),
-                    step: Some(0.25),
-                    speed: Some(3.0),
-                },
-            );
-            save_slider_state(
-                ui.ctx(),
-                id_p0,
-                AnimatedSliderState {
-                    playing: true,
-                    direction: 1.0,
-                    sweep_mode: SweepMode::Increasing,
-                },
-            );
-            ui.add(
-                AnimatedSlider::new(&mut v_pane0, -5.0..=5.0)
-                    .text("k")
-                    .id_salt("shared_k"),
-            );
+    let _ = crate::headless::run_central(&ctx, dt_input(0.016), |ui| {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::unique("CURRENT_RENDERING_PANE"), 0_usize));
+        id_p0 = super::resolve_scoped_slider_id(ui, Some(egui::Id::unique("shared_k")), "k");
+        save_slider_settings(
+            ui.ctx(),
+            id_p0,
+            AnimatedSliderSettings {
+                min: Some(-2.0),
+                max: Some(4.0),
+                step: Some(0.25),
+                speed: Some(3.0),
+            },
+        );
+        save_slider_state(
+            ui.ctx(),
+            id_p0,
+            AnimatedSliderState {
+                playing: true,
+                direction: 1.0,
+                sweep_mode: SweepMode::Increasing,
+            },
+        );
+        ui.add(
+            AnimatedSlider::new(&mut v_pane0, -5.0..=5.0)
+                .text("k")
+                .id_salt("shared_k"),
+        );
 
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(egui::Id::new("CURRENT_RENDERING_PANE"), 1_usize));
-            id_p1 = super::resolve_scoped_slider_id(ui, Some(egui::Id::new("shared_k")), "k");
-            ui.add(
-                AnimatedSlider::new(&mut v_pane1, -5.0..=5.0)
-                    .text("k")
-                    .id_salt("shared_k"),
-            );
-            ui.ctx()
-                .data_mut(|d| d.remove::<usize>(egui::Id::new("CURRENT_RENDERING_PANE")));
-        });
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::unique("CURRENT_RENDERING_PANE"), 1_usize));
+        id_p1 = super::resolve_scoped_slider_id(ui, Some(egui::Id::unique("shared_k")), "k");
+        ui.add(
+            AnimatedSlider::new(&mut v_pane1, -5.0..=5.0)
+                .text("k")
+                .id_salt("shared_k"),
+        );
+        ui.ctx()
+            .data_mut(|d| d.remove::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE")));
     });
 
     assert_ne!(id_p0, id_p1);
@@ -222,28 +210,30 @@ fn verify_persisted_serde_roundtrip(ctx: &egui::Context, id_p0: egui::Id) {
 fn test_settings_popover_accessibility_open_and_narrow_sidebar() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let id = egui::Id::new("narrow_gear_slider");
+    let id = egui::Id::unique("narrow_gear_slider");
     let mut val = 2.0;
 
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::SidePanel::left("narrow_test_panel")
-            .exact_width(176.0)
-            .resizable(false)
-            .show(ctx, |ui| {
-                ui.add(
-                    AnimatedSlider::new(&mut val, 0.0..=10.0)
-                        .hard_bounds(0.0..=20.0)
-                        .step_by(0.1)
-                        .text("Sodium Conductance (mS/cm²)")
-                        .id_salt("narrow_gear_slider"),
-                );
-            });
+    let _ = crate::headless::run(&ctx, dt_input(0.016), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::Panel::left("narrow_test_panel")
+                .exact_size(176.0)
+                .resizable(false)
+                .show(root_ui, |ui| {
+                    ui.add(
+                        AnimatedSlider::new(&mut val, 0.0..=10.0)
+                            .hard_bounds(0.0..=20.0)
+                            .step_by(0.1)
+                            .text("Sodium Conductance (mS/cm²)")
+                            .id_salt("narrow_gear_slider"),
+                    );
+                })
+        });
     });
 
     let gear_info: egui::WidgetInfo = ctx
         .data(|d| d.get_temp(id.with("gear_button_info")))
         .expect("gear_button_info must be registered");
-    assert_eq!(gear_info.typ, egui::WidgetType::Button);
+    assert_eq!(gear_info.role, egui::Role::Button);
     assert_eq!(
         gear_info.label.as_deref(),
         Some("Configure range and animation for Sodium Conductance (mS/cm²)")
@@ -261,18 +251,20 @@ fn test_settings_popover_accessibility_open_and_narrow_sidebar() {
     );
     egui::Popup::open_id(&ctx, id.with("settings_popup"));
 
-    let out = ctx.run(dt_input(0.016), |ctx| {
-        egui::SidePanel::left("narrow_test_panel")
-            .exact_width(176.0)
-            .resizable(false)
-            .show(ctx, |ui| {
-                ui.add(
-                    AnimatedSlider::new(&mut val, 0.0..=20.0)
-                        .hard_bounds(0.0..=20.0)
-                        .text("Sodium Conductance (mS/cm²)")
-                        .id_salt("narrow_gear_slider"),
-                );
-            });
+    let out = crate::headless::run(&ctx, dt_input(0.016), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::Panel::left("narrow_test_panel")
+                .exact_size(176.0)
+                .resizable(false)
+                .show(root_ui, |ui| {
+                    ui.add(
+                        AnimatedSlider::new(&mut val, 0.0..=20.0)
+                            .hard_bounds(0.0..=20.0)
+                            .text("Sodium Conductance (mS/cm²)")
+                            .id_salt("narrow_gear_slider"),
+                    );
+                })
+        });
     });
     assert!(egui::Popup::is_id_open(&ctx, id.with("settings_popup")));
     assert!(!out.shapes.is_empty());
@@ -281,20 +273,29 @@ fn test_settings_popover_accessibility_open_and_narrow_sidebar() {
 #[test]
 fn test_settings_popover_gear_click_announces_aria_status() {
     let ctx = egui::Context::default();
-    let id2 = egui::Id::new("click_gear_slider");
+    ctx.enable_accesskit();
+    let id2 = egui::Id::unique("click_gear_slider");
     let mut val = 2.0;
 
-    let _ = ctx.run(dt_input(0.016), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Omega")
-                    .id_salt("click_gear_slider"),
-            );
-        });
+    let out = crate::headless::run_central(&ctx, dt_input(0.016), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Omega")
+                .id_salt("click_gear_slider"),
+        );
     });
 
-    let gear_center = egui::pos2(36.0, 16.0);
+    let ak = out.platform_output.accesskit_update.unwrap();
+    let gear_bounds = ak
+        .nodes
+        .iter()
+        .find(|(_, n)| n.label().is_some_and(|l| l.contains("Configure range")))
+        .and_then(|(_, n)| n.bounds())
+        .expect("slider settings button");
+    let gear_center = egui::pos2(
+        (gear_bounds.x0 + gear_bounds.x1) as f32 * 0.5,
+        (gear_bounds.y0 + gear_bounds.y1) as f32 * 0.5,
+    );
     for pressed in [true, false] {
         let ev = egui::Event::PointerButton {
             pos: gear_center,
@@ -302,24 +303,23 @@ fn test_settings_popover_gear_click_announces_aria_status() {
             pressed,
             modifiers: egui::Modifiers::default(),
         };
-        let _ = ctx.run(
+        let _ = crate::headless::run_central(
+            &ctx,
             egui::RawInput {
                 events: vec![ev],
                 screen_rect: SCREEN_RECT,
                 ..Default::default()
             },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    ui.add(
-                        AnimatedSlider::new(&mut val, 0.0..=10.0)
-                            .text("Omega")
-                            .id_salt("click_gear_slider"),
-                    );
-                });
+            |ui| {
+                ui.add(
+                    AnimatedSlider::new(&mut val, 0.0..=10.0)
+                        .text("Omega")
+                        .id_salt("click_gear_slider"),
+                );
             },
         );
     }
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         aria_msg.as_deref(),
         Some("Opened slider settings for Omega")

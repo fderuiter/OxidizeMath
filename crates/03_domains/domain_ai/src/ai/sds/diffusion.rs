@@ -1,7 +1,7 @@
 use engine_diffeq::{EulerMaruyamaSolver, SdeSystem, StochasticCalculus};
 use engine_linalg::DenseMatrix as DMatrix;
 use math_commons::math_kernel::types::{ScalarWorkspace, fill_standard_normal};
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 
 struct VariancePreservingPixelSde {
     beta: f64,
@@ -283,7 +283,7 @@ pub fn generate_noise(rows: usize, cols: usize) -> Result<DMatrix<f64>, crate::e
     generate_noise_with_rng(rows, cols, &mut rng)
 }
 
-/// Helper to generate Gaussian noise matching image dimensions using Tier 0 Box-Muller over `RngCore`.
+/// Helper to generate Gaussian noise matching image dimensions using Tier 0 Box-Muller over `Rng`.
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn generate_noise_with_rng<R: Rng + ?Sized>(
     rows: usize,

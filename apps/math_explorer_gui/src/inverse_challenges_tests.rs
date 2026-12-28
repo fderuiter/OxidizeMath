@@ -109,9 +109,12 @@ fn test_federated_challenge_registry_and_gallery_tab_switch() {
     ctx.enable_accesskit();
     let mut open = true;
     let mri_challenges = get_challenge_cards_for_domain("mri");
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        let _ = show_starter_gallery_with_challenges(ctx, "mri", &[], &mri_challenges, &mut open);
-    });
+    let mut show = |c: &egui::Context| {
+        let _ = show_starter_gallery_with_challenges(c, "mri", &[], &mri_challenges, &mut open);
+    };
+    // A new window is measured invisibly on its first frame
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), &mut show);
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), &mut show);
     let ak = out
         .platform_output
         .accesskit_update
@@ -123,7 +126,7 @@ fn test_federated_challenge_registry_and_gallery_tab_switch() {
 }
 
 fn assert_theme_hud_contrast(theme: ThemeMode, ctx: &egui::Context) {
-    let visuals = ctx.style().visuals.clone();
+    let visuals = ctx.global_style().visuals.clone();
     let palette = SemanticPalette::from_visuals(&visuals);
     let bg = visuals.window_fill;
     for token in [
@@ -179,7 +182,7 @@ fn test_challenge_hud_wcag_contrast_reset_and_aria_across_themes() {
             .unwrap()
             .try_load_state(&solved_cfg.to_string())
             .unwrap();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             fw.show(ctx, "clinical_trials");
         });
         let announcements = crate::accessibility::all_announcements();
@@ -293,7 +296,7 @@ fn test_callout_manager_adopted_by_at_least_five_tools() {
     let mut pk = PharmacokineticsTool::default();
     let mut lbm = UnifiedSimTool::<LbmUnified>::new();
     let mut dose = DoseCalculationTool::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         ode.show(ctx);
         mri.show(ctx);
         pk.show(ctx);
@@ -416,7 +419,9 @@ fn test_six_new_studio_challenges_start_unsolved_and_announce_aria_on_solve() {
 
         crate::accessibility::clear_test_announcements();
         solve_new_studio_challenge(&mut fw, id);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| fw.show(ctx, domain));
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            fw.show(ctx, domain)
+        });
         let solved_eval = fw
             .active_tool
             .as_ref()

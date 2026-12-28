@@ -273,7 +273,7 @@ impl InteractiveTool for RelativisticJetBeamingLab {
             );
         });
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Relativistic Jet & Accretion-Ring Doppler Beaming");
             ui.label("Coupled special-relativistic Doppler beaming D^(3+alpha), Rankine-Hugoniot shock compression, synchrotron emission, and Li & Ma significance.");
             self.render_beaming_plot(ui);

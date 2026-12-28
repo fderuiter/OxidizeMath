@@ -299,7 +299,7 @@ impl MriKSpaceScannerTool {
     }
 
     pub(crate) fn draw_central_quad(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("2D Fourier k-Space Encoding & Reconstruction");
             ui.small(
                 "Drag across Panel 2 to paint/erase spatial frequencies, or Tab + Arrow keys + Space/Enter to toggle bins.",

@@ -95,9 +95,12 @@ fn test_parrondo_metadata_command_palette_and_citation_disambiguation() {
     let mut palette = CommandPalette::default();
     palette.open();
     palette.query = "parrondo".to_string();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        let _ = palette.show(ctx, &app.tabs);
-    });
+    let mut show = |c: &egui::Context| {
+        let _ = palette.show(c, &app.tabs);
+    };
+    // A new window is measured invisibly on its first frame
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), &mut show);
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), &mut show);
     let labels: Vec<String> = out
         .platform_output
         .accesskit_update
@@ -307,16 +310,12 @@ fn collect_button_labels(fw: &mut SimulationFramework, domain: &'static str) -> 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            fw.show_inside(ui, domain);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        fw.show_inside(ui, domain);
     });
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = &mut frame;
-            fw.show_inside(ui, domain);
-        });
+    let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let _ = &mut frame;
+        fw.show_inside(ui, domain);
     });
     out.platform_output
         .accesskit_update
@@ -449,10 +448,8 @@ fn test_live_ast_sandbox_custom_bounds_and_controller_teleport_clamping() {
             .set_axis_keys("p_a_base", "epsilon")
             .unwrap();
     }
-    let _ = ctx.run(egui::RawInput::default(), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| {
-            kelly_fw.show_inside(ui, "financial_math");
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        kelly_fw.show_inside(ui, "financial_math");
     });
     let ctrl = kelly_fw.ensure_active_atlas_controller_mut().unwrap();
     let low = ctrl.teleport_to(Some(&ctx), -99.0, -99.0).unwrap();

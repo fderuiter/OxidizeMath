@@ -34,9 +34,9 @@ fn test_gaussian_splatting_image_and_density_respond_to_scale_and_camera() {
     let img_small = small.render_splat_image();
     let img_large = large.render_splat_image();
     let img_orbited = orbited.render_splat_image();
-    assert_eq!(img_small.size, [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE]);
-    assert_ne!(img_small.pixels, img_large.pixels);
-    assert_ne!(img_small.pixels, img_orbited.pixels);
+    assert_eq!(img_small.resolution(), [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE]);
+    assert_ne!(img_small.pixels(), img_large.pixels());
+    assert_ne!(img_small.pixels(), img_orbited.pixels());
 
     let counts_small = GaussianSplattingTool::compute_density_counts_for_scale(0.3);
     let counts_large = GaussianSplattingTool::compute_density_counts_for_scale(2.5);
@@ -52,7 +52,8 @@ fn test_gaussian_splatting_renders_interactive_3d_scene_without_placeholder() {
     ctx.enable_accesskit();
     let mut tool = GaussianSplattingTool::default();
 
-    let out = ctx.run(test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+    let out =
+        gui_framework::headless::run(&ctx, test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
 
     assert_eq!(tool.projected_splats.len(), 8);
     assert!(tool.texture.is_some());
@@ -92,12 +93,16 @@ fn test_gaussian_splatting_renders_interactive_3d_scene_without_placeholder() {
     );
 }
 
+fn show_frame(ctx: &egui::Context, tool: &mut GaussianSplattingTool, events: Vec<egui::Event>) {
+    let _ = gui_framework::headless::run(ctx, test_input(events), |sub_ctx| tool.show(sub_ctx));
+}
+
 #[test]
 fn test_gaussian_splatting_orbit_zoom_scale_and_reset() {
     let ctx = egui::Context::default();
     let mut tool = GaussianSplattingTool::default();
 
-    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+    show_frame(&ctx, &mut tool, Vec::new());
     let initial_centers = tool.splat_centers.clone();
 
     // Drag across central canvas to orbit 3D splats around origin
@@ -125,9 +130,9 @@ fn test_gaussian_splatting_orbit_zoom_scale_and_reset() {
         ],
     ];
     for evs in drag_seq {
-        let _ = ctx.run(test_input(evs), |sub_ctx| tool.show(sub_ctx));
+        show_frame(&ctx, &mut tool, evs);
     }
-    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+    show_frame(&ctx, &mut tool, Vec::new());
 
     assert!((tool.camera.yaw - 0.5).abs() > 0.1);
     assert!((tool.camera.pitch - 0.5).abs() > 0.1);
@@ -137,7 +142,7 @@ fn test_gaussian_splatting_orbit_zoom_scale_and_reset() {
     // Changing scale enlarges projected covariance ellipse span
     let ring_before = tool.ellipse_rings[0].0;
     tool.scale = 2.2;
-    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+    show_frame(&ctx, &mut tool, Vec::new());
     let ring_after = tool.ellipse_rings[0].0;
     let span_before =
         (ring_before[0][0] - ring_before[12][0]).hypot(ring_before[0][1] - ring_before[12][1]);
@@ -147,7 +152,8 @@ fn test_gaussian_splatting_orbit_zoom_scale_and_reset() {
 
     // Keyboard R resets orientation and zoom while canvas retains focus
     for pressed in [true, false] {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             test_input(vec![egui::Event::Key {
                 key: egui::Key::R,
                 physical_key: None,
@@ -221,7 +227,7 @@ fn test_gaussian_splatting_animated_scale_sweep_updates_density_counts() {
     let ctx = egui::Context::default();
     save_slider_state(
         &ctx,
-        egui::Id::new("gaussian_splatting_scale"),
+        egui::Id::unique("gaussian_splatting_scale"),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
@@ -229,7 +235,8 @@ fn test_gaussian_splatting_animated_scale_sweep_updates_density_counts() {
         },
     );
     reset_frame_sweep_flags(&ctx);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             predicted_dt: 0.1,
             ..Default::default()
@@ -258,7 +265,7 @@ fn test_gaussian_splatting_16_9_frustum_rasterizes_beyond_2_5_and_thresholds_var
         )),
         ..Default::default()
     };
-    let _ = ctx.run(widescreen, |sub_ctx| tool.show(sub_ctx));
+    let _ = gui_framework::headless::run(&ctx, widescreen, |sub_ctx| tool.show(sub_ctx));
 
     let (x_half, y_half) = tool.frustum_half_extents;
     assert!(
@@ -325,7 +332,7 @@ fn test_gaussian_splatting_volumetric_presets_beyond_canonical_scene() {
             "Volumetric preset {preset:?} should generate rich multi-splat cloud"
         );
         let img = tool.render_splat_image();
-        assert_ne!(img.pixels, canonical_img.pixels);
+        assert_ne!(img.pixels(), canonical_img.pixels());
         let ply = tool
             .export_splat_ply_3d()
             .expect("3DGS PLY hook present")
@@ -402,7 +409,8 @@ fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
     };
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+    let _ =
+        gui_framework::headless::run(&ctx, test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
 
     assert_eq!(
         tool.projected_splats.len(),
@@ -420,7 +428,7 @@ fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
 fn test_refresh_cache_hit_skips_sync_density_counts_and_reuses_arc_buffers() {
     let ctx = egui::Context::default();
     let mut tool = GaussianSplattingTool::default();
-    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, test_input(Vec::new()), |sub_ctx| {
         tool.refresh_projection_and_raster(sub_ctx);
     });
     assert!(tool.texture.is_some());
@@ -433,7 +441,7 @@ fn test_refresh_cache_hit_skips_sync_density_counts_and_reuses_arc_buffers() {
         prune: 66,
     };
     tool.cached_counts = sentinel;
-    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, test_input(Vec::new()), |sub_ctx| {
         tool.refresh_projection_and_raster(sub_ctx);
     });
     assert_eq!(tool.cached_counts, sentinel);
@@ -441,16 +449,16 @@ fn test_refresh_cache_hit_skips_sync_density_counts_and_reuses_arc_buffers() {
     // Steady-state texture uploads must recycle both Arc<ColorImage> buffers in place via Arc::make_mut
     let ptr0 = std::sync::Arc::as_ptr(&tool.image_pair.buffers[0]);
     let ptr1 = std::sync::Arc::as_ptr(&tool.image_pair.buffers[1]);
-    let pix0 = tool.image_pair.buffers[0].pixels.as_ptr();
-    let pix1 = tool.image_pair.buffers[1].pixels.as_ptr();
+    let pix0 = tool.image_pair.buffers[0].pixels().as_ptr();
+    let pix1 = tool.image_pair.buffers[1].pixels().as_ptr();
     for step in 0..4 {
         tool.camera.yaw += 0.1 * ((step + 1) as f32);
-        let _ = ctx.run(test_input(Vec::new()), |sub_ctx| {
+        let _ = gui_framework::headless::run(&ctx, test_input(Vec::new()), |sub_ctx| {
             tool.refresh_projection_and_raster(sub_ctx);
         });
     }
     assert_eq!(std::sync::Arc::as_ptr(&tool.image_pair.buffers[0]), ptr0);
     assert_eq!(std::sync::Arc::as_ptr(&tool.image_pair.buffers[1]), ptr1);
-    assert_eq!(tool.image_pair.buffers[0].pixels.as_ptr(), pix0);
-    assert_eq!(tool.image_pair.buffers[1].pixels.as_ptr(), pix1);
+    assert_eq!(tool.image_pair.buffers[0].pixels().as_ptr(), pix0);
+    assert_eq!(tool.image_pair.buffers[1].pixels().as_ptr(), pix1);
 }

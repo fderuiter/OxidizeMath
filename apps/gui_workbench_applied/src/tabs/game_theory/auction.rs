@@ -275,7 +275,7 @@ impl InteractiveTool for MyersonAuctionTool {
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
             self.show_settings_panel(ui);
         });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.show_central_plot(ui);
         });
     }

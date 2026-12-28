@@ -25,7 +25,7 @@ const VIEWPORT_HELPER: &str =
 
 impl VolumetricFieldStudioTool {
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if self.config.render_mode.uses_splats()
                 && (self.splat_dirty || self.splat_texture.is_none())
             {

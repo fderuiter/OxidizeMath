@@ -42,7 +42,7 @@ pub(in crate::framework) fn code_export_modal_scope_id(
     fw: &SimulationFramework,
     id_source: &str,
 ) -> egui::Id {
-    egui::Id::new(("framework_code_export", id_source, fw.session.instance_id))
+    egui::Id::unique(("framework_code_export", id_source, fw.session.instance_id))
 }
 
 pub(in crate::framework) fn open_code_export_modal(fw: &mut SimulationFramework) {

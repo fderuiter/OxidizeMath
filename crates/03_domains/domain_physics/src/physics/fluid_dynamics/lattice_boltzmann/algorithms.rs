@@ -5,7 +5,7 @@ mod step_generic;
 
 use super::model::*;
 use super::state::LatticeState;
-use math_rng::RngCore;
+use math_rng::Rng;
 use pure_math::pure_math::analysis::evolution::{EvolutionEngine, EvolutionError};
 use std::any::TypeId;
 use std::marker::PhantomData;
@@ -289,7 +289,7 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
 impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> EvolutionEngine<LatticeState<Q>, ()>
     for LatticeBoltzmann<Q, L, C>
 {
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut LatticeState<Q>,
         _aux: &mut (),

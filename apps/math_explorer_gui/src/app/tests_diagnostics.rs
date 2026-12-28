@@ -74,8 +74,8 @@ fn test_diagnostics_panel_shortcut_toggle() {
     assert!(!app.diagnostics.show_diagnostics_panel);
 
     // Initial render
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     let modifiers = if cfg!(target_os = "macos") {
@@ -95,8 +95,8 @@ fn test_diagnostics_panel_shortcut_toggle() {
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     assert!(app.diagnostics.show_diagnostics_panel);
@@ -112,8 +112,8 @@ fn test_diagnostics_panel_shortcut_toggle() {
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_input_again, |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, raw_input_again, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     assert!(!app.diagnostics.show_diagnostics_panel);
@@ -142,21 +142,24 @@ fn test_diagnostics_panel_hide_action() {
 
     // Frame 1: render issues panel to establish widget layout in egui
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, 600.0));
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             time: Some(0.0),
             ..Default::default()
         },
         |ctx| {
-            ui_panels::render_issues_panel(
-                ctx,
-                &mut events,
-                &mut show_errors,
-                &mut show_warnings,
-                &mut show_info,
-                &mut show_panel,
-            );
+            ctx.root_ui(|ui| {
+                ui_panels::render_issues_panel(
+                    ui,
+                    &mut events,
+                    &mut show_errors,
+                    &mut show_warnings,
+                    &mut show_info,
+                    &mut show_panel,
+                )
+            });
         },
     );
 
@@ -166,7 +169,8 @@ fn test_diagnostics_panel_hide_action() {
     assert!(show_panel);
 
     // Frame 2: mouse down on Hide button
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             time: Some(0.1),
@@ -182,19 +186,22 @@ fn test_diagnostics_panel_hide_action() {
             ..Default::default()
         },
         |ctx| {
-            ui_panels::render_issues_panel(
-                ctx,
-                &mut events,
-                &mut show_errors,
-                &mut show_warnings,
-                &mut show_info,
-                &mut show_panel,
-            );
+            ctx.root_ui(|ui| {
+                ui_panels::render_issues_panel(
+                    ui,
+                    &mut events,
+                    &mut show_errors,
+                    &mut show_warnings,
+                    &mut show_info,
+                    &mut show_panel,
+                )
+            });
         },
     );
 
     // Frame 3: mouse release on Hide button (triggers click)
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             time: Some(0.2),
@@ -210,14 +217,16 @@ fn test_diagnostics_panel_hide_action() {
             ..Default::default()
         },
         |ctx| {
-            ui_panels::render_issues_panel(
-                ctx,
-                &mut events,
-                &mut show_errors,
-                &mut show_warnings,
-                &mut show_info,
-                &mut show_panel,
-            );
+            ctx.root_ui(|ui| {
+                ui_panels::render_issues_panel(
+                    ui,
+                    &mut events,
+                    &mut show_errors,
+                    &mut show_warnings,
+                    &mut show_info,
+                    &mut show_panel,
+                )
+            });
         },
     );
 
@@ -244,8 +253,8 @@ fn test_telemetry_persisted_even_when_diagnostics_hidden() {
         thread_name: None,
     });
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
 
     assert!(
@@ -261,37 +270,33 @@ fn test_telemetry_persisted_even_when_diagnostics_hidden() {
 fn test_viewport_space_reclamation_when_diagnostics_hidden() {
     crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
+    ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
-    let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 800.0));
-
-    // When panel is shown
-    app.diagnostics.show_diagnostics_panel = true;
-    let mut central_height_shown = 0.0;
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen),
+    let mut main_viewport_height = |show_diagnostics_panel: bool| {
+        app.diagnostics.show_diagnostics_panel = show_diagnostics_panel;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1000.0, 800.0),
+            )),
             ..Default::default()
-        },
-        |ctx| {
-            app.update(ctx, &mut frame);
-            central_height_shown = ctx.available_rect().height();
-        },
-    );
-
-    // When panel is hidden
-    app.diagnostics.show_diagnostics_panel = false;
-    let mut central_height_hidden = 0.0;
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(screen),
-            ..Default::default()
-        },
-        |ctx| {
-            app.update(ctx, &mut frame);
-            central_height_hidden = ctx.available_rect().height();
-        },
-    );
+        };
+        gui_framework::headless::run(&ctx, input, |ctx| {
+            ctx.root_ui(|ui| app.ui(ui, &mut frame));
+        })
+        .platform_output
+        .accesskit_update
+        .expect("AccessKit update")
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some("Main Viewport"))
+        .and_then(|(_, node)| node.bounds())
+        .map(|bounds| bounds.y1 - bounds.y0)
+        .expect("Main Viewport region bounds")
+    };
+    let central_height_shown = main_viewport_height(true);
+    let central_height_hidden = main_viewport_height(false);
 
     assert!(
         central_height_hidden >= central_height_shown + 100.0,
@@ -301,17 +306,11 @@ fn test_viewport_space_reclamation_when_diagnostics_hidden() {
     let comparison_datasets = vec![
         (
             "Viewport Height (Panel Visible)".to_string(),
-            vec![
-                [0.0, central_height_shown as f64],
-                [1.0, central_height_shown as f64],
-            ],
+            vec![[0.0, central_height_shown], [1.0, central_height_shown]],
         ),
         (
             "Viewport Height (Panel Hidden)".to_string(),
-            vec![
-                [0.0, central_height_hidden as f64],
-                [1.0, central_height_hidden as f64],
-            ],
+            vec![[0.0, central_height_hidden], [1.0, central_height_hidden]],
         ),
     ];
     let options = plot_workbench::export::ExportOptions::default();
@@ -358,8 +357,10 @@ fn test_diagnostics_panel_empty_state_copy() {
     let (mut err, mut warn, mut info, mut panel) = (true, true, true, true);
 
     let mut run_panel = |ev: &mut Vec<TelemetryEvent>, i: &mut bool| {
-        ctx.run(egui::RawInput::default(), |ctx| {
-            ui_panels::render_issues_panel(ctx, ev, &mut err, &mut warn, i, &mut panel);
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|ui| {
+                ui_panels::render_issues_panel(ui, ev, &mut err, &mut warn, i, &mut panel)
+            });
         })
     };
 
@@ -423,8 +424,8 @@ fn test_auto_open_diagnostics_panel_on_error_events() {
             metadata: std::collections::HashMap::new(),
             thread_name: None,
         });
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            app.update(ctx, &mut frame);
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|ui| app.ui(ui, &mut frame));
         });
     };
 

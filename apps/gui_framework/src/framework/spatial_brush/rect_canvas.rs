@@ -181,7 +181,7 @@ impl SpatialBrushKit {
             return;
         }
 
-        let visuals = ctx.style().visuals.clone();
+        let visuals = ctx.global_style().visuals.clone();
         let stroke = focus_ring_stroke(&visuals, visuals.extreme_bg_color);
         let frame = response.rect;
         let painter = ctx.layer_painter(egui::LayerId::new(

@@ -186,7 +186,7 @@ impl InteractiveTool for ActivationFunctionsTool {
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.draw_controls(parent_ui);
         let (f_pts, df_pts) = self.evaluate_curves();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let line = Line::new("f(x)", PlotPoints::new(f_pts)).width(2.0_f32);
             let deriv_line = Line::new("f'(x)", PlotPoints::new(df_pts)).width(1.5_f32);
             Plot::new("activation_function_plot")

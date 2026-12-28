@@ -110,8 +110,8 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
         assert!(
             matches!(
                 uses_str,
-                "actions/cache@caa296126883cff596d87d8935842f9db880ef25"
-                    | "actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25"
+                "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+                    | "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
             ),
             "Unexpected action pin in cargo-cache: {uses_str}"
         );
@@ -158,7 +158,7 @@ fn test_ci_tool_cache_action_isolates_binaries_outside_cargo_bin() {
     assert_eq!(uses_steps.len(), 2, "Expected cache and binstall steps");
     assert_eq!(
         uses_steps[0]["uses"].as_str(),
-        Some("actions/cache@caa296126883cff596d87d8935842f9db880ef25")
+        Some("actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
     );
     let tool_cache_path = uses_steps[0]["with"]["path"].as_str().unwrap_or_default();
     assert!(
@@ -167,7 +167,7 @@ fn test_ci_tool_cache_action_isolates_binaries_outside_cargo_bin() {
     );
     assert_eq!(
         uses_steps[1]["uses"].as_str(),
-        Some("cargo-bins/cargo-binstall@5885714d0a40a14b2535c6ffc051fd8e49aa9665")
+        Some("cargo-bins/cargo-binstall@7798e8ee46eeeed4ee36147331e6e758adb40222")
     );
     assert_eq!(
         uses_steps[1]["if"].as_str(),

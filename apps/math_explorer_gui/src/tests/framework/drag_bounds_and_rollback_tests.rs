@@ -26,7 +26,8 @@ fn find_drag_value_centers(
     render: &mut dyn FnMut(&egui::Context),
 ) -> Vec<egui::Pos2> {
     ctx.enable_accesskit();
-    let out = ctx.run(screen_input(Vec::new()), |ctx| render(ctx));
+    let _ = gui_framework::headless::run(ctx, screen_input(Vec::new()), |ctx| render(ctx));
+    let out = gui_framework::headless::run(ctx, screen_input(Vec::new()), |ctx| render(ctx));
     let mut slider_ys = Vec::new();
     let mut spin_centers = Vec::new();
     if let Some(update) = &out.platform_output.accesskit_update {
@@ -51,7 +52,8 @@ fn find_drag_value_centers(
 }
 
 fn click_at(ctx: &egui::Context, pos: egui::Pos2, render: &mut dyn FnMut(&egui::Context)) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         screen_input(vec![
             egui::Event::PointerMoved(pos),
             egui::Event::PointerButton {
@@ -78,7 +80,8 @@ fn submit_drag_value_text(
     render: &mut dyn FnMut(&egui::Context),
 ) {
     click_at(ctx, pos, render);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         screen_input(vec![
             egui::Event::Text(text.to_string()),
             egui::Event::Key {
@@ -98,7 +101,7 @@ fn submit_drag_value_text(
         ]),
         |ctx| render(ctx),
     );
-    let _ = ctx.run(screen_input(Vec::new()), |ctx| render(ctx));
+    let _ = gui_framework::headless::run(ctx, screen_input(Vec::new()), |ctx| render(ctx));
 }
 
 fn verify_fractal_drag_values() -> usize {
@@ -194,7 +197,7 @@ fn verify_potential_flow_drag_values() -> usize {
     ctx.enable_accesskit();
     let mut tool = PotentialFlowTool::default();
     tool.selected_element_type = ElementType::Source;
-    let out = ctx.run(screen_input(Vec::new()), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |c| tool.show(c));
     let header_pos = out
         .platform_output
         .accesskit_update
@@ -339,7 +342,7 @@ fn verify_tool_snapshot_gate_and_rollback(
     assert!(!fw.is_diverged());
     assert!(fw.active_tool.as_ref().unwrap().has_finite_parameters());
 
-    let _ = ctx.run(screen_input(Vec::new()), |c| {
+    let _ = gui_framework::headless::run(ctx, screen_input(Vec::new()), |c| {
         fw.show(c, &format!("rollback_verify_{tool_id}"));
     });
     assert!(

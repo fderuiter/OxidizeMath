@@ -122,7 +122,7 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
             self.show_controls_panel(ui);
         });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.show_main_workbench(ui);
         });
     }

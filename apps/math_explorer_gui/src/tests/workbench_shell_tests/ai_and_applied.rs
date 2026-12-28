@@ -34,12 +34,13 @@ fn test_split_pane_coexistence_with_chaos_epidemiology_and_clinical_trials() {
 
         let ctx = egui::Context::default();
         let mut frame = eframe::Frame::_new_kittest();
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 900.0))),
                 ..Default::default()
             },
-            |c| app.update(c, &mut frame),
+            |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
         );
     }
 }
@@ -68,8 +69,8 @@ fn test_optimization_tab_autodiscovery_and_three_theme_rendering() {
         assert!(app.tabs[idx].select_tool_by_name(tool_id));
         for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
             app.theme = theme;
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                eframe::App::update(&mut app, ctx, &mut frame);
+            let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|ui| eframe::App::ui(&mut app, ui, &mut frame));
             });
         }
     }
@@ -94,8 +95,8 @@ fn test_paradox_lab_autodiscovery_and_three_theme_rendering() {
         assert!(app.tabs[idx].select_tool_by_name(tool_id));
         for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
             app.theme = theme;
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                eframe::App::update(&mut app, ctx, &mut frame);
+            let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|ui| eframe::App::ui(&mut app, ui, &mut frame));
             });
         }
     }

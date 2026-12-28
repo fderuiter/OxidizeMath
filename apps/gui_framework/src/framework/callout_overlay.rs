@@ -242,7 +242,7 @@ impl CalloutManager {
             });
         }
 
-        let visuals = ctx.style().visuals.clone();
+        let visuals = ctx.global_style().visuals.clone();
         let palette = crate::app::SemanticPalette::from_visuals(&visuals);
         let text_color = visuals.text_color();
         let frame_fill = visuals.window_fill;

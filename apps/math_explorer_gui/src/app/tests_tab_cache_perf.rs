@@ -163,8 +163,8 @@ fn test_idle_21_tab_extraction_under_half_ms_with_zero_save_state_calls() {
     let (mut app, counters) = instrument_app_with_heavy_hidden_tabs();
 
     // Prime initial workspace state on frame 0
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
     for (_, calls, _) in &counters {
         calls.store(0, Ordering::Relaxed);
@@ -172,8 +172,8 @@ fn test_idle_21_tab_extraction_under_half_ms_with_zero_save_state_calls() {
 
     // Run 5 consecutive idle frames: zero ExplorerTab::save_state calls across all 21 tabs
     for _ in 0..5 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            app.update(ctx, &mut frame);
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|ui| app.ui(ui, &mut frame));
         });
     }
     let idle_frame_calls: usize = counters
@@ -218,8 +218,8 @@ fn test_drag_editing_skips_extraction_and_commits_once_on_pointer_release() {
     let (mut app, counters) = instrument_app_with_heavy_hidden_tabs();
     let active_idx = app.selected_tab;
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
     for (_, calls, _) in &counters {
         calls.store(0, Ordering::Relaxed);
@@ -235,8 +235,8 @@ fn test_drag_editing_skips_extraction_and_commits_once_on_pointer_release() {
             pressed: true,
             modifiers: egui::Modifiers::NONE,
         });
-        let _ = ctx.run(raw, |ctx| {
-            app.update(ctx, &mut frame);
+        let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
+            ctx.root_ui(|ui| app.ui(ui, &mut frame));
         });
         assert_eq!(
             app.session_manager.lifecycle_state(),
@@ -261,8 +261,8 @@ fn test_drag_editing_skips_extraction_and_commits_once_on_pointer_release() {
         pressed: false,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = ctx.run(release_input, |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, release_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
     assert_eq!(
         app.session_manager.lifecycle_state(),

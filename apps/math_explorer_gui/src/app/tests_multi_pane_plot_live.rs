@@ -14,13 +14,14 @@ fn run_app_frame(
 ) -> egui::FullOutput {
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1800.0));
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events,
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     )
 }
 
@@ -37,7 +38,8 @@ fn key_event(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
 fn focus_node_event(target: NodeId) -> egui::Event {
     egui::Event::AccessKitActionRequest(ActionRequest {
         action: Action::Focus,
-        target,
+        target_tree: eframe::egui::accesskit::TreeId::ROOT,
+        target_node: target,
         data: None,
     })
 }
@@ -112,7 +114,7 @@ fn assert_root_ctx_and_twin_slot(
     layout: ViewportLayout,
 ) {
     let ctx_msg = ctx
-        .data(|d| d.get_temp::<String>(egui::Id::new(key)))
+        .data(|d| d.get_temp::<String>(egui::Id::unique(key)))
         .unwrap_or_default();
     assert!(
         ctx_msg.contains(expected_substr),

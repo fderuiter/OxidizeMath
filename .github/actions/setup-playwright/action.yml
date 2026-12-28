@@ -1,46 +1,12 @@
 name: Setup Playwright Chromium
-description: Cache ~/.cache/pip and ~/.cache/ms-playwright, install pinned Playwright (and optional Pillow), and set up Chromium.
-
-inputs:
-  install-pillow:
-    description: Install Pillow alongside Playwright for PNG cropping and optimization (true/false).
-    required: false
-    default: "false"
+description: Cache ~/.cache/pip and ~/.cache/ms-playwright, install pinned Playwright, and set up Chromium.
 
 runs:
   using: composite
   steps:
-    - name: Validate inputs and compute cache keys
-      id: meta
-      shell: bash
-      env:
-        INSTALL_PILLOW: ${{ inputs.install-pillow }}
-      run: |
-        set -euo pipefail
-        install_pillow="$(printf '%s' "${INSTALL_PILLOW:-false}" | tr -d '\r')"
-        if [ -z "$install_pillow" ]; then
-          install_pillow="false"
-        fi
-        case "$install_pillow" in
-          true)
-            pip_key_suffix="1.65.2-pillow-13.0.0"
-            ;;
-          false)
-            pip_key_suffix="1.65.2"
-            ;;
-          *)
-            echo "::error::Invalid install-pillow value '${install_pillow}' (expected 'true' or 'false')" >&2
-            exit 1
-            ;;
-        esac
-        {
-          printf 'install-pillow=%s\n' "$install_pillow"
-          printf 'pip-key-suffix=%s\n' "$pip_key_suffix"
-        } >> "$GITHUB_OUTPUT"
-
     - name: Cache pip wheels
       id: pip-cache
-      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/pip
         key: ${{ runner.os }}-${{ runner.arch }}-playwright-pip-${{ hashFiles('scripts/ci/requirements-playwright.txt') }}
@@ -49,7 +15,7 @@ runs:
 
     - name: Cache Playwright browsers
       id: playwright-browser-cache
-      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
         key: ${{ runner.os }}-${{ runner.arch }}-ms-playwright-1.65.2

@@ -37,11 +37,11 @@ fn test_hamiltonian_lab_keyboard_seeding_with_focus_ring() {
     lab.clear_orbits();
     let ctx = Context::default();
     ctx.enable_accesskit();
-    let _ = ctx.run(raw_viewport(), |ctx| lab.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_viewport(), |ctx| lab.show(ctx));
 
     let mut canvas_focused = false;
     for _ in 0..60 {
-        let _ = ctx.run(push_key_event(Key::Tab), |ctx| lab.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, push_key_event(Key::Tab), |ctx| lab.show(ctx));
         if lab.focused_canvas_id().is_some() {
             canvas_focused = true;
             break;
@@ -50,10 +50,11 @@ fn test_hamiltonian_lab_keyboard_seeding_with_focus_ring() {
     assert!(canvas_focused, "Poincare canvas must receive Tab focus");
 
     let prev_cursor = lab.cursor_qp;
-    let _ = ctx.run(push_key_event(Key::ArrowRight), |ctx| lab.show(ctx));
+    let _ =
+        gui_framework::headless::run(&ctx, push_key_event(Key::ArrowRight), |ctx| lab.show(ctx));
     assert!(lab.cursor_qp[0] > prev_cursor[0]);
 
-    let _ = ctx.run(push_key_event(Key::Enter), |ctx| lab.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, push_key_event(Key::Enter), |ctx| lab.show(ctx));
     assert_eq!(
         lab.orbits.len(),
         1,
@@ -66,7 +67,7 @@ fn test_hamiltonian_lab_pointer_click_seeding() {
     let mut lab = HamiltonianChaosLab::default();
     lab.clear_orbits();
     let ctx = Context::default();
-    let _ = ctx.run(raw_viewport(), |ctx| lab.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_viewport(), |ctx| lab.show(ctx));
 
     let click_pos = Pos2::new(620.0, 400.0);
     let mut press = raw_viewport();
@@ -77,7 +78,7 @@ fn test_hamiltonian_lab_pointer_click_seeding() {
         pressed: true,
         modifiers: Modifiers::NONE,
     });
-    let _ = ctx.run(press, |ctx| lab.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, press, |ctx| lab.show(ctx));
 
     let mut release = raw_viewport();
     release.events.push(Event::PointerButton {
@@ -86,7 +87,7 @@ fn test_hamiltonian_lab_pointer_click_seeding() {
         pressed: false,
         modifiers: Modifiers::NONE,
     });
-    let _ = ctx.run(release, |ctx| lab.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, release, |ctx| lab.show(ctx));
     assert_eq!(
         lab.orbits.len(),
         1,
@@ -209,7 +210,7 @@ fn pump_gif_export(ctx: &Context, fw: &mut crate::framework::SimulationFramework
         }
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::sleep(std::time::Duration::from_millis(10));
-        let _ = ctx.run(raw_viewport(), |ctx| {
+        let _ = gui_framework::headless::run(ctx, raw_viewport(), |ctx| {
             fw.show(ctx, "hamiltonian_export_fw");
         });
     }
@@ -233,7 +234,7 @@ fn test_simulation_framework_exports_csv_json_png_svg_gif() {
         ExportFormat::Svg,
         ExportFormat::Gif,
     ] {
-        let _ = ctx.run(raw_viewport(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, raw_viewport(), |ctx| {
             egui_plot::clear_last_plot_datasets(ctx);
             fw.queue_export(fmt);
             fw.show(ctx, "hamiltonian_export_fw");

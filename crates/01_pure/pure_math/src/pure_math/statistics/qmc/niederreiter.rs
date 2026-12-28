@@ -3,7 +3,7 @@
 use crate::pure_math::statistics::monte_carlo::MonteCarloError;
 use math_rng::{BASE_SEED, MAX_NIEDERREITER_DIM, NiederreiterView, fill_cranley_patterson_shifts};
 use oxidize_core::rng::OxidizeRng;
-use rand::RngCore;
+use rand::Rng;
 
 /// Preallocated 64D 53-bit base-2 Niederreiter generator with Gray-code stepping,
 /// nested 53-bit hash Owen scrambling, and Cranley-Patterson shifts.

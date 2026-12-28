@@ -124,7 +124,7 @@ fn test_fractran_csv_json_png_svg_and_gif_exports() {
         ExportFormat::Png,
         ExportFormat::Gif,
     ] {
-        let _ = ctx.run(raw(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, raw(), |ctx| {
             framework.export.show_modal = true;
             framework.queue_export(format);
             framework.show(ctx, "fractran_export_test");
@@ -136,7 +136,7 @@ fn test_fractran_csv_json_png_svg_and_gif_exports() {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 std::thread::sleep(std::time::Duration::from_millis(10));
-                let _ = ctx.run(raw(), |ctx| {
+                let _ = gui_framework::headless::run(&ctx, raw(), |ctx| {
                     framework.show(ctx, "fractran_export_test");
                 });
             }
@@ -204,8 +204,8 @@ fn test_fractran_sonification_chords_pow2_chime_halt_mute_and_meter() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
     let ak = out.platform_output.accesskit_update.unwrap();
     assert!(ak

@@ -6,6 +6,7 @@ use eframe::egui;
 /// Accumulates DOM input events between animation frames.
 pub(crate) struct WebInputState {
     pub(crate) raw: egui::RawInput,
+    pub(crate) modifiers: egui::Modifiers,
     pub(crate) primary_touch_id: Option<i32>,
     pub(crate) last_touch_pos: Option<egui::Pos2>,
 }
@@ -17,6 +18,7 @@ impl Default for WebInputState {
                 focused: true,
                 ..Default::default()
             },
+            modifiers: egui::Modifiers::NONE,
             primary_touch_id: None,
             last_touch_pos: None,
         }
@@ -50,7 +52,19 @@ impl WebInputState {
     pub(crate) fn set_focus(&mut self, focused: bool) {
         if self.raw.focused != focused {
             self.raw.focused = focused;
+            // `egui` drops held modifiers on focus loss, so mirror that here.
+            self.modifiers = egui::Modifiers::NONE;
             self.raw.events.push(egui::Event::WindowFocused(focused));
+        }
+    }
+
+    /// Updates tracked modifier state and emits `egui::Event::ModifiersChanged` when it changes.
+    pub(crate) fn set_modifiers(&mut self, modifiers: egui::Modifiers) {
+        if self.modifiers != modifiers {
+            self.modifiers = modifiers;
+            self.raw
+                .events
+                .push(egui::Event::ModifiersChanged(modifiers));
         }
     }
 }
@@ -183,6 +197,8 @@ pub(crate) fn translate_wheel(event: &web_sys::WheelEvent) -> egui::Event {
     egui::Event::MouseWheel {
         unit,
         delta,
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Unknown,
         modifiers,
     }
 }

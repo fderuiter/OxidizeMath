@@ -200,7 +200,7 @@ fn verify_refractive_syntax_guard_and_sub_unity_courant() {
         assert!(tool.refractive.input_bar.active_compiled().is_some());
         assert!(tool.has_finite_parameters());
     }
-    let _ = ctx.run(raw_frame(), |ctx| fw.show(ctx, "analysis"));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |ctx| fw.show(ctx, "analysis"));
     assert!(
         !fw.recovery.is_diverged,
         "Transient syntax edit must not trigger FiniteStateGuard rollback"

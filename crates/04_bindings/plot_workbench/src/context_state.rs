@@ -36,7 +36,7 @@ impl PlotFrameCapture {
     #[must_use]
     pub fn load(ctx: &Context) -> Self {
         ctx.data(|d| {
-            d.get_temp::<Self>(Id::new(WORKBENCH_FRAME_CAPTURE_KEY))
+            d.get_temp::<Self>(Id::unique(WORKBENCH_FRAME_CAPTURE_KEY))
                 .unwrap_or_default()
         })
     }
@@ -44,7 +44,8 @@ impl PlotFrameCapture {
     /// Mutates the [`PlotFrameCapture`] stored on `ctx` in place.
     pub fn with_mut<R>(ctx: &Context, f: impl FnOnce(&mut Self) -> R) -> R {
         ctx.data_mut(|d| {
-            let state: &mut Self = d.get_temp_mut_or_default(Id::new(WORKBENCH_FRAME_CAPTURE_KEY));
+            let state: &mut Self =
+                d.get_temp_mut_or_default(Id::unique(WORKBENCH_FRAME_CAPTURE_KEY));
             f(state)
         })
     }
@@ -62,7 +63,7 @@ impl PlotHostServices {
     #[must_use]
     pub fn load(ctx: &Context) -> Self {
         ctx.data(|d| {
-            d.get_temp::<Self>(Id::new(WORKBENCH_HOST_SERVICES_KEY))
+            d.get_temp::<Self>(Id::unique(WORKBENCH_HOST_SERVICES_KEY))
                 .unwrap_or_default()
         })
     }
@@ -70,7 +71,8 @@ impl PlotHostServices {
     /// Mutates the [`PlotHostServices`] stored on `ctx` in place.
     pub fn with_mut<R>(ctx: &Context, f: impl FnOnce(&mut Self) -> R) -> R {
         ctx.data_mut(|d| {
-            let state: &mut Self = d.get_temp_mut_or_default(Id::new(WORKBENCH_HOST_SERVICES_KEY));
+            let state: &mut Self =
+                d.get_temp_mut_or_default(Id::unique(WORKBENCH_HOST_SERVICES_KEY));
             f(state)
         })
     }

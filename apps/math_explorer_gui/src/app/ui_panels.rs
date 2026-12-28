@@ -12,18 +12,18 @@ use federated_registry::{Severity, TelemetryEvent};
 /// Renders the Issues & Diagnostics bottom panel in the UI.
 #[allow(clippy::too_many_lines)]
 pub fn render_issues_panel(
-    ctx: &egui::Context,
+    root_ui: &mut egui::Ui,
     diagnostic_events: &mut Vec<TelemetryEvent>,
     show_errors: &mut bool,
     show_warnings: &mut bool,
     show_info: &mut bool,
     show_panel: &mut bool,
 ) {
-    crate::framework::PaneBottomPanel::bottom("issues_panel")
+    crate::framework::PaneBottomPanel::bottom(egui::Id::unique("issues_panel"))
         .resizable(true)
         .min_height(100.0)
         .splitter_label("Issues & Diagnostics panel resize handle")
-        .show(ctx, |ui| {
+        .show_inside(root_ui, |ui| {
             ui.horizontal(|ui| {
                 ui.heading("Issues & Diagnostics");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -155,7 +155,7 @@ pub fn render_help_window_with_preferences(
     character_shortcuts_enabled: &mut bool,
     motion_preference: &mut MotionPreference,
 ) {
-    crate::ModalLifecycle::new(egui::Id::new("keyboard_shortcuts_modal"))
+    crate::ModalLifecycle::new(egui::Id::unique("keyboard_shortcuts_modal"))
         .accessible_name("Keyboard Shortcuts")
         .default_width(500.0)
         .max_width(540.0)
@@ -179,7 +179,7 @@ pub fn render_help_window_with_preferences(
             ui.separator();
 
             let registry_data = ctx.data(|d| {
-                d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new(
+                d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::unique(
                     "CMD_REGISTRY",
                 ))
                 .unwrap_or_default()

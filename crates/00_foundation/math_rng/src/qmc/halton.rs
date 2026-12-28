@@ -8,7 +8,7 @@ use super::faure_data::{FIRST_64_PRIMES, MAX_HALTON_DIM, faure_owen_permute};
 use crate::rng::BASE_SEED;
 use crate::scalar::{RngScalar, fill_cranley_patterson_shifts};
 use crate::scramble::{splitmix64, torus_shift_open};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 const MAX_HALTON_DIGITS: u32 = 54;
 const MIN_FACTOR_F64: f64 = 1.0 / ((1_u64 << 53) as f64);
@@ -216,7 +216,7 @@ impl<'a> HaltonView<'a> {
 
     /// Draws fresh `[0, 1)` Cranley-Patterson shifts and a fresh scramble seed (if scrambled), resetting `index` to `1`.
     #[inline]
-    pub fn apply_cranley_patterson_shift<R: RngCore + ?Sized>(&mut self, rng: &mut R) {
+    pub fn apply_cranley_patterson_shift<R: Rng + ?Sized>(&mut self, rng: &mut R) {
         if self.scramble_seed.is_some() {
             self.scramble_seed = Some(rng.next_u64());
         }
@@ -364,7 +364,7 @@ impl HaltonSequence {
 
     /// Draws fresh `[0, 1)` Cranley-Patterson shifts (and refreshes any active scramble seed) and resets `index` to `1`.
     #[inline]
-    pub fn apply_cranley_patterson_shift<R: RngCore + ?Sized>(&mut self, rng: &mut R) {
+    pub fn apply_cranley_patterson_shift<R: Rng + ?Sized>(&mut self, rng: &mut R) {
         if self.scramble_seed.is_some() {
             self.scramble_seed = Some(rng.next_u64());
         }

@@ -105,11 +105,13 @@ fn test_render_maturity_badge_populates_text_and_hover_a11y() {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| {
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| {
         ctx.enable_accesskit();
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_maturity_badge(ui, MaturityTier::Certified, false, "ODE Solvers");
-            render_maturity_badge(ui, MaturityTier::Experimental, true, "CERA Model");
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                render_maturity_badge(ui, MaturityTier::Certified, false, "ODE Solvers");
+                render_maturity_badge(ui, MaturityTier::Experimental, true, "CERA Model");
+            })
         });
     });
     assert!(out.shapes.iter().any(|cs| shape_contains(
@@ -165,7 +167,7 @@ fn test_simulation_framework_and_theory_portal_render_maturity_badges() {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| {
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| {
         framework.show(ctx, "maturity_portal_test");
     });
 

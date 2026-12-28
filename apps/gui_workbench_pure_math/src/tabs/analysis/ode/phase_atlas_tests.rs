@@ -169,7 +169,7 @@ fn send_primary_click(
             pressed,
             modifiers: egui::Modifiers::NONE,
         });
-        let _ = ctx.run(inp, |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(ctx, inp, |ctx| tool.show(ctx));
     }
 }
 
@@ -204,7 +204,7 @@ fn test_phase_canvas_click_and_keyboard_seeding_with_accessibility() {
         )),
         ..Default::default()
     };
-    let out1 = ctx.run(raw.clone(), |ctx| tool.show(ctx));
+    let out1 = gui_framework::headless::run(&ctx, raw.clone(), |ctx| tool.show(ctx));
     let ak = out1.platform_output.accesskit_update.as_ref().unwrap();
     let canvas_bounds = ak
         .nodes
@@ -238,7 +238,7 @@ fn test_phase_canvas_click_and_keyboard_seeding_with_accessibility() {
         key_press_event(egui::Key::ArrowUp),
         key_press_event(egui::Key::Enter),
     ]);
-    let _ = ctx.run(key_input, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, key_input, |ctx| tool.show(ctx));
 
     assert!(tool.params.ic_y0 > seeded_after_click.0 && tool.params.ic_v0 > seeded_after_click.1);
     assert_eq!(tool.snapshot_manager.history_len(), 2);

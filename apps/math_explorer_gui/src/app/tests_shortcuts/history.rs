@@ -38,18 +38,21 @@ fn test_single_pane_input_guard_preserves_workspace_undo() {
     assert!(app.session_manager.can_undo());
 
     let mut text = String::from("sin(x)");
-    let te_id = egui::Id::new("test_formula_text_edit");
-    let _ = ctx.run(
+    let te_id = egui::Id::unique("test_formula_text_edit");
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             events: key_shortcut_event(egui::Key::Z, mods),
             ..Default::default()
         },
         |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                let resp = ui.add(egui::TextEdit::singleline(&mut text).id(te_id));
-                resp.request_focus();
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let resp = ui.add(egui::TextEdit::singleline(&mut text).id(te_id));
+                    resp.request_focus();
+                })
             });
-            app.update(c, &mut frame);
+            c.root_ui(|ui| app.ui(ui, &mut frame));
         },
     );
     assert!((app.split_ratio - 0.65).abs() < 1e-5);
@@ -95,7 +98,8 @@ fn focus_secondary_pane_custom_input(
         vec![egui::Event::AccessKitActionRequest(
             egui::accesskit::ActionRequest {
                 action: egui::accesskit::Action::Focus,
-                target: pane1_input_node,
+                target_tree: eframe::egui::accesskit::TreeId::ROOT,
+                target_node: pane1_input_node,
                 data: None,
             },
         )],
@@ -117,7 +121,7 @@ fn test_split_pane_input_guard_and_focus_surrender_on_single_layout() {
     let _ = run_frame_with_rect(&ctx, &mut app, &mut frame, Vec::new());
 
     focus_secondary_pane_custom_input(&ctx, &mut app, &mut frame);
-    assert!(ctx.wants_keyboard_input());
+    assert!(ctx.egui_wants_keyboard_input());
     app.split_ratio = 0.65;
     let _ = run_frame_with_rect(&ctx, &mut app, &mut frame, Vec::new());
     let _ = run_frame_with_rect(

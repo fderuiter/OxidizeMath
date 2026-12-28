@@ -14,13 +14,11 @@ fn test_turbulence_auto_pauses_on_frame_1_when_collapsed_under_reduced_motion() 
     );
 
     let mut collapsed_after = false;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let panel_id = scoped_panel_id(ui, "turbulence_controls");
-            PaneSidePanel::set_collapsed(ctx, panel_id, true);
-            tool.show_inside(ui);
-            collapsed_after = PaneSidePanel::is_collapsed(ctx, panel_id);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let panel_id = scoped_panel_id(ui, "turbulence_controls");
+        PaneSidePanel::set_collapsed(&ctx, panel_id, true);
+        tool.show_inside(ui);
+        collapsed_after = PaneSidePanel::is_collapsed(&ctx, panel_id);
     });
 
     assert!(collapsed_after, "side panel should remain collapsed");

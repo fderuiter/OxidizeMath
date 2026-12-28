@@ -372,7 +372,7 @@ fn draw_turing_field_canvas(tool: &mut MorphogenesisTool, ui: &mut egui::Ui, ctx
 
 pub(super) fn draw_canvas(tool: &mut MorphogenesisTool, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         if let Some(snap) = tool.counterfactual_snapshot() {
             render_divergence_strip(ui, tool.name(), &snap);
             ui.add_space(4.0);

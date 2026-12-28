@@ -17,10 +17,8 @@ fn run_headless_tool_frame(tool: &mut PharmacokineticsTool) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            tool.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+        tool.show_inside(ui);
     });
 }
 
@@ -46,7 +44,7 @@ fn test_clinical_trials_tab_and_metadata_discovery() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         tab.framework_mut()
             .expect("ClinicalTrialsTab has framework")
             .show(ctx, "clinical_trials");

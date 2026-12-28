@@ -52,14 +52,12 @@ fn test_dispatched_snap_commands_match_camera_snap_methods() {
 fn test_every_registered_camera_command_is_handled_by_dispatch() {
     let ctx = egui::Context::default();
     let cam = Camera3D::default();
-    let _ = ctx.run(screen_input(), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            cam.register_camera_commands(ui);
-        });
+    let _ = crate::headless::run_central(&ctx, screen_input(), |ui| {
+        cam.register_camera_commands(ui);
     });
 
     let registered = ctx
-        .data(|d| d.get_temp::<CommandRegistryData>(egui::Id::new("CMD_REGISTRY")))
+        .data(|d| d.get_temp::<CommandRegistryData>(egui::Id::unique("CMD_REGISTRY")))
         .expect("CMD_REGISTRY must be populated by register_camera_commands");
     let camera_cmds: Vec<String> = registered
         .commands

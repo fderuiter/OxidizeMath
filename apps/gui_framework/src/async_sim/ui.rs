@@ -222,11 +222,9 @@ mod tests {
             let ctx = egui::Context::default();
             ctx.set_visuals(mode.visuals());
             let palette = mode.palette();
-            let out = ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
-                    render_empty_plot_guidance(ui, "Simulation ready — click Run.");
-                });
+            let out = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+                let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
+                render_empty_plot_guidance(ui, "Simulation ready — click Run.");
             });
             let headline = find_text_color(&out, "Simulation Worker Faulted").expect("headline");
             let detail = find_text_color(&out, "Click Reset to restore").expect("detail");
@@ -309,10 +307,8 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
 
-        let out1 = ctx.run(test_screen_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
-            });
+        let out1 = crate::headless::run_central(&ctx, test_screen_input(Vec::new()), |ui| {
+            let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
         });
         let (role, live, atomic, label) =
             find_alert_node(&out1, "Simulation Worker Faulted").expect("worker fault alert");
@@ -324,18 +320,16 @@ mod tests {
         assert_eq!(crate::accessibility::all_announcements()[0].1, "assertive");
 
         // Second frame with identical fault emits zero duplicate alerts.
-        let _ = ctx.run(test_screen_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
-            });
+        let _ = crate::headless::run_central(&ctx, test_screen_input(Vec::new()), |ui| {
+            let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
         });
         assert_eq!(crate::accessibility::all_announcements().len(), 1);
 
         // Custom fault banner also exposes Role::Alert, Live::Assertive, live_atomic.
         let ctx_custom = egui::Context::default();
         ctx_custom.enable_accesskit();
-        let out_custom = ctx_custom.run(test_screen_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let out_custom =
+            crate::headless::run_central(&ctx_custom, test_screen_input(Vec::new()), |ui| {
                 let _ = render_custom_fault_banner(
                     ui,
                     "Custom Worker Fault",
@@ -343,7 +337,6 @@ mod tests {
                     true,
                 );
             });
-        });
         let (role, live, atomic, label) =
             find_alert_node(&out_custom, "Custom Worker Fault").expect("custom fault alert");
         assert_eq!(role, egui::accesskit::Role::Alert);
@@ -360,21 +353,18 @@ mod tests {
         ] {
             let ctx = egui::Context::default();
             ctx.enable_accesskit();
-            let out = ctx.run(test_screen_input(Vec::new()), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let _ = render_custom_fault_banner(ui, "Worker Halted", Some("Detail"), true);
-                });
+            let out = crate::headless::run_central(&ctx, test_screen_input(Vec::new()), |ui| {
+                let _ = render_custom_fault_banner(ui, "Worker Halted", Some("Detail"), true);
             });
             let center = find_button_center(&out, needle)
                 .unwrap_or_else(|| panic!("expected button {needle}"));
 
             crate::accessibility::clear_test_announcements();
             let mut action = None;
-            let _ = ctx.run(test_screen_input(click_events(center)), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let _ =
+                crate::headless::run_central(&ctx, test_screen_input(click_events(center)), |ui| {
                     action = render_custom_fault_banner(ui, "Worker Halted", Some("Detail"), true);
                 });
-            });
             assert_eq!(action, Some(expected_action));
             let msgs = crate::accessibility::all_announcements();
             assert_eq!(msgs.len(), 1);

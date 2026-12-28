@@ -1,5 +1,5 @@
 //! This module defines the autoencoder architecture for the CERA framework.
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 
 use crate::climate::tensor_ops::conv1d;
 pub use crate::climate::workspace::{

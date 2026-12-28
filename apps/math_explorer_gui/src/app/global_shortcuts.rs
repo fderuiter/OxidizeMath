@@ -67,11 +67,11 @@ fn can_trigger_command_palette_shortcut(app: &MathExplorerApp, ctx: &egui::Conte
     }
     let palette_layer = egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("command_palette_modal"),
+        egui::Id::unique("command_palette_modal"),
     );
     let gallery_layer = egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("global_workspace_starter_gallery_overlay"),
+        egui::Id::unique("global_workspace_starter_gallery_overlay"),
     );
     match plot_workbench::active_top_modal_layer(ctx) {
         None => true,
@@ -91,7 +91,7 @@ fn can_trigger_starter_gallery_shortcut(app: &MathExplorerApp, ctx: &egui::Conte
     }
     let gallery_layer = egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("global_workspace_starter_gallery_overlay"),
+        egui::Id::unique("global_workspace_starter_gallery_overlay"),
     );
     match plot_workbench::active_top_modal_layer(ctx) {
         None => true,
@@ -108,7 +108,7 @@ fn can_trigger_help_shortcut(app: &MathExplorerApp, ctx: &egui::Context) -> bool
     }
     let help_layer = egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("keyboard_shortcuts_modal"),
+        egui::Id::unique("keyboard_shortcuts_modal"),
     );
     match plot_workbench::active_top_modal_layer(ctx) {
         None => true,
@@ -204,7 +204,7 @@ fn register_and_handle_help_and_diagnostics_shortcuts(
             "Global",
         );
         help_allowed
-            && !ctx.wants_keyboard_input()
+            && !ctx.egui_wants_keyboard_input()
             && ctx.input_mut(|i| {
                 i.consume_key(egui::Modifiers::NONE, egui::Key::Questionmark)
                     || i.consume_key(egui::Modifiers::SHIFT, egui::Key::Questionmark)
@@ -244,7 +244,7 @@ fn register_and_handle_help_and_diagnostics_shortcuts(
     }
 }
 
-pub(super) fn poll_and_render_diagnostics(app: &mut MathExplorerApp, ctx: &egui::Context) {
+pub(super) fn poll_and_render_diagnostics(app: &mut MathExplorerApp, root_ui: &mut egui::Ui) {
     let new_events = crate::telemetry::poll_app_telemetry();
     let mut has_error_or_fatal = false;
     for event in &new_events {
@@ -263,7 +263,7 @@ pub(super) fn poll_and_render_diagnostics(app: &mut MathExplorerApp, ctx: &egui:
 
     if app.diagnostics.show_diagnostics_panel {
         ui_panels::render_issues_panel(
-            ctx,
+            root_ui,
             &mut app.diagnostics.diagnostic_events,
             &mut app.diagnostics.show_errors,
             &mut app.diagnostics.show_warnings,

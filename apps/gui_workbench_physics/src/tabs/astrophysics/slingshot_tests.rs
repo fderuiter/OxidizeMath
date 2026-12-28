@@ -19,19 +19,17 @@ fn test_galactic_orbits_slingshot_1000_step_zero_alloc_audio_and_shaders() {
     sim.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui.allocate_response(egui::vec2(64.0, 64.0), egui::Sense::click_and_drag());
-            let stroke = BrushStroke {
-                start: [1.5, 0.4],
-                end: [2.1, 1.2],
-                radius: 0.6,
-                mode: BrushMode::VelocityJet,
-                drag_vector: [0.6, 0.8],
-            };
-            let ictx = InteractionContext::from_brush_stroke(&resp, stroke);
-            sim.on_brush(&ictx);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let resp = ui.allocate_response(egui::vec2(64.0, 64.0), egui::Sense::click_and_drag());
+        let stroke = BrushStroke {
+            start: [1.5, 0.4],
+            end: [2.1, 1.2],
+            radius: 0.6,
+            mode: BrushMode::VelocityJet,
+            drag_vector: [0.6, 0.8],
+        };
+        let ictx = InteractionContext::from_brush_stroke(&resp, stroke);
+        sim.on_brush(&ictx);
     });
     for k in 0..9 {
         sim.launch_probe_at_cursor(1.2 + 0.1 * f64::from(k), -0.8);
@@ -100,14 +98,13 @@ fn test_galactic_orbits_keyboard_arrow_and_enter_slingshot_launch() {
     assert_eq!(sim.system.slingshot_probe_count(), 0);
 
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| sim.show_inside(ui));
-        },
+        |ui| sim.show_inside(ui),
     );
     let plot_id = sim.last_plot_id.expect("galactic orbit plot rendered");
     ctx.memory_mut(|m| m.request_focus(plot_id));
@@ -128,15 +125,14 @@ fn test_galactic_orbits_keyboard_arrow_and_enter_slingshot_launch() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events: key_events,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| sim.show_inside(ui));
-        },
+        |ui| sim.show_inside(ui),
     );
     assert_eq!(sim.system.slingshot_probe_count(), 1);
 }

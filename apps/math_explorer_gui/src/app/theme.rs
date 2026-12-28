@@ -82,7 +82,7 @@ pub(crate) fn sync_theme_with_storage(
     );
     let target_visuals = app.theme.visuals();
     let target_egui_theme = app.theme.egui_theme();
-    if ctx.theme() != target_egui_theme || ctx.style().visuals != target_visuals {
+    if ctx.theme() != target_egui_theme || ctx.global_style().visuals != target_visuals {
         app.theme.apply_to_context(ctx);
     }
     let current_prefs = (app.character_shortcuts_enabled, app.motion_preference);

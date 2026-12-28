@@ -7,7 +7,7 @@ use crate::traits::{DiscreteDistribution, LogDensity, Quantile, SeededSampler};
 use libm::{ceil, exp, log, log1p};
 use math_commons::math_kernel::types::sample_open_unit;
 use math_commons::special_functions::reg_incomplete_beta;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Bernoulli distribution $\operatorname{Bernoulli}(p)$ over $\{0, 1\}$.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -64,7 +64,7 @@ impl Quantile<u64> for Bernoulli {
 }
 
 impl SeededSampler<u64> for Bernoulli {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         u64::from(sample_open_unit::<f64, R>(rng) < self.p)
     }
 }
@@ -154,7 +154,7 @@ impl Quantile<u64> for Binomial {
 }
 
 impl SeededSampler<u64> for Binomial {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         if self.p == 0.0 || self.n == 0 {
             return 0;
         }
@@ -248,7 +248,7 @@ impl Quantile<u64> for Geometric {
 }
 
 impl SeededSampler<u64> for Geometric {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         if self.p == 1.0 {
             return 0;
         }

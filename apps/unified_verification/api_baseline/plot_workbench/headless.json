@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "apis": {
+    "plot_workbench:src/headless.rs": [
+      {
+        "signature": "pub fn run (_ : & egui :: Context , _ : egui :: RawInput , _ : impl FnMut (& egui :: Context) ,) -> egui :: FullOutput"
+      },
+      {
+        "signature": "pub fn run_central < R > (_ : & egui :: Context , _ : egui :: RawInput , _ : impl FnMut (& mut egui :: Ui) -> R ,) -> egui :: FullOutput"
+      }
+    ]
+  }
+}

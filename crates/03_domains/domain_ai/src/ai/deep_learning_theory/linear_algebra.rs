@@ -1,5 +1,5 @@
 use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
-use math_rng::{RngCore, sample_symmetric_open};
+use math_rng::{Rng, sample_symmetric_open};
 
 /// Represents a scalar value (x \in \mathbb{R}).
 pub type Scalar = f64;
@@ -67,11 +67,7 @@ impl DenseLayer {
 
     /// Creates a new dense layer with He et al. (2015) variance scaling ($\operatorname{Var}(W) = 2 / d_{\mathrm{in}}$).
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new_with_rng<R: RngCore + ?Sized>(
-        input_dim: usize,
-        output_dim: usize,
-        rng: &mut R,
-    ) -> Self {
+    pub fn new_with_rng<R: Rng + ?Sized>(input_dim: usize, output_dim: usize, rng: &mut R) -> Self {
         let fan_in = input_dim.max(1) as f64;
         let limit = (6.0 / fan_in).sqrt();
 
@@ -88,7 +84,7 @@ impl DenseLayer {
 
     /// Creates a new dense layer with Glorot / Xavier uniform scaling ($\operatorname{Var}(W) = 2 / (d_{\mathrm{in}} + d_{\mathrm{out}})$).
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new_with_xavier_rng<R: RngCore + ?Sized>(
+    pub fn new_with_xavier_rng<R: Rng + ?Sized>(
         input_dim: usize,
         output_dim: usize,
         rng: &mut R,

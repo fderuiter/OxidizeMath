@@ -280,8 +280,8 @@ fn test_morphogenesis_k16_mid_stride_param_edit_and_stochastic_rng_replay() {
     assert_slice_bits_eq(runner.system.u(), direct_28.system.u(), "Morpho u(28)");
     assert_slice_bits_eq(runner.system.v(), direct_28.system.v(), "Morpho v(28)");
     assert_eq!(
-        oxidizemath::math_rng::RngCore::next_u64(&mut runner.rng),
-        oxidizemath::math_rng::RngCore::next_u64(&mut direct_28.rng),
+        oxidizemath::math_rng::Rng::next_u64(&mut runner.rng),
+        oxidizemath::math_rng::Rng::next_u64(&mut direct_28.rng),
         "Cloned OxidizeRng stream must align bit-for-bit after K=16 sub-step replay"
     );
 }

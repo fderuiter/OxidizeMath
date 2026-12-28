@@ -281,48 +281,41 @@ mod full_app_tests {
     use super::*;
     use crate::app::MathExplorerApp;
     use eframe::{egui, App};
+    use gui_framework::headless;
+
+    fn show_app(ctx: &egui::Context, app: &mut MathExplorerApp, frame: &mut eframe::Frame) {
+        ctx.root_ui(|ui| app.ui(ui, frame));
+    }
+
+    fn wheel_event(delta_y: f32) -> egui::Event {
+        egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, delta_y),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: egui::Modifiers::NONE,
+        }
+    }
 
     fn build_untracked_nav_inputs(screen: egui::Rect) -> [egui::RawInput; 3] {
-        let hover = egui::pos2(800.0, 400.0);
+        let hover = egui::Event::PointerMoved(egui::pos2(800.0, 400.0));
+        let key_down = |key| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
         [
-            egui::RawInput {
-                screen_rect: Some(screen),
-                events: vec![
-                    egui::Event::PointerMoved(hover),
-                    egui::Event::MouseWheel {
-                        unit: egui::MouseWheelUnit::Point,
-                        delta: egui::vec2(0.0, -40.0),
-                        modifiers: egui::Modifiers::NONE,
-                    },
-                ],
-                ..Default::default()
-            },
-            egui::RawInput {
-                screen_rect: Some(screen),
-                events: vec![egui::Event::PointerMoved(hover), egui::Event::Zoom(1.2)],
-                ..Default::default()
-            },
-            egui::RawInput {
-                screen_rect: Some(screen),
-                events: vec![
-                    egui::Event::Key {
-                        key: egui::Key::Tab,
-                        physical_key: None,
-                        pressed: true,
-                        repeat: false,
-                        modifiers: egui::Modifiers::NONE,
-                    },
-                    egui::Event::Key {
-                        key: egui::Key::F6,
-                        physical_key: None,
-                        pressed: true,
-                        repeat: false,
-                        modifiers: egui::Modifiers::NONE,
-                    },
-                ],
-                ..Default::default()
-            },
+            vec![hover.clone(), wheel_event(-40.0)],
+            vec![hover, egui::Event::Zoom(1.2)],
+            vec![key_down(egui::Key::Tab), key_down(egui::Key::F6)],
         ]
+        .map(|events| egui::RawInput {
+            screen_rect: Some(screen),
+            events,
+            ..Default::default()
+        })
     }
 
     fn select_chaos_tool(app: &mut MathExplorerApp, tool_name: &str) -> usize {
@@ -396,7 +389,7 @@ mod full_app_tests {
             screen_rect: Some(screen),
             ..Default::default()
         };
-        let _ = ctx.run(init_in, |c| app.update(c, &mut frame));
+        let _ = headless::run(&ctx, init_in, |c| show_app(c, &mut app, &mut frame));
         let baseline_sig = app.current_url_signature();
         let mut sync = UrlSyncController::default();
         let mut encode_calls = 0_usize;
@@ -409,7 +402,7 @@ mod full_app_tests {
         );
 
         for (step, input) in build_untracked_nav_inputs(screen).into_iter().enumerate() {
-            let _ = ctx.run(input, |c| app.update(c, &mut frame));
+            let _ = headless::run(&ctx, input, |c| show_app(c, &mut app, &mut frame));
             let sig = app.current_url_signature();
             assert_eq!(sig, baseline_sig, "Navigation step {step} mutated URL sig");
             let now_ms = (step as u64 + 1) * 400;
@@ -453,25 +446,21 @@ mod full_app_tests {
             max_texture_side: Some(2048),
             ..Default::default()
         };
-        let out0 = ctx.run(init_in, |c| app.update(c, &mut frame));
+        let out0 = headless::run(&ctx, init_in, |c| show_app(c, &mut app, &mut frame));
         let hover_pos = find_fractal_canvas_center(&out0);
         let mut sync = UrlSyncController::default();
         let mut encode_calls = 0_usize;
         let base_sig = app.current_url_signature();
         sync.mark_synced(base_sig, Some(app.encode_current_share_fragment().unwrap()));
 
-        let wheel = egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: egui::vec2(0.0, 24.0),
-            modifiers: egui::Modifiers::NONE,
-        };
+        let wheel = wheel_event(24.0);
         let zoom_in = egui::RawInput {
             screen_rect: Some(screen),
             max_texture_side: Some(2048),
             events: vec![egui::Event::PointerMoved(hover_pos), wheel],
             ..Default::default()
         };
-        let _ = ctx.run(zoom_in, |c| app.update(c, &mut frame));
+        let _ = headless::run(&ctx, zoom_in, |c| show_app(c, &mut app, &mut frame));
         let zoomed_sig = app.current_url_signature();
         assert_ne!(zoomed_sig, base_sig);
         assert!(sync

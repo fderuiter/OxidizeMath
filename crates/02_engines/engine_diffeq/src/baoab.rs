@@ -3,7 +3,7 @@ use crate::error::{DiffeqError, carve_scalars};
 use crate::system::LangevinSystem;
 use math_commons::math_kernel::types::{Scalar, fill_standard_normal};
 use math_memory::SolverWorkspace;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Physical parameters for underdamped Langevin dynamics
 /// $dq = M^{-1} p \, dt$, $dp = -\nabla V(q)\,dt - \gamma p \, dt + \sqrt{2 \gamma m k_B T}\,dW_t$.
@@ -146,7 +146,7 @@ impl<T: Scalar> BaoabLangevinSolver<T> {
     /// Returns [`DiffeqError::BufferTooSmall`] if `q` or `p` has length `< system.dim()`, or
     /// [`DiffeqError::Math`] if `workspace` has fewer than `2 * system.dim()` scalars.
     #[verified_engine::verified]
-    pub fn try_step<S: LangevinSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn try_step<S: LangevinSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         q: &mut [T],
@@ -212,7 +212,7 @@ impl<T: Scalar> BaoabLangevinSolver<T> {
     /// # Panics
     /// Panics if `q`, `p`, or `workspace` is undersized; prefer [`Self::try_step`] for fallible callers.
     #[verified_engine::verified]
-    pub fn step<S: LangevinSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn step<S: LangevinSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         q: &mut [T],

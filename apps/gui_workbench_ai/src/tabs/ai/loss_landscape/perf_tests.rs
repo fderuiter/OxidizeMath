@@ -21,39 +21,39 @@ fn raw_frame() -> egui::RawInput {
 fn test_idle_frames_run_zero_surface_grid_evaluations_and_recompute_on_edits() {
     let ctx = egui::Context::default();
     let mut tool = LossLandscapeTool::default();
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert_eq!(tool.cache.grid_eval_count, 1);
 
     for _ in 0..4 {
-        let _ = ctx.run(raw_frame(), |c| tool.show(c));
+        let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     }
     assert_eq!(tool.cache.grid_eval_count, 1);
 
     tool.view_mode = LandscapeViewMode::Contour2D;
     for _ in 0..3 {
-        let _ = ctx.run(raw_frame(), |c| tool.show(c));
+        let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     }
     assert_eq!(tool.cache.grid_eval_count, 1);
 
     tool.w_max = 5.0;
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert_eq!(tool.cache.grid_eval_count, 2);
 
     tool.resolution = 30;
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert_eq!(tool.cache.grid_eval_count, 3);
 
     tool.set_target_table_text("0.0, 1.5\n1.0, 3.5\n2.0, 5.5");
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert_eq!(tool.cache.grid_eval_count, 4);
 
     tool.predictor_mode = PredictorMode::Custom;
     tool.math_input.set_expression("w * x * x + b");
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert_eq!(tool.cache.grid_eval_count, 5);
 
     push_sculpt_bump(&mut tool.sculpt_bumps, SculptBump::new(1.0, 1.0, 3.0, 0.5));
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert_eq!(tool.cache.grid_eval_count, 6);
 }
 
@@ -66,7 +66,7 @@ fn test_2d_contours_batches_raster_image_eight_contours_and_shared_x_loss_slices
     tool.view_mode = LandscapeViewMode::Contour2D;
 
     egui_plot::clear_last_plot_datasets(&ctx);
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     assert!(tool.cache.last_2d_has_plot_image);
     assert_eq!(tool.cache.last_2d_contour_item_count, 8);
 
@@ -104,16 +104,16 @@ fn test_2d_and_3d_csv_json_exports_include_numeric_loss_values() {
     let mut tool_3d = LossLandscapeTool::default();
     tool_3d.apply_surface_preset(LandscapeSurface::Rosenbrock);
     let ctx = egui::Context::default();
-    let _ = ctx.run(raw_frame(), |c| tool_3d.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool_3d.show(c));
     let ptr_1 = tool_3d.cache.scene_builder.sidecar().shared_ptr();
-    let _ = ctx.run(raw_frame(), |c| tool_3d.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool_3d.show(c));
     assert_eq!(tool_3d.cache.last_3d_plot_item_count, 1);
     assert_eq!(ptr_1, tool_3d.cache.scene_builder.sidecar().shared_ptr());
 
     let mut fw = SimulationFramework::new("__loss_export_3d__");
     fw.active_tool = Some(Box::new(tool_3d));
     fw.export.queue.destination_dir = Some(temp_dir.clone());
-    let _ = ctx.run(raw_frame(), |c| {
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| {
         fw.queue_export(ExportFormat::Csv);
         fw.show(c, "fw_loss_3d");
     });
@@ -127,7 +127,7 @@ fn test_2d_and_3d_csv_json_exports_include_numeric_loss_values() {
     let mut fw2 = SimulationFramework::new("__loss_export_2d__");
     fw2.active_tool = Some(Box::new(tool_2d));
     fw2.export.queue.destination_dir = Some(temp_dir);
-    let _ = ctx.run(raw_frame(), |c| {
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| {
         fw2.queue_export(ExportFormat::Json);
         fw2.show(c, "fw_loss_2d");
     });
@@ -155,7 +155,7 @@ fn collect_shape_texts(out: &egui::FullOutput) -> Vec<(String, egui::Pos2)> {
 }
 
 fn click_text_in_tool(ctx: &egui::Context, tool: &mut LossLandscapeTool, label: &str) {
-    let out = ctx.run(raw_frame(), |c| tool.show(c));
+    let out = gui_framework::headless::run(ctx, raw_frame(), |c| tool.show(c));
     let pos = collect_shape_texts(&out)
         .into_iter()
         .find_map(|(txt, p)| txt.contains(label).then_some(p))
@@ -170,7 +170,7 @@ fn click_text_in_tool(ctx: &egui::Context, tool: &mut LossLandscapeTool, label: 
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(click, |c| tool.show(c));
+    let _ = gui_framework::headless::run(ctx, click, |c| tool.show(c));
     let mut rel = raw_frame();
     rel.events = vec![egui::Event::PointerButton {
         pos,
@@ -178,7 +178,7 @@ fn click_text_in_tool(ctx: &egui::Context, tool: &mut LossLandscapeTool, label: 
         pressed: false,
         modifiers: egui::Modifiers::NONE,
     }];
-    let _ = ctx.run(rel, |c| tool.show(c));
+    let _ = gui_framework::headless::run(ctx, rel, |c| tool.show(c));
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn test_loss_landscape_2d_and_3d_data_table_modals_render_aligned_loss_values() 
     tool.view_mode = LandscapeViewMode::Contour2D;
     egui_plot::clear_last_plot_datasets(&ctx);
     click_text_in_tool(&ctx, &mut tool, "Table View");
-    let modal_2d = ctx.run(raw_frame(), |c| tool.show(c));
+    let modal_2d = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     let texts_2d: Vec<String> = collect_shape_texts(&modal_2d)
         .into_iter()
         .map(|t| t.0)
@@ -211,7 +211,7 @@ fn test_loss_landscape_2d_and_3d_data_table_modals_render_aligned_loss_values() 
     assert!(tsv_2d.contains("-2\t2509\t"));
 
     tool.view_mode = LandscapeViewMode::View3D;
-    let _ = ctx.run(raw_frame(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |c| tool.show(c));
     let series_3d = tool.cache.scene_builder.sidecar().series().to_vec();
     assert_eq!(series_3d[0].name, "Loss Surface");
     assert_eq!(series_3d[0].world[0], [-2.0, -1.0, 2509.0]);

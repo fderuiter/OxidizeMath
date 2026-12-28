@@ -208,13 +208,17 @@ mod tests {
         #[cfg(all(feature = "physics", feature = "quantum"))]
         {
             let mut old_ising = crate::tabs::solid_state::ising::IsingModelTool::default();
-            let old_out = old_ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    old_ising.show_inside(ui);
+            let mut old_out = old_ctx.run_pass(egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        old_ising.show_inside(ui);
+                    })
                 });
             });
+            let old_out_uploaded = !old_out.textures_delta.set.is_empty();
+            old_out.textures_delta.clear();
             assert!(
-                !old_out.textures_delta.set.is_empty(),
+                old_out_uploaded,
                 "initial IsingModelTool frame should upload its lattice TextureHandle"
             );
             let saved_ising_json = old_ising
@@ -225,13 +229,16 @@ mod tests {
             fresh_ising
                 .try_load_state(&saved_ising_json)
                 .expect("fresh IsingModelTool should restore saved state");
-            let restored_out = restored_ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    fresh_ising.show_inside(ui);
+            let mut restored_out = restored_ctx.run_pass(egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        fresh_ising.show_inside(ui);
+                    })
                 });
             });
-            assert!(
-                !restored_out.textures_delta.set.is_empty(),
+            let restored_out_uploaded = !restored_out.textures_delta.set.is_empty();
+            restored_out.textures_delta.clear();
+            assert!(restored_out_uploaded,
                 "freshly restored IsingModelTool must allocate a new TextureHandle on the restored Context"
             );
         }
@@ -245,7 +252,7 @@ mod tests {
         };
 
         let source_ctx = egui::Context::default();
-        let slider_id = egui::Id::new("recovery_test_slider_alpha");
+        let slider_id = egui::Id::unique("recovery_test_slider_alpha");
         let saved_state = AnimatedSliderState {
             playing: true,
             direction: -1.0,

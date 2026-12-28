@@ -318,7 +318,7 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
             },
             chord_tangent_ui::poll_collapsed_transport,
         );
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             chord_tangent_ui::render_weierstrass_atlas_split(self, ui);
             chord_tangent_canvas::render_interactive_canvas(self, ui);
         });

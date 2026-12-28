@@ -279,7 +279,7 @@ fn test_simulation_framework_recovery_banner_ui_and_screenshot() {
     let ctx = eframe::egui::Context::default();
 
     // Step 1: Render initial frame
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
         framework.show(ctx, "fluid_dynamics_test");
     });
     assert!(!framework.is_diverged());
@@ -296,7 +296,7 @@ fn test_simulation_framework_recovery_banner_ui_and_screenshot() {
     assert!(framework.is_diverged());
 
     // Step 3: Render frame with recovery banner active
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
         framework.show(ctx, "fluid_dynamics_test");
     });
 

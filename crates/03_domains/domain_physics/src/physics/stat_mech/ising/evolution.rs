@@ -2,7 +2,7 @@
 
 use super::sweep::{prob_to_u32_threshold, sweep_row_unpinned, try_flip_site_4};
 use super::{KB, SpinLattice};
-use math_rng::RngCore;
+use math_rng::Rng;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 
 const TWO_POW_64: f64 = 18_446_744_073_709_551_616.0;

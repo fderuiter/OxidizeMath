@@ -96,7 +96,7 @@ pub fn has_drawable_primitives(primitives: &[ExportPrimitive]) -> bool {
             matches!(
                 p,
                 ExportPrimitive::RasterImage { image, .. }
-                    if image.width() > 0 && image.height() > 0 && !image.pixels.is_empty()
+                    if image.width() > 0 && image.height() > 0 && !image.pixels().is_empty()
             )
         })
 }
@@ -149,7 +149,7 @@ pub fn export_raster_gif(
     let (width, height) = bounds::resolve_canvas_dimensions(options)?;
     if !frames
         .iter()
-        .any(|img| img.width() > 0 && img.height() > 0 && !img.pixels.is_empty())
+        .any(|img| img.width() > 0 && img.height() > 0 && !img.pixels().is_empty())
     {
         return Err(crate::PlotWorkbenchError::export(
             "All raster frames were empty",
@@ -157,7 +157,7 @@ pub fn export_raster_gif(
     }
     let mut encoder = StreamingGifEncoder::new(fps)?;
     for img in frames {
-        if img.width() > 0 && img.height() > 0 && !img.pixels.is_empty() {
+        if img.width() > 0 && img.height() > 0 && !img.pixels().is_empty() {
             let scaled = scale_color_image(img, width, height, options);
             encoder.encode_color_image(scaled)?;
         }

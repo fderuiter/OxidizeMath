@@ -28,7 +28,7 @@ pub(crate) fn show_bcs_inside(tool: &mut BcsSuperconductivityTool, parent_ui: &m
             });
         });
 
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         render_central_panel(tool, ui);
     });
 }

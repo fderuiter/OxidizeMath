@@ -426,11 +426,7 @@ impl crate::framework::ToolExporter for MriKSpaceTool {
         if n == 0 || self.latest.recon_rgba.len() != n * n {
             return None;
         }
-        Some(ColorImage {
-            size: [n, n],
-            pixels: self.latest.recon_rgba.clone(),
-            ..Default::default()
-        })
+        Some(ColorImage::new([n, n], self.latest.recon_rgba.clone()))
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {

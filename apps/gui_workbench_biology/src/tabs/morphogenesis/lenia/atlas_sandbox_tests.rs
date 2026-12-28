@@ -50,8 +50,8 @@ fn test_atlas_teleport_auto_reseeds_extinct_torus_and_sustains_orbium_80_steps()
         assert!(tool.engine.telemetry().total_mass < WASHOUT_MASS_THRESHOLD);
     }
 
-    let _ = ctx.run(screen_input(), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| fw.show_inside(ui, "biology"));
+    let _ = gui_framework::headless::run_central(&ctx, screen_input(), |ui| {
+        fw.show_inside(ui, "biology")
     });
 
     let ev = {
@@ -141,7 +141,7 @@ const CHAN_POLYNOMOM_TEST_EXPR: &str = CHAN_POLYNOMIAL_GROWTH_EXPR;
 fn test_potential_histogram_overlay_and_exported_datasets() {
     let ctx = egui::Context::default();
     let mut tool = LeniaTool::default();
-    let _ = ctx.run(screen_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, screen_input(), |ctx| tool.show(ctx));
 
     let dist = compute_potential_distribution(tool.engine.state(), tool.engine.potential());
     assert!(dist.active_count > 50);

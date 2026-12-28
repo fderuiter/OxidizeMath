@@ -41,7 +41,7 @@ serde = [
     "math_scalars/serde",
     "nalgebra?/serde-serialize",
     "num-complex/serde",
-    "rand/serde1",
+    "rand/serde",
 ]
 
 [dependencies]

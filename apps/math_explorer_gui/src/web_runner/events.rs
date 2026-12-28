@@ -115,7 +115,7 @@ fn push_pointer_moved(
                 f64::from(ev.client_y()),
                 runner.egui_ctx.zoom_factor(),
             );
-            runner.input.raw.modifiers = modifiers_from_mouse(ev);
+            runner.input.set_modifiers(modifiers_from_mouse(ev));
             runner.input.raw.events.push(egui::Event::PointerMoved(pos));
             runner.request_repaint();
         }
@@ -196,7 +196,7 @@ fn push_pointer_button(
                 runner.egui_ctx.zoom_factor(),
             );
             let modifiers = modifiers_from_mouse(ev);
-            runner.input.raw.modifiers = modifiers;
+            runner.input.set_modifiers(modifiers);
             runner.input.raw.events.push(egui::Event::PointerButton {
                 pos,
                 button,
@@ -272,7 +272,7 @@ fn sync_primary_touch_pointer(
     phase: egui::TouchPhase,
     pos: egui::Pos2,
 ) {
-    let modifiers = runner.input.raw.modifiers;
+    let modifiers = runner.input.modifiers;
     match phase {
         egui::TouchPhase::Start if runner.input.primary_touch_id.is_none() => {
             runner.input.primary_touch_id = Some(touch_id);
@@ -364,7 +364,7 @@ pub(crate) fn handle_key_event(
     let Some(runner) = guard.as_mut() else {
         return;
     };
-    runner.input.raw.modifiers = modifiers;
+    runner.input.set_modifiers(modifiers);
     if let Some(key) = translate_key(&key_str) {
         let is_plain_tab =
             key == egui::Key::Tab && !modifiers.ctrl && !modifiers.alt && !modifiers.mac_cmd;

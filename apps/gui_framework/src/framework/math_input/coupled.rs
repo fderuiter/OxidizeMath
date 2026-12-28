@@ -388,7 +388,7 @@ fn render_system_presets(
     let mut chosen = None;
     ui.horizontal(|ui| {
         ui.label("System Preset:");
-        egui::ComboBox::from_id_salt(ui.id().with("coupled_system_presets"))
+        egui::ComboBox::from_id_salt(ui.scope_id().with("coupled_system_presets"))
             .selected_text("Select Coupled System...")
             .show_ui(ui, |ui| {
                 for (name, exprs) in presets {

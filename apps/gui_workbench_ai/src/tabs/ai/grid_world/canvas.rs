@@ -218,7 +218,7 @@ impl GridWorldTool {
     }
 
     pub(super) fn draw_central_canvas(&mut self, parent_ui: &mut egui::Ui, input_mode: InputMode) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.draw_telemetry_header(ui);
             let grid_size = self.compute_grid_layout(ui, input_mode);
             let gw = self.mdp.width.max(1) as usize;

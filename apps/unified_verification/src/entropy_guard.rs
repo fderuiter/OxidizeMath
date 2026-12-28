@@ -217,6 +217,10 @@ pub(super) fn classify_entropy_call(resolved: &str) -> Option<&'static str> {
         Some("thread_rng()")
     } else if resolved == "random" || resolved.ends_with("::random") {
         Some("random()")
+    } else if resolved == "rand::rng" || resolved.ends_with("::rand::rng") {
+        Some("rand::rng()")
+    } else if resolved == "make_rng" || resolved.ends_with("::make_rng") {
+        Some("make_rng()")
     } else if resolved == "SystemTime::now" || resolved.ends_with("::SystemTime::now") {
         Some("SystemTime::now()")
     } else {

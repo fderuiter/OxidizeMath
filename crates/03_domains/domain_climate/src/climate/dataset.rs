@@ -1,7 +1,7 @@
 //! Calibrated GISTEMP v4 temperature anomalies, Law Dome / Mauna Loa atmospheric $CO_2$
 //! observations, IPCC AR6 carbon-cycle mass-balance projections, and optional synthetic walks.
 
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 
 /// Annual NASA GISTEMP v4 global land-ocean surface temperature anomalies (°C) for 1880..=2023,
 /// referenced to the 1951-1980 climatological baseline mean (0.00°C).

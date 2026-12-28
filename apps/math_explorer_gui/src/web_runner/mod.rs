@@ -152,9 +152,9 @@ impl RunnerCore {
         let raw_input =
             self.input
                 .take_frame_input(canvas_pts, dpr, now, self.painter.max_texture_side());
-        let full_output = self.egui_ctx.run(raw_input, |ctx| {
-            self.app.update(ctx, &mut self.frame);
-        });
+        let mut full_output = self
+            .egui_ctx
+            .run_ui(raw_input, |ui| self.app.ui(ui, &mut self.frame));
         crate::app::theme::sync_theme_with_storage(
             &mut self.app,
             &self.egui_ctx,
@@ -164,12 +164,12 @@ impl RunnerCore {
         let primitives = self
             .egui_ctx
             .tessellate(full_output.shapes, full_output.pixels_per_point);
-        let clear_color = self.app.clear_color(&self.egui_ctx.style().visuals);
+        let clear_color = self.app.clear_color(&self.egui_ctx.global_style().visuals);
         self.painter.paint_and_update_textures(
             clear_color,
             &primitives,
             full_output.pixels_per_point,
-            &full_output.textures_delta,
+            &mut full_output.textures_delta,
         );
         if now - self.last_save_sec >= self.app.auto_save_interval().as_secs_f64() {
             self.save_now();
@@ -195,7 +195,9 @@ impl RunnerCore {
             match cmd {
                 egui::OutputCommand::CopyText(text) => copy_text_to_clipboard(&text),
                 egui::OutputCommand::OpenUrl(open) => open_browser_url(&open.url, open.new_tab),
-                egui::OutputCommand::CopyImage(_) => {}
+                // Browsers expose neither image copy here nor an X11-style PRIMARY selection.
+                egui::OutputCommand::CopyImage(_)
+                | egui::OutputCommand::TextSelectionSettled(_) => {}
             }
         }
     }

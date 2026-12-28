@@ -103,7 +103,7 @@ fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_step
 
 fn assert_ode_budget_ui_and_export(tool: &mut OdeSolverTool) {
     let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     let mut texts = Vec::new();
     let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
     collect_text_shapes(&shapes, &mut texts);
@@ -130,7 +130,7 @@ fn assert_ode_budget_ui_and_export(tool: &mut OdeSolverTool) {
     }
 
     let count_after_first = first_pass.len();
-    let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     assert_eq!(
         all_announcements().len(),
         count_after_first,

@@ -347,7 +347,7 @@ impl ZipRegression {
 mod tests {
     use super::*;
     use crate::pure_math::statistics::zip_regression::simple_zip_fit;
-    use rand::Rng;
+    use rand::{Rng, RngExt};
 
     fn sample_poisson(lambda: f64, rng: &mut impl Rng) -> u32 {
         let l = (-lambda).exp();
@@ -355,7 +355,7 @@ mod tests {
         let mut p = 1.0_f64;
         loop {
             k += 1;
-            p *= rng.r#gen::<f64>();
+            p *= rng.random::<f64>();
             if p <= l {
                 return k - 1;
             }
@@ -370,7 +370,7 @@ mod tests {
         let true_lambda = 2.8;
         let mut counts = Vec::with_capacity(n);
         for _ in 0..n {
-            if rng.r#gen::<f64>() < true_rho {
+            if rng.random::<f64>() < true_rho {
                 counts.push(Count::new(0));
             } else {
                 counts.push(Count::new(sample_poisson(true_lambda, &mut rng)));
@@ -396,15 +396,15 @@ mod tests {
         let mut z_data = Vec::with_capacity(nc * 2);
         let mut cov_counts = Vec::with_capacity(nc);
         for _ in 0..nc {
-            let xv: f64 = rng.r#gen::<f64>() * 2.0 - 1.0;
-            let zv: f64 = rng.r#gen::<f64>() * 2.0 - 1.0;
+            let xv: f64 = rng.random::<f64>() * 2.0 - 1.0;
+            let zv: f64 = rng.random::<f64>() * 2.0 - 1.0;
             x_data.push(1.0);
             x_data.push(xv);
             z_data.push(1.0);
             z_data.push(zv);
             let lam = (1.2 + 0.5 * xv).exp();
             let rho = 1.0 / (1.0 + (0.6 - 0.7 * zv).exp());
-            if rng.r#gen::<f64>() < rho {
+            if rng.random::<f64>() < rho {
                 cov_counts.push(Count::new(0));
             } else {
                 cov_counts.push(Count::new(sample_poisson(lam, &mut rng)));

@@ -21,17 +21,16 @@ fn upper_index(n: usize, r: usize, c: usize) -> usize {
 
 impl MarkowitzFrontierTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
-        let side_id = egui::Id::new("markowitz_controls");
+        let side_id = egui::Id::unique("markowitz_controls");
         let max_w = (ui.available_width() - 72.0).clamp(160.0, 600.0);
         let default_w = 305.0_f32.min(max_w);
-        let target_w = egui::containers::panel::PanelState::load(ui.ctx(), side_id)
-            .map(|s| s.rect.width())
-            .unwrap_or(default_w)
+        let target_w = crate::framework::load_panel_rect(ui, side_id)
+            .map_or(default_w, |rect| rect.width())
             .clamp(160.0, max_w);
-        let panel_resp = egui::SidePanel::left(side_id)
+        let panel_resp = egui::Panel::left(side_id)
             .resizable(false)
-            .exact_width(target_w)
-            .show_inside(ui, |ui| {
+            .exact_size(target_w)
+            .show(ui, |ui| {
                 let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                     if self.render_controls(ui) {
                         self.recompute();
@@ -58,7 +57,7 @@ impl MarkowitzFrontierTool {
             },
         );
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
             let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 self.render_summary_banner(ui, &palette);

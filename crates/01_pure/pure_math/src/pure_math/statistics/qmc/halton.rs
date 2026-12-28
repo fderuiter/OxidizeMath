@@ -5,7 +5,7 @@ use crate::pure_math::number_theory::primes::is_prime;
 use crate::pure_math::statistics::monte_carlo::MonteCarloError;
 use math_rng::{BASE_SEED, HaltonView, fill_cranley_patterson_shifts, torus_shift_open};
 use oxidize_core::rng::OxidizeRng;
-use rand::RngCore;
+use rand::Rng;
 
 /// Maximum coordinate dimension supported by [`HaltonSequence::new`] (`64`).
 pub const MAX_HALTON_DIM: usize = math_rng::MAX_HALTON_DIM;

@@ -59,8 +59,8 @@ fn relativity_atlas_teleports_and_roundtrips_url_state() {
     tool.state.atlas_axes = ["impact_or_momentum".into(), "spin_chi".into()];
     let ctx = egui::Context::default();
     for _ in 0..600 {
-        let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        let _ = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+            tool.show_inside(ui)
         });
         if tool.atlas.is_converged() {
             break;

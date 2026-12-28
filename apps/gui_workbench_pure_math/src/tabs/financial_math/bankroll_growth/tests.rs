@@ -139,9 +139,11 @@ fn test_f_030_overbetting_divergence_callout_and_zero_allocation() {
     let mut prob = 0.55;
     let mut net_b = 1.0;
     let mut bets = 200_usize;
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = lab.show_lab_ui(ui, &mut w0, &mut prob, &mut net_b, &mut bets);
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                let _ = lab.show_lab_ui(ui, &mut w0, &mut prob, &mut net_b, &mut bets);
+            })
         });
     });
 }

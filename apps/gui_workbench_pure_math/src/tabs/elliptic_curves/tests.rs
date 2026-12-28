@@ -78,7 +78,8 @@ fn focus_weierstrass_canvas(
     tool: &mut WeierstrassPlaygroundTool,
     screen: egui::Rect,
 ) {
-    let out1 = ctx.run(
+    let out1 = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -100,13 +101,15 @@ fn focus_weierstrass_canvas(
         .map(|(id, _)| *id)
         .expect("GraphicsDocument canvas node registered");
 
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events: vec![egui::Event::AccessKitActionRequest(
                 egui::accesskit::ActionRequest {
                     action: egui::accesskit::Action::Focus,
-                    target: canvas_node_id,
+                    target_tree: eframe::egui::accesskit::TreeId::ROOT,
+                    target_node: canvas_node_id,
                     data: None,
                 },
             )],
@@ -114,7 +117,8 @@ fn focus_weierstrass_canvas(
         },
         |ctx| tool.show(ctx),
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -135,7 +139,8 @@ fn test_playground_canvas_accesskit_keyboard_and_step_simulation() {
     focus_weierstrass_canvas(&ctx, &mut tool, screen);
 
     let before_idx = tool.state.selected_p_idx;
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events: vec![egui::Event::Key {
@@ -228,7 +233,8 @@ fn test_modular_invariants_modes_validation_and_png_exports() {
     ] {
         mod_tool.state.view_mode = mode;
         mod_tool.recompute();
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()

@@ -74,7 +74,7 @@ OxidizeMath separates low-level numerical kernels from scientific domains and us
         <img alt="Native desktop and WebAssembly interactive simulation workbench" src="docs/assets/bento-workbench.svg" width="100%">
       </picture>
       <h3>Native &amp; WebAssembly Workbench</h3>
-      <p><code>math_explorer_gui</code> runs on desktop and in the browser via <code>eframe</code>/<code>egui</code> and WebGL2. Heavy PDE, chaos, and Monte Carlo sweeps run on background workers, simulation states serialize into shareable URLs, AccessKit exposes screen-reader semantics, and CI enforces a 5 MB compressed WebAssembly bundle budget.</p>
+      <p><code>math_explorer_gui</code> runs on desktop and in the browser via <code>eframe</code>/<code>egui</code> and WebGL2. Heavy PDE, chaos, and Monte Carlo sweeps run on background workers, simulation states serialize into shareable URLs, AccessKit exposes screen-reader semantics, and CI enforces a 5.5 MB compressed WebAssembly bundle budget.</p>
     </td>
     <td width="50%" valign="top">
       <picture>

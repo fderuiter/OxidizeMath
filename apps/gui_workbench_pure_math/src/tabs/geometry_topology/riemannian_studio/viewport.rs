@@ -21,7 +21,7 @@ impl RiemannianPdeStudio {
             self.step_once();
             parent_ui.ctx().request_repaint();
         }
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
             let is_orbit = self.config.brush_mode == ViewportBrushMode::Orbit;
             let helper = if is_orbit {

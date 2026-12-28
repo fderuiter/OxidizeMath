@@ -43,7 +43,7 @@ impl InteractiveTool for GalacticOrbitSimulator {
             |tool, ui| tool.run_orbit_transport(ui, false),
         );
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Galactic Disk, Slingshot & Tidal Stream Orbits");
             ui.label("Zero-allocation leapfrog integration with SpatialBrushKit velocity slingshots, rosetta precession, and Doppler sonification.");
             self.render_orbit_plot(ui);

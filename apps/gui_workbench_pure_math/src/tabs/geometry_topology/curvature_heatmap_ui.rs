@@ -105,7 +105,7 @@ impl CurvatureHeatmap {
     }
 
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
             self.populate_scene(palette.series_color(0));
             let helper =

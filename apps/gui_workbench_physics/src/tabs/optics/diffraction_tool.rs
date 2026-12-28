@@ -350,11 +350,10 @@ impl crate::framework::ToolExporter for FraunhoferDiffractionTool {
         ExportCapabilities::plot()
     }
     fn export_raster_image(&self) -> Option<ColorImage> {
-        Some(ColorImage {
-            size: [SCREEN_SIDE, SCREEN_SIDE],
-            pixels: self.screen_pixels.clone(),
-            ..Default::default()
-        })
+        Some(ColorImage::new(
+            [SCREEN_SIDE, SCREEN_SIDE],
+            self.screen_pixels.clone(),
+        ))
     }
     fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
         self.build_export_primitives()

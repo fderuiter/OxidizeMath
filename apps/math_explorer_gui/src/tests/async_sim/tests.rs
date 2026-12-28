@@ -429,7 +429,9 @@ fn test_unified_model_observable_hook_and_voltage_derivatives() {
 #[cfg(any(feature = "biology", feature = "physics"))]
 fn render_tool_shape_texts(tool: &mut dyn crate::framework::InteractiveTool) -> Vec<String> {
     let ctx = eframe::egui::Context::default();
-    let out = ctx.run(eframe::egui::RawInput::default(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+        tool.show(ctx)
+    });
     let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
     let mut texts = Vec::new();
     crate::tests::sensitivity::tests::collect_shape_texts(&shapes, &mut texts);
@@ -476,13 +478,13 @@ fn test_unified_sim_tool_panel_gating() {
             ..Default::default()
         };
         let mut hh_tool = UnifiedSimTool::<HodgkinHuxleyUnified>::new();
-        let out1 = ctx.run(input.clone(), |ctx| hh_tool.show(ctx));
+        let out1 = gui_framework::headless::run(&ctx, input.clone(), |ctx| hh_tool.show(ctx));
         assert!(!hh_tool.sensitivity_engine.is_converged());
         let root_id = eframe::egui::ViewportId::ROOT;
         assert!(out1.viewport_output[&root_id].repaint_delay.is_zero());
-        let _ = ctx.run(input.clone(), |ctx| hh_tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, input.clone(), |ctx| hh_tool.show(ctx));
         assert!(hh_tool.sensitivity_engine.is_converged());
-        let out_idle = ctx.run(input, |ctx| hh_tool.show(ctx));
+        let out_idle = gui_framework::headless::run(&ctx, input, |ctx| hh_tool.show(ctx));
         assert!(!out_idle.viewport_output[&root_id].repaint_delay.is_zero());
     }
 }

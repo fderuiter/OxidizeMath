@@ -402,7 +402,7 @@ fn test_attractor_plotter_manual_step_keeps_paused() {
 
     // Start worker and wait until at least one running trajectory batch lands
     for _ in 0..500 {
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             plotter.show(ctx);
         });
         if !plotter.history.is_empty() {
@@ -416,25 +416,26 @@ fn test_attractor_plotter_manual_step_keeps_paused() {
     );
 
     // Pause via Space shortcut and wait for worker Ready acknowledgment
-    let _ = ctx.run(single_key_input(eframe::egui::Key::Space), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, single_key_input(eframe::egui::Key::Space), |ctx| {
         plotter.show(ctx);
     });
     plotter.worker.wait_until_paused();
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
         plotter.show(ctx);
     });
     assert!(plotter.is_paused());
     let before_points = plotter.export_datasets()[0].1.len();
 
     // Press Period to step once while paused
-    let _ = ctx.run(single_key_input(eframe::egui::Key::Period), |ctx| {
-        plotter.show(ctx);
-    });
+    let _ =
+        gui_framework::headless::run(&ctx, single_key_input(eframe::egui::Key::Period), |ctx| {
+            plotter.show(ctx);
+        });
 
     // Wait for worker step snapshot and Ready transition
     for _ in 0..500 {
         std::thread::sleep(std::time::Duration::from_millis(10));
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             plotter.show(ctx);
         });
         if plotter.export_datasets()[0].1.len() > before_points

@@ -15,7 +15,7 @@ fn test_surface_viewer_deferred_obj_stl_ply_exports_and_live_announcements() {
     fw.active_tool = Some(Box::new(viewer));
     let ctx = egui::Context::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |sub_ctx| {
         fw.queue_export(ExportFormat::Obj);
         fw.show(sub_ctx, "surface_obj_audit");
     });
@@ -25,7 +25,7 @@ fn test_surface_viewer_deferred_obj_stl_ply_exports_and_live_announcements() {
     }));
 
     clear_test_announcements();
-    let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |sub_ctx| {
         fw.export
             .queue
             .push_target(ExportFormat::Obj, ExportTarget::Clipboard);

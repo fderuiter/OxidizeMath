@@ -26,7 +26,7 @@ mod tests;
 use engine_opt::error::FitError;
 use engine_opt::fit::CurveFit;
 use math_commons::math_kernel::types::flatten_2d_index;
-use math_rng::RngCore;
+use math_rng::Rng;
 use oxidize_core::rng::OxidizeRng;
 use serde::{Deserialize, Serialize};
 

@@ -276,7 +276,7 @@ pub(crate) fn resolve_focused_plot_point<'a>(
         .and_then(|s| s.world.get(access_state.focused_point).copied());
     let item_id = items
         .get(access_state.focused_item)
-        .map_or_else(|| Id::new(name.as_str()), |it| it.id());
+        .map_or_else(|| Id::unique(name.as_str()), |it| it.id());
     Some(FocusedPlotPoint {
         item_id,
         series_name: name.clone(),

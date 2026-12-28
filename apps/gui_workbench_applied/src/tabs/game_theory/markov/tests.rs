@@ -136,7 +136,7 @@ fn test_url_budget_warning_and_multi_theme_rendering() {
             MarkovWorkbenchMode::AbsorbingDtmc,
         ] {
             tool.config.mode = mode;
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
                 tool.show(ctx);
             });
         }
@@ -168,7 +168,7 @@ fn test_slow_ctmc_steady_state_exact_and_multi_sink_none_in_workbench() {
     assert!(tool.ctmc_out.steady_state.is_none());
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 }

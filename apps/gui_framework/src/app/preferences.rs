@@ -53,10 +53,10 @@ pub fn publish_input_and_motion_preferences(
     let reduced_motion = motion_preference.is_reduced(super::theme::query_prefers_reduced_motion());
     ctx.data_mut(|d| {
         d.insert_temp(
-            egui::Id::new(CHARACTER_SHORTCUTS_ENABLED_KEY),
+            egui::Id::unique(CHARACTER_SHORTCUTS_ENABLED_KEY),
             character_shortcuts_enabled,
         );
-        d.insert_temp(egui::Id::new(REDUCED_MOTION_ACTIVE_KEY), reduced_motion);
+        d.insert_temp(egui::Id::unique(REDUCED_MOTION_ACTIVE_KEY), reduced_motion);
     });
 }
 
@@ -64,7 +64,7 @@ pub fn publish_input_and_motion_preferences(
 #[must_use]
 pub fn are_character_shortcuts_enabled(ctx: &egui::Context) -> bool {
     ctx.data(|d| {
-        d.get_temp::<bool>(egui::Id::new(CHARACTER_SHORTCUTS_ENABLED_KEY))
+        d.get_temp::<bool>(egui::Id::unique(CHARACTER_SHORTCUTS_ENABLED_KEY))
             .unwrap_or(true)
     })
 }
@@ -73,7 +73,7 @@ pub fn are_character_shortcuts_enabled(ctx: &egui::Context) -> bool {
 #[must_use]
 pub fn is_reduced_motion_active(ctx: &egui::Context) -> bool {
     ctx.data(|d| {
-        d.get_temp::<bool>(egui::Id::new(REDUCED_MOTION_ACTIVE_KEY))
+        d.get_temp::<bool>(egui::Id::unique(REDUCED_MOTION_ACTIVE_KEY))
             .unwrap_or(false)
     })
 }

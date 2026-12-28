@@ -1,5 +1,5 @@
 use engine_linalg::{DenseMatrix as DMatrix, Mat4 as Matrix4, Vec3 as Vector3};
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 use std::f64::consts::PI;
 
 /// Represents a single ray: r(t) = o + t * d

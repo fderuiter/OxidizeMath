@@ -16,7 +16,7 @@ impl InteractiveTool for WinRatioWorkbenchTool {
         crate::framework::PaneSidePanel::left(panel_id)
             .min_width(310.0)
             .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.render_central_plot(ui));
     }
 
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {

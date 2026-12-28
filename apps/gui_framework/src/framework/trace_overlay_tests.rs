@@ -111,16 +111,15 @@ fn run_trace_frame(
         egui::Pos2::ZERO,
         egui::vec2(900.0, 600.0),
     ));
-    ctx.run(
+    crate::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect,
             events,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                manager.render_ui(ui, || None);
-            });
+        |ui| {
+            manager.render_ui(ui, || None);
         },
     )
 }

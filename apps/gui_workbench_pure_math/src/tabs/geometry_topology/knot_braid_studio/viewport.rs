@@ -142,7 +142,7 @@ impl KnotBraidStudioTool {
     }
 
     pub(super) fn draw_viewports(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let avail = ui.available_size();
             if avail.x >= 760.0 {
                 ui.columns(2, |cols| {

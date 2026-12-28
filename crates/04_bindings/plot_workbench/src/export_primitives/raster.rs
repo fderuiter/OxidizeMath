@@ -229,7 +229,7 @@ fn blit_image(
         for x in x_start..x_end {
             let u = (((x as f64 + 0.5) - rx0) / dst_w).clamp(0.0, 0.999_999);
             let sx = (u * sw as f64) as usize;
-            let color = src.pixels[math_scalars::flatten_2d_index(sx, sy, sw)];
+            let color = src.pixels()[math_scalars::flatten_2d_index(sx, sy, sw)];
             let dst_idx = math_scalars::flatten_2d_index(x, y, w);
             pixels[dst_idx] = blend_over(pixels[dst_idx], color, 1.0);
         }

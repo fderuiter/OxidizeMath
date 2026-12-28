@@ -117,7 +117,7 @@ pub(in crate::framework) fn export_modal_scope_id(
     fw: &SimulationFramework,
     id_source: &str,
 ) -> egui::Id {
-    egui::Id::new(("framework_export", id_source, fw.session.instance_id))
+    egui::Id::unique(("framework_export", id_source, fw.session.instance_id))
 }
 
 pub(in crate::framework) fn poll_export_modal_clipboard_status(
@@ -162,7 +162,7 @@ pub(in crate::framework) fn show_export_modal_dialog(
     let status_color = fw
         .export
         .status_severity
-        .palette_color(&ctx.style().visuals);
+        .palette_color(&ctx.global_style().visuals);
     let gif_progress = crate::framework::export_gif_job::active_gif_progress(fw);
     let mut cancel_gif_requested = false;
     let bindings = plot_workbench::export_modal::ExportModalBindings {

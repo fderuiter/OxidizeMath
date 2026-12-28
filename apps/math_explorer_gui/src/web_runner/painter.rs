@@ -54,19 +54,20 @@ impl WebGlPainter {
         clear_color: [f32; 4],
         clipped_primitives: &[egui::ClippedPrimitive],
         pixels_per_point: f32,
-        textures_delta: &egui::TexturesDelta,
+        textures_delta: &mut egui::TexturesDelta,
     ) {
+        for (id, image_deltas) in textures_delta.set.drain() {
+            for image_delta in image_deltas {
+                self.painter.set_texture(id, &image_delta);
+            }
+        }
         let dims = [self.canvas.width(), self.canvas.height()];
-        if dims[0] == 0 || dims[1] == 0 {
-            return;
+        if dims[0] > 0 && dims[1] > 0 {
+            egui_glow::painter::clear(self.painter.gl(), dims, clear_color);
+            self.painter
+                .paint_primitives(dims, pixels_per_point, clipped_primitives);
         }
-        for (id, delta) in &textures_delta.set {
-            self.painter.set_texture(*id, delta);
-        }
-        egui_glow::painter::clear(self.painter.gl(), dims, clear_color);
-        self.painter
-            .paint_primitives(dims, pixels_per_point, clipped_primitives);
-        for &id in &textures_delta.free {
+        for id in textures_delta.free.drain() {
             self.painter.free_texture(id);
         }
     }

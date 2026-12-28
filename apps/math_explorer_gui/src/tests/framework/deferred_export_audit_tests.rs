@@ -25,7 +25,7 @@ fn run_deferred_export_frame(
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         framework.export.show_modal = open_modal;
         framework.queue_export(format);

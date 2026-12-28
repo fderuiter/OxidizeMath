@@ -19,7 +19,7 @@ impl BraessNetworkParadoxTool {
             self.render_controls(ui);
         });
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.render_metrics_banner(ui);
             ui.add_space(4.0);
             self.render_braess_atlas_panel(ui);
@@ -274,7 +274,7 @@ impl BraessNetworkParadoxTool {
             callouts,
             ..
         } = self;
-        Plot::new(ui.id().with("braess_mfg_plot"))
+        Plot::new(ui.scope_id().with("braess_mfg_plot"))
             .legend(Legend::default())
             .x_axis_label("Corridor Position x")
             .y_axis_label("HJB Value u(x,t) / Fokker-Planck Crowd Density m(x,t)")
@@ -324,7 +324,7 @@ impl BraessNetworkParadoxTool {
             callouts,
             ..
         } = self;
-        Plot::new(ui.id().with("braess_latency_plot"))
+        Plot::new(ui.scope_id().with("braess_latency_plot"))
             .legend(Legend::default())
             .x_axis_label("Commuter Demand D")
             .y_axis_label("Average Commuter Travel Time L(D)")

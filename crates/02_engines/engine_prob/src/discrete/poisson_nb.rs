@@ -7,9 +7,9 @@ use crate::traits::{DiscreteDistribution, LogDensity, Quantile, SeededSampler};
 use libm::{exp, log, log1p, sqrt};
 use math_commons::math_kernel::types::sample_open_unit;
 use math_commons::special_functions::{ln_gamma, reg_incomplete_beta, reg_upper_incomplete_gamma};
-use rand_core::RngCore;
+use rand_core::Rng;
 
-fn sample_poisson_knuth<R: RngCore + ?Sized>(lambda: f64, rng: &mut R) -> u64 {
+fn sample_poisson_knuth<R: Rng + ?Sized>(lambda: f64, rng: &mut R) -> u64 {
     let limit = exp(-lambda);
     let mut k = 0_u64;
     let mut prod = 1.0;
@@ -93,7 +93,7 @@ impl Quantile<u64> for Poisson {
 }
 
 impl SeededSampler<u64> for Poisson {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         if self.lambda < 30.0 {
             sample_poisson_knuth(self.lambda, rng)
         } else {
@@ -184,7 +184,7 @@ impl Quantile<u64> for NegativeBinomial {
 }
 
 impl SeededSampler<u64> for NegativeBinomial {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         if self.p == 1.0 {
             return 0;
         }
@@ -282,7 +282,7 @@ impl Quantile<u64> for Zip {
 }
 
 impl SeededSampler<u64> for Zip {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> u64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> u64 {
         if sample_open_unit::<f64, R>(rng) < self.pi {
             0
         } else {

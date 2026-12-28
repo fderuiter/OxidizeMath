@@ -300,12 +300,10 @@ fn test_controller_lazy_worker_visibility_and_aria_teleport() {
     let ctx = egui::Context::default();
     ctrl.set_visible(true);
     let count = Arc::new(AtomicUsize::new(0));
-    let _ = ctx.run(egui::RawInput::default(), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| {
-            let c_ref = Arc::clone(&count);
-            let _ = ctrl.show_panel(ui, "test_atlas", 0.25, 0.75, 7, |_| {
-                Arc::new(CountingCartographer::new(c_ref))
-            });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let c_ref = Arc::clone(&count);
+        let _ = ctrl.show_panel(ui, "test_atlas", 0.25, 0.75, 7, |_| {
+            Arc::new(CountingCartographer::new(c_ref))
         });
     });
 

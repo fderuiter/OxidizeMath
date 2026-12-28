@@ -14,6 +14,9 @@ impl eframe::Storage for MockStorage {
     fn set_string(&mut self, key: &str, value: String) {
         self.data.insert(key.to_string(), value);
     }
+    fn remove_string(&mut self, key: &str) {
+        self.data.remove(key);
+    }
     fn flush(&mut self) {}
 }
 
@@ -53,24 +56,27 @@ fn test_theme_mode_visuals_update() {
     let mut frame = eframe::Frame::_new_kittest();
 
     // Initial frame: Dark visuals
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
-    assert_eq!(ctx.style().visuals, ThemeMode::Dark.visuals());
+    assert_eq!(ctx.global_style().visuals, ThemeMode::Dark.visuals());
 
     // Switch to Light mode
     app.theme = ThemeMode::Light;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
-    assert_eq!(ctx.style().visuals, ThemeMode::Light.visuals());
+    assert_eq!(ctx.global_style().visuals, ThemeMode::Light.visuals());
 
     // Switch to High Contrast mode
     app.theme = ThemeMode::HighContrast;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
-    assert_eq!(ctx.style().visuals, ThemeMode::HighContrast.visuals());
+    assert_eq!(
+        ctx.global_style().visuals,
+        ThemeMode::HighContrast.visuals()
+    );
 }
 
 #[test]
@@ -152,8 +158,8 @@ fn send_key(
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
-        app.update(ctx, frame);
+    let _ = gui_framework::headless::run(ctx, raw_input, |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, frame));
     });
 }
 
@@ -216,12 +222,14 @@ fn test_cheatsheet_shortcut_wants_keyboard_input_ignored() {
         }],
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let re = ui.add(egui::TextEdit::singleline(&mut dummy_string));
-            re.request_focus();
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let re = ui.add(egui::TextEdit::singleline(&mut dummy_string));
+                re.request_focus();
+            })
         });
-        app.update(ctx, &mut frame);
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
     assert!(!app.chrome.show_help_menu);
 }
@@ -240,7 +248,7 @@ fn test_cheatsheet_shortcut_aria_announcements() {
         egui::Modifiers::NONE,
     );
     assert!(app.chrome.show_help_menu);
-    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(aria_msg, Some("Keyboard shortcuts opened".to_string()));
 }
 
@@ -334,8 +342,8 @@ fn test_undo_redo_tab_and_theme_navigation() {
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
     assert_eq!(app.selected_tab, 0);
     assert_eq!(app.theme, ThemeMode::Dark);
@@ -343,15 +351,15 @@ fn test_undo_redo_tab_and_theme_navigation() {
     assert!(!app.session_manager.can_redo());
 
     app.theme = ThemeMode::Light;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        app.update(ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame));
     });
     assert!(!app.session_manager.can_undo());
 
     if app.tabs.len() > 1 {
         app.selected_tab = 1;
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            app.update(ctx, &mut frame);
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|ui| app.ui(ui, &mut frame));
         });
         assert!(app.session_manager.can_undo());
 
@@ -420,7 +428,7 @@ fn test_continuous_slider_drag_coalescing() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input_down, |_| {});
+    let _ = gui_framework::headless::run(&ctx, raw_input_down, |_| {});
 
     for i in 1..=10 {
         let mut state_i = state0.clone();

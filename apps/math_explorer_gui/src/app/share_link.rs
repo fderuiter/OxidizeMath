@@ -38,7 +38,7 @@ impl MathExplorerApp {
     pub fn copy_current_share_link(&mut self, ctx: &egui::Context) {
         match self.encode_current_share_url() {
             Ok(url) => {
-                let status_id = egui::Id::new(APP_SHARE_CLIPBOARD_ID);
+                let status_id = egui::Id::unique(APP_SHARE_CLIPBOARD_ID);
                 let ctx_cb = ctx.clone();
                 crate::url_state::copy_share_url_to_clipboard(ctx, url, move |res| {
                     let entry = match res {
@@ -58,7 +58,7 @@ impl MathExplorerApp {
     }
 
     pub(super) fn poll_share_clipboard_status(&mut self, ctx: &egui::Context) {
-        let status_id = egui::Id::new(APP_SHARE_CLIPBOARD_ID);
+        let status_id = egui::Id::unique(APP_SHARE_CLIPBOARD_ID);
         let Some((is_err, err)) = ctx.data_mut(|d| d.remove_temp::<(bool, String)>(status_id))
         else {
             return;

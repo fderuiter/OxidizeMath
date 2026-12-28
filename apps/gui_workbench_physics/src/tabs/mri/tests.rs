@@ -73,8 +73,12 @@ fn test_mri_fault_halts_repaints_and_recovers() {
     let ctx = egui::Context::default();
     let mut tool = MriTool::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show_ui(ctx));
-    let output_ready = ctx.run(egui::RawInput::default(), |ctx| tool.show_ui(ctx));
+    for _ in 0..2 {
+        let _ =
+            gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show_ui(ctx));
+    }
+    let output_ready =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show_ui(ctx));
     assert_eq!(tool.worker.state(), SimWorkerState::Ready);
     let delay_ready = output_ready
         .viewport_output
@@ -84,7 +88,8 @@ fn test_mri_fault_halts_repaints_and_recovers() {
     assert_ne!(delay_ready, std::time::Duration::ZERO);
 
     let _ = tool.worker.send_command(SimCommand::Start);
-    let output_running = ctx.run(egui::RawInput::default(), |ctx| tool.show_ui(ctx));
+    let output_running =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show_ui(ctx));
     assert_eq!(tool.worker.state(), SimWorkerState::Running);
     let delay_running = output_running
         .viewport_output
@@ -98,8 +103,9 @@ fn test_mri_fault_halts_repaints_and_recovers() {
     while tool.worker.update().is_some() {}
 
     tool.worker.set_state_for_test(SimWorkerState::Faulted);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show_ui(ctx));
-    let output_faulted = ctx.run(egui::RawInput::default(), |ctx| tool.show_ui(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show_ui(ctx));
+    let output_faulted =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show_ui(ctx));
     let delay_faulted = output_faulted
         .viewport_output
         .get(&egui::ViewportId::ROOT)
@@ -202,16 +208,19 @@ fn test_mri_save_load_legacy_compatibility_and_exports() {
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
     for fmt in [ExportFormat::Csv, ExportFormat::Json, ExportFormat::Png] {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen_rect),
                 ..Default::default()
             },
             |ctx| {
                 loaded.framework.queue_export(fmt);
-                CentralPanel::default()
-                    .frame(Frame::NONE)
-                    .show(ctx, |ui| loaded.show_inside(ui, &mut frame));
+                ctx.root_ui(|root_ui| {
+                    CentralPanel::default()
+                        .frame(Frame::NONE)
+                        .show(root_ui, |ui| loaded.show_inside(ui, &mut frame))
+                });
             },
         );
         assert_eq!(
@@ -286,16 +295,19 @@ fn click_mri_button(ctx: &egui::Context, tab: &mut MriTab, label_substr: &str) {
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
     let mut run_frame = |events: Vec<egui::Event>| {
-        ctx.run(
+        gui_framework::headless::run(
+            ctx,
             egui::RawInput {
                 screen_rect: Some(screen_rect),
                 events,
                 ..Default::default()
             },
             |ctx| {
-                CentralPanel::default()
-                    .frame(Frame::NONE)
-                    .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+                ctx.root_ui(|root_ui| {
+                    CentralPanel::default()
+                        .frame(Frame::NONE)
+                        .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+                });
             },
         )
     };
@@ -378,10 +390,12 @@ fn test_mri_reset_live_region_theory_and_preset_io() {
     click_mri_button(&ctx, &mut tab, "Theory");
     assert!(tab.framework.show_theory_portal);
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
     assert!(
         oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get(
@@ -410,16 +424,19 @@ fn test_mri_workspace_undo_mws_and_figure_export() {
     }
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             ..Default::default()
         },
         |ctx| {
             tab.framework.queue_export(ExportFormat::Png);
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+            ctx.root_ui(|root_ui| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
         },
     );
     let _ = std::fs::write(

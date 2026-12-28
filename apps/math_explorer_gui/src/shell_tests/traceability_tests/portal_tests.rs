@@ -19,11 +19,13 @@ fn render_tab_text_hit(tab: &mut TraceabilityTab, needle: &str) -> bool {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| {
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| {
         let mut frame = eframe::Frame::_new_kittest();
-        egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
     out.shapes
         .iter()

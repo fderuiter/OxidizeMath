@@ -16,11 +16,7 @@ use crate::app::palette::DARK_PALETTE;
 pub(super) fn build_export_color_image(tool: &ChladniWaveTankTool) -> ColorImage {
     let mut pixels = vec![Color32::BLACK; GRID_SIZE * GRID_SIZE];
     populate_field_pixels(&tool.solver, tool.state.colormap, &mut pixels);
-    ColorImage {
-        size: [GRID_SIZE, GRID_SIZE],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([GRID_SIZE, GRID_SIZE], pixels)
 }
 
 pub(super) fn build_export_primitives(tool: &ChladniWaveTankTool) -> Vec<ExportPrimitive> {

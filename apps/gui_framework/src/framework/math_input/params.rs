@@ -294,7 +294,7 @@ impl ParameterSliderBank {
             ),
         };
         let mut val = sanitize_param(self.packed_values[idx], fallback);
-        let salt = egui::Id::new((ui.id(), "math_param_slider", name));
+        let salt = egui::Id::unique((ui.scope_id(), "math_param_slider", name));
         let slider_id = resolve_scoped_slider_id(ui, Some(salt), &display_label);
 
         let mut mem_settings = load_slider_settings(ui.ctx(), slider_id);

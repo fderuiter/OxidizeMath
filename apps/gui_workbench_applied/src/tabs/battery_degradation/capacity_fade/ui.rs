@@ -162,7 +162,7 @@ impl CapacityFadeTool {
     }
 
     pub(crate) fn render_projection_panel(&self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Coupled Capacity Fade Projection");
             ui.label(format!(
                 "{} kinetics: Arrhenius factor {:.2}x @ {:.1} °C ({:.2} K), {:.2}C, z = {:.2}",

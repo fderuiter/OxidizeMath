@@ -58,61 +58,61 @@ impl<'a> InteractionContext<'a> {
 
 /// Computes a pane-salted panel [`egui::Id`] from the enclosing `ui` hierarchy.
 #[inline]
-pub fn scoped_panel_id(ui: &egui::Ui, suffix: impl std::hash::Hash) -> egui::Id {
-    ui.id().with(suffix)
+pub fn scoped_panel_id(ui: &egui::Ui, suffix: impl egui::AsIdSalt) -> egui::Id {
+    ui.scope_id().with(suffix)
 }
 
 const FOCUSED_WIDGET_TYPE_KEY: &str = "FOCUSED_WIDGET_TYPE";
 
-fn output_focused_widget_type(ctx: &egui::Context) -> Option<egui::WidgetType> {
+fn output_focused_widget_type(ctx: &egui::Context) -> Option<egui::Role> {
     ctx.output(|o| {
         o.events.iter().rev().find_map(|ev| match ev {
             egui::output::OutputEvent::FocusGained(info)
-            | egui::output::OutputEvent::Clicked(info) => Some(info.typ),
+            | egui::output::OutputEvent::Clicked(info) => Some(info.role),
             _ => None,
         })
     })
 }
 
-/// Records the `egui::WidgetType` of the currently focused widget at the end of a frame pass.
+/// Records the `egui::Role` of the currently focused widget at the end of a frame pass.
 pub fn record_focused_widget_type_from_output(ctx: &egui::Context) {
-    let key = egui::Id::new(FOCUSED_WIDGET_TYPE_KEY);
+    let key = egui::Id::unique(FOCUSED_WIDGET_TYPE_KEY);
     let Some(fid) = ctx.memory(|m| m.focused()) else {
-        ctx.data_mut(|d| d.remove::<(egui::Id, egui::WidgetType)>(key));
+        ctx.data_mut(|d| d.remove::<(egui::Id, egui::Role)>(key));
         return;
     };
     if let Some(typ) = output_focused_widget_type(ctx) {
         ctx.data_mut(|d| d.insert_temp(key, (fid, typ)));
     } else {
         ctx.data_mut(|d| {
-            if d.get_temp::<(egui::Id, egui::WidgetType)>(key)
+            if d.get_temp::<(egui::Id, egui::Role)>(key)
                 .is_some_and(|(cached_id, _)| cached_id != fid)
             {
-                d.remove::<(egui::Id, egui::WidgetType)>(key);
+                d.remove::<(egui::Id, egui::Role)>(key);
             }
         });
     }
 }
 
-fn focused_widget_type(ctx: &egui::Context, fid: egui::Id) -> Option<egui::WidgetType> {
+fn focused_widget_type(ctx: &egui::Context, fid: egui::Id) -> Option<egui::Role> {
     if ctx.read_response(fid).is_some_and(|r| r.gained_focus()) {
         if let Some(typ) = output_focused_widget_type(ctx) {
             return Some(typ);
         }
     }
     ctx.data(|d| {
-        d.get_temp::<(egui::Id, egui::WidgetType)>(egui::Id::new(FOCUSED_WIDGET_TYPE_KEY))
+        d.get_temp::<(egui::Id, egui::Role)>(egui::Id::unique(FOCUSED_WIDGET_TYPE_KEY))
             .and_then(|(cached_id, typ)| (cached_id == fid).then_some(typ))
     })
 }
 
-/// Returns `true` when keyboard focus is currently held by a `WidgetType::TextEdit` input.
+/// Returns `true` when keyboard focus is currently held by a `Role::TextInput` input.
 pub fn is_text_edit_focused(ctx: &egui::Context) -> bool {
     let Some(fid) = ctx.memory(|m| m.focused()) else {
         return false;
     };
     egui::text_edit::TextEditState::load(ctx, fid).is_some()
-        || focused_widget_type(ctx, fid) == Some(egui::WidgetType::TextEdit)
+        || focused_widget_type(ctx, fid) == Some(egui::Role::TextInput)
 }
 
 /// Returns `true` when keyboard focus is held by a button or click-activated widget reserving `Space`.
@@ -126,14 +126,12 @@ pub fn is_button_activation_focused(ctx: &egui::Context) -> bool {
     if let Some(typ) = focused_widget_type(ctx, fid) {
         return matches!(
             typ,
-            egui::WidgetType::Button
-                | egui::WidgetType::Checkbox
-                | egui::WidgetType::RadioButton
-                | egui::WidgetType::SelectableLabel
-                | egui::WidgetType::ComboBox
-                | egui::WidgetType::CollapsingHeader
-                | egui::WidgetType::Link
-                | egui::WidgetType::ColorButton
+            egui::Role::Button
+                | egui::Role::CheckBox
+                | egui::Role::RadioButton
+                | egui::Role::ComboBox
+                | egui::Role::Link
+                | egui::Role::ColorWell
         );
     }
     ctx.read_response(fid)
@@ -150,14 +148,16 @@ pub fn is_pane_shortcut_allowed(ui: &egui::Ui) -> bool {
         return false;
     }
     ctx.data(|d| {
-        if d.get_temp::<bool>(egui::Id::new("SHELL_MODAL_OR_SASH_FOCUSED"))
+        if d.get_temp::<bool>(egui::Id::unique("SHELL_MODAL_OR_SASH_FOCUSED"))
             .unwrap_or(false)
         {
             return false;
         }
-        if let Some(rendering_pane) = d.get_temp::<usize>(egui::Id::new("CURRENT_RENDERING_PANE")) {
+        if let Some(rendering_pane) =
+            d.get_temp::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE"))
+        {
             let active_pane = d
-                .get_temp::<usize>(egui::Id::new("ACTIVE_FOCUSED_PANE"))
+                .get_temp::<usize>(egui::Id::unique("ACTIVE_FOCUSED_PANE"))
                 .unwrap_or(0);
             if rendering_pane != active_pane {
                 return false;
@@ -186,7 +186,7 @@ pub(super) fn render_default_tool_inside<T: InteractiveTool + ?Sized>(
             if help_btn.clicked() {
                 let ctx = ui.ctx();
                 let next = !ctx.data(|d| {
-                    d.get_temp::<bool>(egui::Id::new("SHOW_THEORY_PORTAL"))
+                    d.get_temp::<bool>(egui::Id::unique("SHOW_THEORY_PORTAL"))
                         .unwrap_or(false)
                 });
                 super::overlay_sync::record_theory_portal_toggle(ctx, help_btn.id, next);
@@ -220,12 +220,12 @@ fn build_default_brush_stroke(
 }
 
 fn render_default_tool_canvas<T: InteractiveTool + ?Sized>(tool: &mut T, ui: &mut egui::Ui) {
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let (response, painter) =
             ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
         let multi_touch = ui.input(|i| i.multi_touch());
         let input_mode = ui.ctx().data(|d| {
-            d.get_temp(egui::Id::new("INPUT_MODE"))
+            d.get_temp(egui::Id::unique("INPUT_MODE"))
                 .unwrap_or(InputMode::Mouse)
         });
         let (keys_down, modifiers, secondary_down) =
@@ -289,9 +289,11 @@ pub(super) fn render_default_tool_root<T: InteractiveTool + ?Sized>(
 ) {
     static HOOKS_INSTALLED: std::sync::Once = std::sync::Once::new();
     HOOKS_INSTALLED.call_once(plot_workbench::install_plot_chrome_hooks);
-    egui::CentralPanel::default()
-        .frame(egui::Frame::NONE)
-        .show(ctx, |ui| {
-            tool.show_inside(ui);
-        });
+    ctx.root_ui(|root_ui| {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(root_ui, |ui| {
+                tool.show_inside(ui);
+            })
+    });
 }

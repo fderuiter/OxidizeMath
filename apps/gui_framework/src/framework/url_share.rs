@@ -12,7 +12,7 @@ pub(in crate::framework) fn poll_action_bar_clipboard_status(
     fw: &mut SimulationFramework,
     ctx: &egui::Context,
 ) {
-    let status_id = egui::Id::new((
+    let status_id = egui::Id::unique((
         "framework_action_bar_clipboard_status",
         fw.session.instance_id,
     ));
@@ -33,7 +33,7 @@ pub(in crate::framework) fn copy_active_share_link(
 ) {
     match encode_single_pane_share_url(fw) {
         Ok(url) => {
-            let status_id = egui::Id::new((
+            let status_id = egui::Id::unique((
                 "framework_action_bar_clipboard_status",
                 fw.session.instance_id,
             ));

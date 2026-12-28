@@ -65,18 +65,16 @@ fn run_side_panel_frame(
     events: Vec<egui::Event>,
 ) -> (egui::FullOutput, f32) {
     let mut width = 0.0;
-    let out = ctx.run(screen_raw(events), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            let resp = PaneSidePanel::left(panel_id)
-                .default_width(240.0)
-                .min_width(120.0)
-                .show_inside(ui, |ui| {
-                    ui.label("Controls");
-                });
-            width = resp.response.rect.width();
-            egui::CentralPanel::default().show_inside(ui, |ui| {
-                ui.label("Canvas");
+    let out = gui_framework::headless::run_central(ctx, screen_raw(events), |ui| {
+        let resp = PaneSidePanel::left(panel_id)
+            .default_width(240.0)
+            .min_width(120.0)
+            .show_inside(ui, |ui| {
+                ui.label("Controls");
             });
+        width = resp.response.rect.width();
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.label("Canvas");
         });
     });
     (out, width)
@@ -87,7 +85,7 @@ fn test_pane_side_panel_keyboard_resize_cap_reset_and_live_announcement() {
     crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let panel_id = egui::Id::new("test_kb_side_panel");
+    let panel_id = egui::Id::unique("test_kb_side_panel");
     let splitter_id = panel_splitter_id(panel_id);
 
     let (out, initial_w) = run_side_panel_frame(&ctx, panel_id, Vec::new());
@@ -138,7 +136,7 @@ fn test_pane_side_panel_accesskit_actions_and_single_pointer_nudge_buttons() {
     crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let panel_id = egui::Id::new("test_ak_side_panel");
+    let panel_id = egui::Id::unique("test_ak_side_panel");
     let splitter_id = panel_splitter_id(panel_id);
 
     ctx.memory_mut(|m| m.request_focus(splitter_id));
@@ -152,7 +150,8 @@ fn test_pane_side_panel_accesskit_actions_and_single_pointer_nudge_buttons() {
         vec![egui::Event::AccessKitActionRequest(
             egui::accesskit::ActionRequest {
                 action: egui::accesskit::Action::SetValue,
-                target: ak_id,
+                target_tree: eframe::egui::accesskit::TreeId::ROOT,
+                target_node: ak_id,
                 data: Some(egui::accesskit::ActionData::NumericValue(300.0)),
             },
         )],
@@ -189,24 +188,26 @@ fn test_pane_bottom_panel_and_issues_panel_keyboard_and_modal_guard() {
     crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let panel_id = egui::Id::new("test_kb_bottom_panel");
+    let panel_id = egui::Id::unique("test_kb_bottom_panel");
     let splitter_id = panel_splitter_id(panel_id);
 
     let run_bottom = |events: Vec<egui::Event>, show_modal: bool| {
         let mut height = 0.0;
-        let out = ctx.run(screen_raw(events), |c| {
-            egui::CentralPanel::default().show(c, |ui| {
-                let resp = PaneBottomPanel::bottom(panel_id)
-                    .default_height(180.0)
-                    .height_range(120.0..=360.0)
-                    .splitter_label("Test bottom panel resize handle")
-                    .show_inside(ui, |ui| {
-                        ui.label("Bottom content");
-                    });
-                height = resp.response.rect.height();
+        let out = gui_framework::headless::run(&ctx, screen_raw(events), |c| {
+            c.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    let resp = PaneBottomPanel::bottom(panel_id)
+                        .default_height(180.0)
+                        .height_range(120.0..=360.0)
+                        .splitter_label("Test bottom panel resize handle")
+                        .show_inside(ui, |ui| {
+                            ui.label("Bottom content");
+                        });
+                    height = resp.response.rect.height();
+                })
             });
             if show_modal {
-                let _ = egui::Modal::new(egui::Id::new("blocking_modal")).show(c, |ui| {
+                let _ = egui::Modal::new(egui::Id::unique("blocking_modal")).show(c, |ui| {
                     ui.label("Modal open");
                 });
             }
@@ -248,15 +249,17 @@ fn test_issues_panel_keyboard_resize_and_side_panel_35_percent_cap() {
     let mut events = Vec::new();
     let (mut e, mut w, mut i, mut show) = (true, true, true, true);
     let mut run_issues = |evts: Vec<egui::Event>| {
-        ctx.run(screen_raw(evts), |c| {
-            crate::app::ui_panels::render_issues_panel(
-                c,
-                &mut events,
-                &mut e,
-                &mut w,
-                &mut i,
-                &mut show,
-            );
+        gui_framework::headless::run(&ctx, screen_raw(evts), |c| {
+            c.root_ui(|ui| {
+                crate::app::ui_panels::render_issues_panel(
+                    ui,
+                    &mut events,
+                    &mut e,
+                    &mut w,
+                    &mut i,
+                    &mut show,
+                )
+            });
         })
     };
     let out = run_issues(Vec::new());
@@ -266,24 +269,26 @@ fn test_issues_panel_keyboard_resize_and_side_panel_35_percent_cap() {
         1,
         "issues_panel must expose exactly one Role::Splitter"
     );
-    let before_h = egui::containers::panel::PanelState::load(&ctx, egui::Id::new("issues_panel"))
-        .unwrap()
-        .rect
-        .height();
-    let issues_splitter = panel_splitter_id(egui::Id::new("issues_panel"));
+    let issues_panel_id = egui::Id::unique("issues_panel");
+    let issues_state_id = egui::ViewportId::ROOT.root_ui_id().with(issues_panel_id);
+    let panel_height = || {
+        egui::containers::panel::PanelState::load(&ctx, issues_state_id)
+            .unwrap()
+            .outer_rect
+            .height()
+    };
+    let before_h = panel_height();
+    let issues_splitter = panel_splitter_id(issues_panel_id);
     ctx.memory_mut(|m| m.request_focus(issues_splitter));
     let _ = run_issues(vec![key_evt(egui::Key::ArrowUp, egui::Modifiers::NONE)]);
-    let after_h = egui::containers::panel::PanelState::load(&ctx, egui::Id::new("issues_panel"))
-        .unwrap()
-        .rect
-        .height();
+    let after_h = panel_height();
     assert!(
         after_h > before_h,
         "ArrowUp must expand Issues & Diagnostics panel"
     );
 
     let side_ctx = egui::Context::default();
-    let side_id = egui::Id::new("cap_check_side_panel");
+    let side_id = egui::Id::unique("cap_check_side_panel");
     let side_splitter = panel_splitter_id(side_id);
     let _ = run_side_panel_frame(&side_ctx, side_id, Vec::new());
     side_ctx.memory_mut(|m| m.request_focus(side_splitter));
@@ -306,7 +311,7 @@ fn test_issues_panel_keyboard_resize_and_side_panel_35_percent_cap() {
 fn test_render_panel_splitter_and_plot_axis_slider_preview_png() {
     crate::test_isolation::reset_thread_local_gui_mocks();
     let out_path = std::env::temp_dir().join("panel_splitter_and_axis_slider_preview.png");
-    let side_id = egui::Id::new("preview_side_panel");
+    let side_id = egui::Id::unique("preview_side_panel");
     let side_splitter = panel_splitter_id(side_id);
     let mut frame_idx = 0usize;
     crate::test_rasterizer::render_ui_to_png(
@@ -325,7 +330,7 @@ fn test_render_panel_splitter_and_plot_axis_slider_preview_png() {
                     ui.heading("Controls");
                     ui.label("Focusable panel splitter preview");
                 });
-            egui::CentralPanel::default().show_inside(ui, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 egui_plot::Plot::new("preview_axis_slider_plot")
                     .x_axis_label("Time t")
                     .y_axis_label("Amplitude")

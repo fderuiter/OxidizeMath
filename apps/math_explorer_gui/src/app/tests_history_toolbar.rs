@@ -21,13 +21,14 @@ fn run_frame(
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
     let mut frame = eframe::Frame::_new_kittest();
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect()),
             events,
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     )
 }
 
@@ -88,7 +89,8 @@ fn find_buttons_matching<'a>(
 fn ak_action(action: egui::accesskit::Action, target: egui::accesskit::NodeId) -> egui::Event {
     egui::Event::AccessKitActionRequest(egui::accesskit::ActionRequest {
         action,
-        target,
+        target_tree: eframe::egui::accesskit::TreeId::ROOT,
+        target_node: target,
         data: None,
     })
 }
@@ -271,7 +273,7 @@ fn test_focused_camera3d_and_pane_allow_ctrl_z_ctrl_y_and_questionmark() {
     let _ = run_frame(&ctx, &mut app, Vec::new());
 
     click_at(&ctx, &mut app, egui::pos2(800.0, 450.0));
-    assert!(ctx.wants_keyboard_input());
+    assert!(ctx.egui_wants_keyboard_input());
     let _ = run_frame(&ctx, &mut app, vec![key_ev(egui::Key::Z, mods)]);
     assert!((app.split_ratio - 0.50).abs() < 1e-5);
     let _ = run_frame(&ctx, &mut app, vec![redo_key_ev()]);
@@ -322,7 +324,7 @@ fn test_focused_slider_and_sash_allow_period_and_history_shortcuts() {
     assert!(has_rendered_text(&out0, "Epoch: 0"));
 
     focus_first_role(&ctx, &mut app, egui::accesskit::Role::Slider);
-    assert!(ctx.wants_keyboard_input());
+    assert!(ctx.egui_wants_keyboard_input());
     let _ = run_frame(
         &ctx,
         &mut app,
@@ -335,7 +337,7 @@ fn test_focused_slider_and_sash_allow_period_and_history_shortcuts() {
     let _ = run_frame(&ctx, &mut app, Vec::new());
     let sash_x = 1280.0 * app.split_ratio;
     click_at(&ctx, &mut app, egui::pos2(sash_x, 450.0));
-    assert!(ctx.wants_keyboard_input());
+    assert!(ctx.egui_wants_keyboard_input());
     let _ = run_frame(
         &ctx,
         &mut app,
@@ -366,11 +368,11 @@ fn test_playback_transport_allows_space_on_canvas_and_slider_but_reserves_focuse
 
     let space = || vec![key_ev(egui::Key::Space, egui::Modifiers::NONE)];
     focus_first_role(&ctx, &mut app, egui::accesskit::Role::Slider);
-    assert!(ctx.wants_keyboard_input());
+    assert!(ctx.egui_wants_keyboard_input());
     let _ = run_frame(&ctx, &mut app, space());
     assert!(is_ai_training(&app, 0));
 
-    if let Some(cid) = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::new("LAST_PLOT_ID"))) {
+    if let Some(cid) = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::unique("LAST_PLOT_ID"))) {
         ctx.memory_mut(|m| m.request_focus(cid));
     }
     let _ = run_frame(&ctx, &mut app, space());

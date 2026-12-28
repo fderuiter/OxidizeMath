@@ -8,7 +8,7 @@ use crate::cs::cryptography::ml_kem_poly::{
     mac_ntts, ntt_in_place, sample_ntt, sample_poly_cbd, sub_q, validate_encaps_key_modulus,
 };
 use crate::error::CryptoError;
-use math_rng::{OxidizeRng, RngCore};
+use math_rng::{OxidizeRng, Rng};
 
 /// Standardized NIST FIPS 203 ML-KEM parameter sets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

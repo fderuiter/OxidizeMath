@@ -163,17 +163,15 @@ fn test_wcag_contrast_and_live_announcements_for_bus_controls() {
         let ctx = egui::Context::default();
         ctx.set_visuals(mode.visuals());
         let mut follow = true;
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let bg = ui.visuals().faint_bg_color;
-                let fg = crate::app::contrasting_text_color(bg);
-                assert!(
-                    contrast_ratio(fg, bg) >= 4.5,
-                    "Banner text contrast below WCAG AA 4.5:1 in {mode:?}"
-                );
-                let _ = render_follow_workspace_toggle(ui, &mut follow, "TestTool", Some(2));
-                render_node_budget_banner(ui, Some(64), 32, "neurons");
-            });
+        let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            let bg = ui.visuals().faint_bg_color;
+            let fg = crate::app::contrasting_text_color(bg);
+            assert!(
+                contrast_ratio(fg, bg) >= 4.5,
+                "Banner text contrast below WCAG AA 4.5:1 in {mode:?}"
+            );
+            let _ = render_follow_workspace_toggle(ui, &mut follow, "TestTool", Some(2));
+            render_node_budget_banner(ui, Some(64), 32, "neurons");
         });
     }
     let msgs = crate::accessibility::all_announcements();

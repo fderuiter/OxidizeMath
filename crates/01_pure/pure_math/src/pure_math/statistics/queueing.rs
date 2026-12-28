@@ -4,7 +4,7 @@
 use crate::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
 use math_scalars::DenseMatrix as DMatrix;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
+use rand::RngExt;
 use thiserror::Error;
 
 /// Errors returned by $M/M/1$ and $M/M/c$ birth-death queueing models.
@@ -406,12 +406,12 @@ fn simulate_birth_death_into(
         if total_rate <= 0.0 {
             break;
         }
-        let u1 = rng.r#gen::<f64>().max(f64::MIN_POSITIVE);
+        let u1 = rng.random::<f64>().max(f64::MIN_POSITIVE);
         t += -u1.ln() / total_rate;
         if t > horizon {
             break;
         }
-        if rng.r#gen::<f64>() * total_rate < arrival_rate {
+        if rng.random::<f64>() * total_rate < arrival_rate {
             n += 1;
         } else {
             n = n.saturating_sub(1);

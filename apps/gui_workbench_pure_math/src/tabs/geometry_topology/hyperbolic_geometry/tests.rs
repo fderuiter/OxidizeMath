@@ -116,7 +116,8 @@ fn click_tool_at(
     pos: egui::Pos2,
     base: &egui::RawInput,
 ) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             events: vec![
                 egui::Event::PointerMoved(pos),
@@ -152,7 +153,7 @@ fn test_accesskit_canvas_focus_ring_and_arrow_key_panning_without_tab_trap() {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw.clone(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, raw.clone(), |c| tool.show(c));
     let ak = out
         .platform_output
         .accesskit_update
@@ -176,7 +177,8 @@ fn test_accesskit_canvas_focus_ring_and_arrow_key_panning_without_tab_trap() {
     assert!(ctx.memory(|m| m.focused().is_some()));
 
     let before_b = tool.state.disk_isometry.b();
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             events: vec![egui::Event::Key {
                 key: egui::Key::ArrowRight,

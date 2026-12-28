@@ -35,7 +35,7 @@ impl McmcDiagnosticsTool {
         if changed {
             self.recompute();
         }
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let avail_h = ui.available_height().max(260.0);
             let half_h = (avail_h * 0.48).max(120.0);
             self.render_posterior_plot(ui, half_h);

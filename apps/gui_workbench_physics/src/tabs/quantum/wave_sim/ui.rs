@@ -375,7 +375,7 @@ impl WaveSimulatorTool {
 
     pub(super) fn draw_central_panel(&mut self, parent_ui: &mut egui::Ui) {
         let locked = self.is_challenge_locked();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if self.atlas.is_visible() {
                 self.render_wave_atlas_panel(ui);
                 ui.separator();

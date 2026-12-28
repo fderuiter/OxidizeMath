@@ -37,7 +37,7 @@ pub(in crate::framework) fn render_challenge_hud_panel(
         .unwrap_or_default();
     let panel_id = scoped_panel_id(ui, format!("{id_source}_challenge_hud_banner"));
     let mut action = HudBannerAction::None;
-    egui::TopBottomPanel::top(panel_id).show_inside(ui, |ui| {
+    egui::Panel::top(panel_id).show(ui, |ui| {
         action = match &fw.challenge.challenge_hud.mode {
             ChallengeHudMode::Story {
                 story, step_index, ..

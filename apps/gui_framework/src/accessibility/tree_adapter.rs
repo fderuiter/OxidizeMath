@@ -1,9 +1,10 @@
 //! Incremental `accesskit_consumer` tree diffing and Shadow DOM patch/action translation.
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-use accesskit_consumer::{Node, Tree, TreeChangeHandler};
+use accesskit_consumer::{NodeRef, Tree, TreeChangeHandler};
 use eframe::egui::accesskit::{
-    Action, ActionData, ActionRequest, Live, NodeId, Orientation, Rect, Role, Toggled, TreeUpdate,
+    Action, ActionData, ActionRequest, Live, Node, NodeId, Orientation, Rect, Role, Toggled,
+    TreeId, TreeUpdate,
 };
 
 /// Semantic HTML tag and optional explicit ARIA role for an `AccessKit` node.
@@ -100,38 +101,60 @@ pub enum ShadowDomEvent {
 /// Translates a [`ShadowDomEvent`] into an `egui::accesskit::ActionRequest`.
 #[must_use]
 pub fn translate_shadow_event(event: ShadowDomEvent) -> ActionRequest {
-    match event {
-        ShadowDomEvent::Focus(target) => ActionRequest {
-            action: Action::Focus,
+    let (action, target_node, data) = match event {
+        ShadowDomEvent::Focus(target) => (Action::Focus, target, None),
+        ShadowDomEvent::Click(target) => (Action::Click, target, None),
+        ShadowDomEvent::Increment(target) => (Action::Increment, target, None),
+        ShadowDomEvent::Decrement(target) => (Action::Decrement, target, None),
+        ShadowDomEvent::SetNumericValue(target, val) => (
+            Action::SetValue,
             target,
-            data: None,
-        },
-        ShadowDomEvent::Click(target) => ActionRequest {
-            action: Action::Click,
+            Some(ActionData::NumericValue(val)),
+        ),
+        ShadowDomEvent::SetTextValue(target, val) => (
+            Action::SetValue,
             target,
-            data: None,
-        },
-        ShadowDomEvent::Increment(target) => ActionRequest {
-            action: Action::Increment,
-            target,
-            data: None,
-        },
-        ShadowDomEvent::Decrement(target) => ActionRequest {
-            action: Action::Decrement,
-            target,
-            data: None,
-        },
-        ShadowDomEvent::SetNumericValue(target, val) => ActionRequest {
-            action: Action::SetValue,
-            target,
-            data: Some(ActionData::NumericValue(val)),
-        },
-        ShadowDomEvent::SetTextValue(target, val) => ActionRequest {
-            action: Action::SetValue,
-            target,
-            data: Some(ActionData::Value(val.into_boxed_str())),
-        },
+            Some(ActionData::Value(val.into_boxed_str())),
+        ),
+    };
+    root_tree_request(action, target_node, data)
+}
+
+/// Builds an [`ActionRequest`] addressed to a node of `egui`'s root accessibility tree.
+#[must_use]
+pub(crate) const fn root_tree_request(
+    action: Action,
+    target_node: NodeId,
+    data: Option<ActionData>,
+) -> ActionRequest {
+    ActionRequest {
+        action,
+        target_tree: TreeId::ROOT,
+        target_node,
+        data,
     }
+}
+
+/// Resolves a node's name from its own label, then its `labelled_by` targets, then its value.
+///
+/// `egui` names sliders and other controls beside a visible label through `labelled_by` only.
+#[must_use]
+pub fn accessible_name(node: &Node, update: &TreeUpdate) -> String {
+    let non_empty = |text: Option<&str>| {
+        text.map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    let linked = || {
+        node.labelled_by().iter().find_map(|target| {
+            let (_, target) = update.nodes.iter().find(|(id, _)| id == target)?;
+            non_empty(target.label()).or_else(|| non_empty(target.value()))
+        })
+    };
+    non_empty(node.label())
+        .or_else(linked)
+        .or_else(|| non_empty(node.value()))
+        .unwrap_or_default()
 }
 
 const fn dom_map(
@@ -193,7 +216,7 @@ pub const fn map_role_to_dom(role: Role) -> DomRoleMapping {
     }
 }
 
-fn project_node(node: &Node<'_>) -> ProjectedNode {
+fn project_node(node: &NodeRef) -> ProjectedNode {
     let data = node.data();
     let label = data
         .label()
@@ -215,8 +238,8 @@ fn project_node(node: &Node<'_>) -> ProjectedNode {
         Orientation::Vertical => "vertical",
     });
     ProjectedNode {
-        id: node.id(),
-        parent_id: node.parent_id(),
+        id: node.locate().0,
+        parent_id: node.parent().map(|parent| parent.locate().0),
         child_ids: data.children().to_vec(),
         mapping: map_role_to_dom(node.role()),
         label,
@@ -238,7 +261,7 @@ fn project_node(node: &Node<'_>) -> ProjectedNode {
     }
 }
 
-fn spoken_summary(node: &Node<'_>) -> Option<String> {
+fn spoken_summary(node: &NodeRef) -> Option<String> {
     let data = node.data();
     let label = data
         .label()
@@ -260,23 +283,23 @@ struct PatchCollector {
 }
 
 impl TreeChangeHandler for PatchCollector {
-    fn node_added(&mut self, node: &Node<'_>) {
+    fn node_added(&mut self, node: &NodeRef) {
         self.patches.push(DomPatch::Create(project_node(node)));
     }
 
-    fn node_updated(&mut self, _old_node: &Node<'_>, new_node: &Node<'_>) {
+    fn node_updated(&mut self, _old_node: &NodeRef, new_node: &NodeRef) {
         self.patches.push(DomPatch::Update(project_node(new_node)));
     }
 
-    fn focus_moved(&mut self, _old_node: Option<&Node<'_>>, new_node: Option<&Node<'_>>) {
+    fn focus_moved(&mut self, _old_node: Option<&NodeRef>, new_node: Option<&NodeRef>) {
         self.patches.push(DomPatch::SetFocus {
-            node_id: new_node.map(Node::id),
+            node_id: new_node.map(|node| node.locate().0),
             spoken_label: new_node.and_then(spoken_summary),
         });
     }
 
-    fn node_removed(&mut self, node: &Node<'_>) {
-        self.patches.push(DomPatch::Remove(node.id()));
+    fn node_removed(&mut self, node: &NodeRef) {
+        self.patches.push(DomPatch::Remove(node.locate().0));
     }
 }
 
@@ -329,7 +352,7 @@ impl AccessKitTreeAdapter {
         collect_subtree(&state.root(), &mut patches);
         if let Some(focused) = state.focus() {
             patches.push(DomPatch::SetFocus {
-                node_id: Some(focused.id()),
+                node_id: Some(focused.locate().0),
                 spoken_label: spoken_summary(&focused),
             });
         }
@@ -346,13 +369,13 @@ impl AccessKitTreeAdapter {
     }
 }
 
-fn collect_subtree(node: &Node<'_>, patches: &mut Vec<DomPatch>) {
+fn collect_subtree(node: &NodeRef, patches: &mut Vec<DomPatch>) {
     patches.push(DomPatch::Create(project_node(node)));
     for child in node.children() {
         collect_subtree(&child, patches);
     }
 }
 
-fn count_subtree(node: &Node<'_>) -> usize {
+fn count_subtree(node: &NodeRef) -> usize {
     1 + node.children().map(|c| count_subtree(&c)).sum::<usize>()
 }

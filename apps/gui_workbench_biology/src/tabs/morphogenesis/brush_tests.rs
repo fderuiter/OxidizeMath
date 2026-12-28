@@ -187,10 +187,10 @@ fn test_minimap_analytical_regimes_fold_hopf_and_themes() {
         MorphogenesisKineticsMode::GrayScott,
     ] {
         let hc_img = build_atlas_image(mode, 1.0, 40.0, true);
-        assert_eq!(hc_img.size, [96, 72]);
+        assert_eq!(hc_img.resolution(), [96, 72]);
         for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
             let img = build_atlas_image_for_theme(mode, 0.16, 0.08, theme);
-            let distinct: HashSet<eframe::egui::Color32> = img.pixels.iter().copied().collect();
+            let distinct: HashSet<eframe::egui::Color32> = img.pixels().iter().copied().collect();
             assert!(distinct.len() >= 2);
         }
     }

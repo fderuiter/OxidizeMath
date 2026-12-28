@@ -54,18 +54,22 @@ fn morpho_state(tab: &MorphogenesisTab) -> MorphogenesisToolState {
 
 fn render_tab_frame(ctx: &egui::Context, tab: &mut MorphogenesisTab) {
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+    let _ = gui_framework::headless::run(ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
 }
 
 fn render_tool_frame(ctx: &egui::Context, tool: &mut MorphogenesisTool) -> egui::FullOutput {
-    ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
-            .show(ctx, |ui| tool.show_inside(ui));
+    gui_framework::headless::run(ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(root_ui, |ui| tool.show_inside(ui))
+        });
     })
 }
 
@@ -155,24 +159,24 @@ fn test_morphogenesis_grid_resize_and_buffer_safety() {
 fn test_plot_concentration_color_mapping() {
     let data = vec![0.0, 0.5, 1.0, 0.25];
     let image = MorphogenesisTool::plot_concentration(&data, 2, 2);
-    assert_eq!(image.size, [2, 2]);
-    assert_eq!(image.pixels.len(), 4);
+    assert_eq!(image.resolution(), [2, 2]);
+    assert_eq!(image.pixels().len(), 4);
 
     let min_color = heatmap_color(0.0);
     assert_eq!(
-        image.pixels[0],
+        image.pixels()[0],
         egui::Color32::from_rgb(min_color[0], min_color[1], min_color[2])
     );
 
     let max_color = heatmap_color(1.0);
     assert_eq!(
-        image.pixels[2],
+        image.pixels()[2],
         egui::Color32::from_rgb(max_color[0], max_color[1], max_color[2])
     );
 
     let uniform_data = vec![1.0; 4];
     let uniform_image = MorphogenesisTool::plot_concentration(&uniform_data, 2, 2);
-    assert_eq!(uniform_image.pixels.len(), 4);
+    assert_eq!(uniform_image.pixels().len(), 4);
 }
 
 #[test]
@@ -314,13 +318,16 @@ fn test_morphogenesis_all_controls_update_state_revision_and_legacy_compatibilit
 fn assert_tab_png_export(tab: &mut MorphogenesisTab) {
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(raw_screen_input(1280.0, 800.0, Vec::new()), |ctx| {
-        tab.framework.export.show_modal = true;
-        tab.framework.queue_export(ExportFormat::Png);
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
+    let _ =
+        gui_framework::headless::run(&ctx, raw_screen_input(1280.0, 800.0, Vec::new()), |ctx| {
+            tab.framework.export.show_modal = true;
+            tab.framework.queue_export(ExportFormat::Png);
+            ctx.root_ui(|root_ui| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
+        });
     assert_eq!(
         tab.framework.export.status_severity,
         ExportStatusSeverity::Success
@@ -373,11 +380,17 @@ fn test_morphogenesis_poisoned_lock_and_zero_allocation_step_and_png_export() {
 
 fn click_morpho_button(ctx: &egui::Context, tab: &mut MorphogenesisTab, label_substr: &str) {
     let mut frame = eframe::Frame::_new_kittest();
-    let out = ctx.run(raw_screen_input(1400.0, 900.0, Vec::new()), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
+    let mut run = |events: Vec<egui::Event>| {
+        gui_framework::headless::run(ctx, raw_screen_input(1400.0, 1400.0, events), |ctx| {
+            ctx.root_ui(|root_ui| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
+        })
+    };
+    let _ = run(Vec::new());
+    let out = run(Vec::new());
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
     let bounds = ak
         .nodes
@@ -395,12 +408,11 @@ fn click_morpho_button(ctx: &egui::Context, tab: &mut MorphogenesisTab, label_su
         pressed,
         modifiers: egui::Modifiers::NONE,
     };
-    let events = vec![egui::Event::PointerMoved(center), btn(true), btn(false)];
-    let _ = ctx.run(raw_screen_input(1400.0, 900.0, events), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
-    });
+    let _ = run(vec![
+        egui::Event::PointerMoved(center),
+        btn(true),
+        btn(false),
+    ]);
 }
 
 #[test]

@@ -94,15 +94,18 @@ fn test_favoritism_single_tool_hides_framework_sidebar_and_exports_data_and_png(
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
 
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(screen_rect),
             ..Default::default()
         },
         |ctx| {
-            CentralPanel::default()
-                .frame(Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+            ctx.root_ui(|root_ui| {
+                CentralPanel::default()
+                    .frame(Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
         },
     );
 
@@ -118,16 +121,19 @@ fn test_favoritism_single_tool_hides_framework_sidebar_and_exports_data_and_png(
 
     // Export CSV, JSON, and PNG
     for fmt in [ExportFormat::Csv, ExportFormat::Json, ExportFormat::Png] {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen_rect),
                 ..Default::default()
             },
             |ctx| {
                 tab.framework.queue_export(fmt);
-                CentralPanel::default()
-                    .frame(Frame::NONE)
-                    .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+                ctx.root_ui(|root_ui| {
+                    CentralPanel::default()
+                        .frame(Frame::NONE)
+                        .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+                });
             },
         );
         assert_eq!(
@@ -150,16 +156,19 @@ fn click_button_by_label(ctx: &egui::Context, tab: &mut FavoritismTab, label_sub
     let mut frame = eframe::Frame::_new_kittest();
     let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0));
     let mut run_frame = |events: Vec<egui::Event>| {
-        ctx.run(
+        gui_framework::headless::run(
+            ctx,
             egui::RawInput {
                 screen_rect: Some(screen_rect),
                 events,
                 ..Default::default()
             },
             |ctx| {
-                CentralPanel::default()
-                    .frame(Frame::NONE)
-                    .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+                ctx.root_ui(|root_ui| {
+                    CentralPanel::default()
+                        .frame(Frame::NONE)
+                        .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+                });
             },
         )
     };
@@ -245,10 +254,12 @@ fn test_favoritism_reset_live_region_theory_and_preset_io() {
     click_button_by_label(&ctx, &mut tab, "Theory");
     assert!(tab.framework.show_theory_portal);
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        CentralPanel::default()
-            .frame(Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            CentralPanel::default()
+                .frame(Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
     assert!(
         oxidizemath::scientific_metadata::citation_registry::CitationRegistry::get("Favoritism")

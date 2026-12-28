@@ -32,7 +32,7 @@ impl InteractiveTool for MarkovSequenceWorkbenchTool {
             self.show_side_controls(ui);
         });
         self.show_bottom_dock(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.show_central_plot(ui);
         });
     }

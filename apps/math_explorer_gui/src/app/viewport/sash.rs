@@ -28,17 +28,17 @@ const FINE_STEP: f64 = 0.01;
 /// let id = split_sash_id();
 /// ```
 pub fn split_sash_id() -> egui::Id {
-    egui::Id::new("viewport_split_sash")
+    egui::Id::unique("viewport_split_sash")
 }
 
 /// Returns the deterministic widget [`egui::Id`] for the `QuadGrid` vertical split sash (`x` axis).
 pub fn quad_vertical_sash_id() -> egui::Id {
-    egui::Id::new("viewport_quad_vertical_sash")
+    egui::Id::unique("viewport_quad_vertical_sash")
 }
 
 /// Returns the deterministic widget [`egui::Id`] for the `QuadGrid` horizontal split sash (`y` axis).
 pub fn quad_horizontal_sash_id() -> egui::Id {
-    egui::Id::new("viewport_quad_horizontal_sash")
+    egui::Id::unique("viewport_quad_horizontal_sash")
 }
 
 /// Returns `true` if `id` is any dual-pane or quad-grid viewport split sash widget [`egui::Id`].
@@ -272,7 +272,7 @@ pub(super) fn register_axis_splitter_accessibility(
     let pct_f64 = (f64::from(clamped) * 100.0).round();
     let value_text = format!("{}%", pct_f64 as i32);
 
-    let mut info = egui::WidgetInfo::labeled(egui::WidgetType::Other, ui.is_enabled(), label);
+    let mut info = egui::WidgetInfo::labeled(egui::Role::Unknown, ui.is_enabled(), label);
     info.value = Some(pct_f64);
     info.current_text_value = Some(value_text.clone());
 

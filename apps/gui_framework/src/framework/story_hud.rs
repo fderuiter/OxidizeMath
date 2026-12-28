@@ -18,7 +18,7 @@ pub(super) mod banner;
 #[must_use]
 pub fn is_challenge_mode_active(ui: &egui::Ui) -> bool {
     ui.ctx()
-        .data(|d| d.get_temp::<bool>(egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE")))
+        .data(|d| d.get_temp::<bool>(egui::Id::unique("FRAMEWORK_CHALLENGE_ACTIVE")))
         .unwrap_or(false)
 }
 

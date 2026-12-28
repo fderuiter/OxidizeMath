@@ -337,7 +337,9 @@ fn test_flagship_tools_expose_atlas_toggle_in_accesskit_tree() {
                 screen_rect: Some(rect),
                 ..Default::default()
             };
-            let out = ctx.run(raw, |egui_ctx| app.update(egui_ctx, &mut frame));
+            let out = gui_framework::headless::run(&ctx, raw, |egui_ctx| {
+                egui_ctx.root_ui(|ui| app.ui(ui, &mut frame))
+            });
             found |= scan_accesskit_atlas_button(&out);
         }
         assert!(found, "{tool_id} must expose 2D Parameter Atlas button");
@@ -465,7 +467,7 @@ fn test_chaos_teleport_bounds_and_a11y() {
         let json = tool.save_state().unwrap();
         ToolStateBounds::DEFAULT.validate_json(&json).unwrap();
         tool.try_load_state(&json).unwrap();
-        let out = ctx.run(raw.clone(), |c| tool.show(c));
+        let out = gui_framework::headless::run(&ctx, raw.clone(), |c| tool.show(c));
         assert!(scan_accesskit_atlas_button(&out));
     }
 }

@@ -12,19 +12,15 @@ fn test_error_and_recovery_announcements() {
     let ctx = egui::Context::default();
 
     // Initial valid render: no announcements should be dispatched
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bar.ui(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, Default::default(), |ui| {
+        bar.ui(ui);
     });
     assert_eq!(crate::accessibility::all_announcements().len(), 0);
 
     // Enter invalid syntax: should trigger assertive announcement
     bar.set_expression("1 +");
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bar.ui(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, Default::default(), |ui| {
+        bar.ui(ui);
     });
     let announcements = crate::accessibility::all_announcements();
     assert_eq!(announcements.len(), 1);
@@ -32,19 +28,15 @@ fn test_error_and_recovery_announcements() {
     assert!(announcements[0].0.starts_with("Syntax Error:"));
 
     // Subsequent frame with unchanged error: should NOT re-announce
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bar.ui(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, Default::default(), |ui| {
+        bar.ui(ui);
     });
     assert_eq!(crate::accessibility::all_announcements().len(), 1);
 
     // Correct invalid expression to valid: should trigger polite validation announcement
     bar.set_expression("1 + 2");
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bar.ui(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, Default::default(), |ui| {
+        bar.ui(ui);
     });
     let announcements = crate::accessibility::all_announcements();
     assert_eq!(announcements.len(), 2);
@@ -57,10 +49,8 @@ fn test_error_and_recovery_announcements() {
     );
 
     // Subsequent valid frames: should NOT re-announce
-    let _ = ctx.run(Default::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bar.ui(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, Default::default(), |ui| {
+        bar.ui(ui);
     });
     assert_eq!(crate::accessibility::all_announcements().len(), 2);
 }
@@ -87,10 +77,8 @@ fn test_plain_language_error_messages_have_no_debug_spans_or_eof() {
         );
 
         let ctx = egui::Context::default();
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                bar.ui(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, Default::default(), |ui| {
+            bar.ui(ui);
         });
         for (announced, _) in crate::accessibility::all_announcements() {
             assert!(!announced.contains("Span {"));
@@ -125,10 +113,8 @@ fn test_syntax_error_uses_semantic_palette_error_across_themes() {
         let mut bar = MathExpressionInputBar::new("f(x)", "foo(x)", vec![]).with_axes(&["x"]);
         let ctx = egui::Context::default();
         ctx.set_visuals(mode.visuals());
-        let out = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                bar.ui(ui);
-            });
+        let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            bar.ui(ui);
         });
         let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
         let mut rendered = Vec::new();
@@ -229,12 +215,10 @@ fn test_parameter_slider_bank_custom_bounds_popover_sync_and_unchanged_schema() 
     // Render bank and verify custom bounds seed egui slider settings and export_active_map stays pure f64 map
     let ctx = egui::Context::default();
     let mut slider_id_k = egui::Id::NULL;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bank.ui(ui);
-            let salt_k = egui::Id::new((ui.id(), "math_param_slider", "k"));
-            slider_id_k = resolve_scoped_slider_id(ui, Some(salt_k), "k");
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        bank.ui(ui);
+        let salt_k = egui::Id::unique((ui.scope_id(), "math_param_slider", "k"));
+        slider_id_k = resolve_scoped_slider_id(ui, Some(salt_k), "k");
     });
 
     // Simulate user customizing 'k' bounds via the gear popover in egui memory
@@ -248,10 +232,8 @@ fn test_parameter_slider_bank_custom_bounds_popover_sync_and_unchanged_schema() 
             speed: Some(2.0),
         },
     );
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            bank.ui(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        bank.ui(ui);
     });
     assert_eq!(bank.param_bounds("k").min, 0.25);
     assert_eq!(bank.param_bounds("k").max, 15.0);
@@ -453,10 +435,8 @@ fn test_math_input_rejects_arity_unknown_func_and_out_of_scope_variables() {
             .with_complex_mode(true)
             .with_allowed_vars(&["z", "a"]);
         assert!(!bar.is_valid(), "expected '{expr}' to be rejected");
-        let out = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                bar.ui(ui);
-            });
+        let out = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            bar.ui(ui);
         });
         let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
         let mut rendered = Vec::new();

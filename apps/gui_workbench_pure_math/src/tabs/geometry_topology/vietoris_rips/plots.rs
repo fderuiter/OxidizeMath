@@ -37,7 +37,7 @@ impl PersistencePlotMode {
 pub fn render_workbench(tool: &mut VietorisRipsTool, ui: &mut egui::Ui) {
     super::io::poll_tool_io(tool);
     tool.poll_incoming_landmarks(ui.ctx());
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         ui.heading("Vietoris-Rips Complex & Persistent Homology (TDA)");
         render_cloud_toolbar(tool, ui);
         if matches!(tool.mode, VrSourceMode::Lorenz3D | VrSourceMode::Takens3D) {

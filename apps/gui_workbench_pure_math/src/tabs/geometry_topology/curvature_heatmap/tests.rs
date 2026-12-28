@@ -30,7 +30,7 @@ fn curvature_heatmap_camera_preset_and_export_work() {
         .import_preset_json(CUSTOM_SADDLE_CURVATURE_PRESET_JSON)
         .expect("custom saddle curvature preset should load");
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| restored.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| restored.show(ctx));
     assert!(!egui_plot::get_last_plot_datasets(&ctx).is_empty());
     assert!(!plot_workbench::get_last_plot_datasets_3d(&ctx).is_empty());
 
@@ -62,7 +62,8 @@ fn open_parameters_header(
     tool: &mut CurvatureHeatmap,
     screen: Option<egui::Rect>,
 ) {
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -92,7 +93,8 @@ fn open_parameters_header(
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: screen,
             events,
@@ -112,7 +114,7 @@ fn curvature_heatmap_animated_slider_sweeps_continuous_radii() {
     ctx.enable_accesskit();
     save_slider_state(
         &ctx,
-        egui::Id::new("curvature_heatmap_torus_minor"),
+        egui::Id::unique("curvature_heatmap_torus_minor"),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
@@ -124,7 +126,8 @@ fn curvature_heatmap_animated_slider_sweeps_continuous_radii() {
         egui::vec2(1280.0, 800.0),
     ));
     open_parameters_header(&ctx, &mut tool, screen);
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: screen,
             predicted_dt: 0.1,
@@ -188,9 +191,9 @@ fn curvature_heatmap_clamps_1000_grid_caches_curvature_on_orbit_and_caps_batches
         ..Default::default()
     };
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| orbit_tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| orbit_tool.show(c));
     egui_plot::clear_last_plot_datasets(&ctx);
-    let _ = ctx.run(egui::RawInput::default(), |c| orbit_tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| orbit_tool.show(c));
     assert_eq!(orbit_tool.cache.curvature_eval_count, 1);
     assert_eq!(orbit_tool.cache.projection_count, 1);
     let datasets = egui_plot::get_last_plot_datasets(&ctx);
@@ -199,7 +202,7 @@ fn curvature_heatmap_clamps_1000_grid_caches_curvature_on_orbit_and_caps_batches
     orbit_tool.camera.yaw += 0.5;
     orbit_tool.camera.pitch -= 0.25;
     orbit_tool.camera.zoom *= 1.2;
-    let _ = ctx.run(egui::RawInput::default(), |c| orbit_tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| orbit_tool.show(c));
     assert_eq!(orbit_tool.cache.curvature_eval_count, 1);
     assert_eq!(orbit_tool.cache.projection_count, 2);
 }

@@ -102,7 +102,7 @@ pub use pane_scope::{
     InteractionContext,
 };
 pub use panel_splitter::{
-    panel_splitter_id, show_panel_splitter, show_root_panel_splitter, PanelSplitterConfig,
+    load_panel_rect, panel_splitter_id, panel_state_id, show_panel_splitter, PanelSplitterConfig,
     PanelSplitterEdge, PANEL_SPLITTER_COARSE_STEP, PANEL_SPLITTER_FINE_STEP,
 };
 pub use persistence::framework_json_semantically_eq;

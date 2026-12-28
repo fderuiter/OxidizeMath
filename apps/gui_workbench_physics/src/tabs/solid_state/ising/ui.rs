@@ -410,7 +410,7 @@ impl IsingModelTool {
     }
 
     pub(super) fn draw_central_panel(&mut self, parent_ui: &mut egui::Ui, ctx: &egui::Context) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if !self.is_graph_mode() {
                 self.sync_lattice_texture(ctx);
                 if self.texture.is_none() {

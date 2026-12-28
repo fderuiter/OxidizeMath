@@ -30,10 +30,10 @@ impl InteractiveTool for FormalVerificationTool {
                 &mut self.scratch,
             ),
         };
-        egui::TopBottomPanel::top("cs_fv_controls").show_inside(parent_ui, |ui| {
+        egui::Panel::top("cs_fv_controls").show(parent_ui, |ui| {
             self.draw_top_strip(ui, &outcome.meta_badge);
         });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.columns(2, |cols| {
                 canvas::render_implication_graph(&mut cols[0], &palette, &outcome);
                 canvas::render_assignment_panel(&mut cols[1], &palette, &outcome);

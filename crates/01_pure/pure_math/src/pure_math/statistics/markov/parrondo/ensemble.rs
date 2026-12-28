@@ -9,7 +9,7 @@ use crate::pure_math::statistics::monte_carlo::{
 };
 use math_rng::sample_closed_open;
 use oxidize_core::rng::OxidizeRng;
-use rand::RngCore;
+use rand::Rng;
 
 /// Preallocated zero-allocation Monte Carlo ensemble workspace driven by [`OxidizeRng`].
 #[derive(Debug, Clone)]

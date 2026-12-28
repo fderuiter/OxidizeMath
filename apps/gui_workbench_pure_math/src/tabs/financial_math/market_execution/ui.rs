@@ -15,7 +15,7 @@ use oxidizemath::pure_math::statistics::market_pricing::{
 
 pub(super) fn render_execution_tool(tool: &mut MarketExecutionTool, ui: &mut egui::Ui) {
     let palette = SemanticPalette::from_visuals(ui.visuals());
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_mode_selector(tool, ui);
             ui.separator();

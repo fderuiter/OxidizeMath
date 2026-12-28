@@ -16,7 +16,7 @@ mod sweep;
 
 use super::KB;
 pub use super::graph_ising::GraphSpinSystem;
-use math_rng::RngCore;
+use math_rng::Rng;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 
 /// Precomputed multiply-shift divisor for fast row-major `(x, y)` decoding.
@@ -283,7 +283,7 @@ impl SpinLattice {
     #[inline]
     #[verified_engine::verified]
     pub fn metropolis_step(&mut self, temperature: f64, j_coupling: f64, h_field: f64) {
-        use math_rng::RngCore;
+        use math_rng::Rng;
         let count = self.spins.len();
         if count == 0 || !temperature.is_finite() || !j_coupling.is_finite() || !h_field.is_finite()
         {

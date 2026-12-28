@@ -241,7 +241,7 @@ impl LeniaTool {
     }
 
     fn draw_central_workspace(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let avail = ui.available_size();
             if avail.x >= 560.0 {
                 ui.columns(2, |cols| {
