@@ -169,13 +169,119 @@ fn populate_fixture_target(root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
     (keep, prune)
 }
 
+fn is_windows_wsl_bash_path(path: &Path) -> bool {
+    path.to_string_lossy().split(['/', '\\']).any(|seg| {
+        seg.eq_ignore_ascii_case("system32")
+            || seg.eq_ignore_ascii_case("syswow64")
+            || seg.eq_ignore_ascii_case("sysnative")
+            || seg.eq_ignore_ascii_case("windowsapps")
+    })
+}
+
+fn git_bash_companion_dirs(bash_path: &Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(parent) = bash_path.parent() {
+        if let Some(grandparent) = parent.parent() {
+            let usr_bin = grandparent.join("usr").join("bin");
+            if usr_bin != parent {
+                dirs.push(usr_bin);
+            }
+        }
+        dirs.push(parent.to_path_buf());
+    }
+    dirs
+}
+
+#[cfg(windows)]
+fn resolve_windows_bash() -> PathBuf {
+    let mut candidates = Vec::new();
+    if let Some(path_var) = env::var_os("PATH") {
+        for dir in env::split_paths(&path_var) {
+            let bash_exe = dir.join("bash.exe");
+            if bash_exe.is_file() && !is_windows_wsl_bash_path(&bash_exe) {
+                return bash_exe;
+            }
+            if dir.join("git.exe").is_file()
+                && let Some(git_root) = dir.parent()
+            {
+                candidates.push(git_root.join("bin").join("bash.exe"));
+                candidates.push(git_root.join("usr").join("bin").join("bash.exe"));
+            }
+        }
+    }
+    for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+        if let Some(base) = env::var_os(var) {
+            let git = PathBuf::from(base).join("Git");
+            candidates.push(git.join("bin").join("bash.exe"));
+            candidates.push(git.join("usr").join("bin").join("bash.exe"));
+        }
+    }
+    if let Some(local_app_data) = env::var_os("LocalAppData") {
+        let git = PathBuf::from(local_app_data).join("Programs").join("Git");
+        candidates.push(git.join("bin").join("bash.exe"));
+        candidates.push(git.join("usr").join("bin").join("bash.exe"));
+    }
+    candidates.push(PathBuf::from(r"C:\Program Files\Git\bin\bash.exe"));
+    candidates.push(PathBuf::from(r"C:\Program Files\Git\usr\bin\bash.exe"));
+
+    candidates
+        .into_iter()
+        .find(|path| path.is_file() && !is_windows_wsl_bash_path(path))
+        .unwrap_or_else(|| PathBuf::from("bash"))
+}
+
+fn bash_command() -> Command {
+    #[cfg(windows)]
+    {
+        let bash_path = resolve_windows_bash();
+        let mut cmd = Command::new(&bash_path);
+        let mut paths: Vec<PathBuf> = git_bash_companion_dirs(&bash_path)
+            .into_iter()
+            .filter(|dir| dir.is_dir())
+            .collect();
+        if let Some(existing) = env::var_os("PATH") {
+            paths.extend(env::split_paths(&existing));
+        }
+        if let Ok(joined) = env::join_paths(paths) {
+            cmd.env("PATH", joined);
+        }
+        cmd
+    }
+    #[cfg(not(windows))]
+    {
+        Command::new("bash")
+    }
+}
+
+#[test]
+fn test_windows_wsl_bash_filter_and_companion_dirs() {
+    assert!(is_windows_wsl_bash_path(Path::new(
+        r"C:\Windows\System32\bash.exe"
+    )));
+    assert!(is_windows_wsl_bash_path(Path::new(
+        r"C:\Windows\Sysnative\bash.exe"
+    )));
+    assert!(!is_windows_wsl_bash_path(Path::new(
+        r"C:\Program Files\Git\bin\bash.exe"
+    )));
+
+    let dirs = git_bash_companion_dirs(Path::new("/opt/git/bin/bash"));
+    assert_eq!(
+        dirs,
+        vec![
+            PathBuf::from("/opt/git/usr/bin"),
+            PathBuf::from("/opt/git/bin")
+        ]
+    );
+}
+
 #[test]
 fn test_prune_cargo_target_preserves_reused_deps_and_deletes_orphans() {
     let fixture = create_fixture_workspace();
     let (keep, prune) = populate_fixture_target(&fixture);
     let script = crate::workspace_root_dir().join("scripts/ci/prune_cargo_target.sh");
 
-    let output = Command::new("bash")
+    let output = bash_command()
         .arg(&script)
         .current_dir(&fixture)
         .output()
