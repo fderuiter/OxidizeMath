@@ -6,6 +6,11 @@ shopt -s nullglob
 # profiles using the active `cargo metadata` dependency graph rather than file
 # mtimes, so reused dependency artifacts from fallback caches are preserved.
 TARGET_DIR="${1:-${CARGO_TARGET_DIR:-target}}"
+TARGET_DIR="${TARGET_DIR//\\//}"
+TARGET_DIR="${TARGET_DIR%/}"
+if [ -z "$TARGET_DIR" ]; then
+  TARGET_DIR="target"
+fi
 
 if [ ! -d "$TARGET_DIR" ]; then
   exit 0
@@ -13,7 +18,7 @@ fi
 
 extract_allowlist() {
   if command -v jq >/dev/null 2>&1; then
-    jq -r '
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' jq -r '
       (.workspace_members // [] | map({(.): true}) | add // {}) as $ws |
       .packages[] |
       .name,
@@ -24,8 +29,8 @@ extract_allowlist() {
        )) | .name)
        end)
     '
-  elif command -v python3 >/dev/null 2>&1 && python3 -c "import json" >/dev/null 2>&1; then
-    python3 -c '
+  elif command -v python3 >/dev/null 2>&1 && MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' python3 -c "import json" >/dev/null 2>&1; then
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' python3 -c '
 import json, sys
 meta = json.load(sys.stdin)
 ws = set(meta.get("workspace_members", []))
@@ -37,8 +42,8 @@ for pkg in meta.get("packages", []):
         if is_ws or any(k in keep_kinds for k in target.get("kind", [])):
             print(target["name"])
 '
-  elif command -v python >/dev/null 2>&1 && python -c "import json" >/dev/null 2>&1; then
-    python -c '
+  elif command -v python >/dev/null 2>&1 && MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' python -c "import json" >/dev/null 2>&1; then
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' python -c '
 import json, sys
 meta = json.load(sys.stdin)
 ws = set(meta.get("workspace_members", []))
@@ -81,6 +86,7 @@ prune_subdir() {
   [ -d "$sub_dir" ] || return 0
 
   while IFS= read -r orphan; do
+    orphan="${orphan%$'\r'}"
     if [ -n "$orphan" ]; then
       rm -rf -- "$orphan"
     fi
@@ -101,7 +107,7 @@ prune_subdir() {
         sub(/\r$/, "")
         path = $0
         name = path
-        sub(/^.*\//, "", name)
+        sub(/^.*[/\\]/, "", name)
         if (!match(name, hash_pat)) {
           next
         }
