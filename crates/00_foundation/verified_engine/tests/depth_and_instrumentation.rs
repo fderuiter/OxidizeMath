@@ -140,21 +140,41 @@ fn test_nested_run_verified_computes_exact_deltas_and_preserves_outer_lock() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+struct AtomicSignal(std::sync::atomic::AtomicBool);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl AtomicSignal {
+    fn new() -> Self {
+        Self(std::sync::atomic::AtomicBool::new(false))
+    }
+
+    fn signal(&self) {
+        self.0.store(true, std::sync::atomic::Ordering::Release);
+    }
+
+    fn wait(&self) {
+        while !self.0.load(std::sync::atomic::Ordering::Acquire) {
+            std::thread::yield_now();
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_concurrent_locked_thread_does_not_trap_unlocked_verifier_sibling() {
-    use std::sync::{Arc, Barrier};
+    use std::sync::Arc;
     use verified_engine::metrics::{
         disable_verification, enable_verification, get_metrics, reset_metrics,
     };
 
-    let locked_ready = Arc::new(Barrier::new(2));
-    let sibling_done = Arc::new(Barrier::new(2));
+    let locked_ready = Arc::new(AtomicSignal::new());
+    let sibling_done = Arc::new(AtomicSignal::new());
     let lr = Arc::clone(&locked_ready);
     let sd = Arc::clone(&sibling_done);
 
     let locked_handle = std::thread::spawn(move || {
         VerifiedEngine::run_verified(|| {
-            lr.wait();
+            lr.signal();
             let v = scaled_add(5.0, 2.0);
             sd.wait();
             v
@@ -174,7 +194,7 @@ fn test_concurrent_locked_thread_does_not_trap_unlocked_verifier_sibling() {
     let sibling_metrics = get_metrics();
     disable_verification();
 
-    sibling_done.wait();
+    sibling_done.signal();
     let (locked_val, locked_metrics) = locked_handle.join().expect("locked thread succeeded");
 
     assert_eq!(heap_vec.len(), 8);
@@ -183,23 +203,24 @@ fn test_concurrent_locked_thread_does_not_trap_unlocked_verifier_sibling() {
     assert!((locked_val - 12.0).abs() < 1e-12);
     assert_eq!(locked_metrics.function_calls, 1);
     assert_eq!(locked_metrics.arithmetic_ops, 2);
+    assert_eq!(locked_metrics.heap_allocations, 0);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_sibling_lock_keeps_memory_lock_set_while_exiting_thread_unlocks_cleanly() {
+    use std::sync::Arc;
     use std::sync::atomic::Ordering;
-    use std::sync::{Arc, Barrier};
 
-    let holder_locked = Arc::new(Barrier::new(2));
-    let releaser_done = Arc::new(Barrier::new(2));
+    let holder_locked = Arc::new(AtomicSignal::new());
+    let releaser_done = Arc::new(AtomicSignal::new());
     let hl = Arc::clone(&holder_locked);
     let rd = Arc::clone(&releaser_done);
 
     let holder = std::thread::spawn(move || {
         VerifiedEngine::run_verified(|| {
             assert!(is_allocation_locked());
-            hl.wait();
+            hl.signal();
             rd.wait();
             scaled_add(2.0, 3.0)
         })
@@ -216,6 +237,7 @@ fn test_sibling_lock_keeps_memory_lock_set_while_exiting_thread_unlocks_cleanly(
     });
     assert!((res - 9.0).abs() < 1e-12);
     assert_eq!(metrics.function_calls, 1);
+    assert_eq!(metrics.heap_allocations, 0);
     assert!(MEMORY_LOCK.load(Ordering::SeqCst));
     assert!(!is_allocation_locked());
 
@@ -223,9 +245,10 @@ fn test_sibling_lock_keeps_memory_lock_set_while_exiting_thread_unlocks_cleanly(
     let post_exit_vec: Vec<u64> = std::hint::black_box(vec![1, 2, 3, 4]);
     assert_eq!(post_exit_vec.len(), 4);
 
-    releaser_done.wait();
-    let (holder_val, _) = holder.join().expect("holder thread succeeded");
+    releaser_done.signal();
+    let (holder_val, holder_metrics) = holder.join().expect("holder thread succeeded");
     assert!((holder_val - 7.0).abs() < 1e-12);
+    assert_eq!(holder_metrics.heap_allocations, 0);
     assert!(!is_allocation_locked());
 }
 
