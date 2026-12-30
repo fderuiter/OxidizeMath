@@ -1,3 +1,4 @@
+mod ffi_boundary;
 mod toolchain_eol;
 
 use crate::config::{SecurityConfig, WHITELIST_FILE_NAME, load_ci_whitelist_strict};
@@ -286,6 +287,25 @@ fn check_toolchain_eol_gate(ws_root: &Path, cfg: &SecurityConfig) -> bool {
     }
 }
 
+fn check_ffi_boundary_gate(ws_root: &Path) -> bool {
+    match ffi_boundary::check_ffi_boundary_invariants(ws_root) {
+        Ok(count) => {
+            if count > 0 {
+                println!(
+                    "[OK] Verified FFI unwind & span-disjointness invariants across {count} `oxidize_ffi` C ABI entrypoints."
+                );
+            }
+            true
+        }
+        Err(errs) => {
+            for err in errs {
+                eprintln!("{err}");
+            }
+            false
+        }
+    }
+}
+
 pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGateOptions) -> bool {
     if !opts.skip_network && !cfg!(any(target_arch = "wasm32", feature = "advisories")) {
         eprintln!(
@@ -305,9 +325,8 @@ pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGat
 
     let lock_path = ws_root.join("Cargo.lock");
     let mut all_passed = check_lockfile_and_licenses(ws_root, &lock_path, &cfg);
-    if !check_toolchain_eol_gate(ws_root, &cfg) {
-        all_passed = false;
-    }
+    all_passed &= check_toolchain_eol_gate(ws_root, &cfg);
+    all_passed &= check_ffi_boundary_gate(ws_root);
 
     let suites = match discover_crate_security_suites(ws_root, &cfg.required_security_crates) {
         Ok(suites) => {

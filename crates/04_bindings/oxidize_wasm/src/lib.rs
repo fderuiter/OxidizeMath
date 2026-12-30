@@ -117,7 +117,7 @@ pub use diffeq::{MAX_SDE_DIM, WasmOdeWorkspace, WasmSdeWorkspace};
 pub use diffeq_stiff::WasmStiffOdeWorkspace;
 pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
 pub use export::{
-    wasm_emit_pde_compute_wgsl, wasm_escape_csv_field, wasm_export_table_csv,
+    MAX_EXPORT_CELLS, wasm_emit_pde_compute_wgsl, wasm_escape_csv_field, wasm_export_table_csv,
     wasm_export_table_json, wasm_parse_bounded_csv_row_count, wasm_synthesize_sine_wav_pcm16,
 };
 pub use graph::{MAX_GRAPH_EDGES, MAX_GRAPH_NODES, WasmGraphWorkspace};
