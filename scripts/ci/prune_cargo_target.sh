@@ -6,8 +6,10 @@ shopt -s nullglob
 # profiles using the active `cargo metadata` dependency graph rather than file
 # mtimes, so reused dependency artifacts from fallback caches are preserved.
 TARGET_DIR="${1:-${CARGO_TARGET_DIR:-target}}"
-TARGET_DIR="${TARGET_DIR//\\//}"
-TARGET_DIR="${TARGET_DIR%/}"
+TARGET_DIR="$(printf '%s' "$TARGET_DIR" | tr "\\\\" "/")"
+while [ "${TARGET_DIR%/}" != "$TARGET_DIR" ]; do
+  TARGET_DIR="${TARGET_DIR%/}"
+done
 if [ -z "$TARGET_DIR" ]; then
   TARGET_DIR="target"
 fi
@@ -83,10 +85,11 @@ fi
 prune_subdir() {
   local sub_dir="$1"
   local allow_lib_prefix="$2"
+  local cr=$'\r'
   [ -d "$sub_dir" ] || return 0
 
   while IFS= read -r orphan; do
-    orphan="${orphan%$'\r'}"
+    orphan="${orphan%"$cr"}"
     if [ -n "$orphan" ]; then
       rm -rf -- "$orphan"
     fi
@@ -107,7 +110,8 @@ prune_subdir() {
         sub(/\r$/, "")
         path = $0
         name = path
-        sub(/^.*[/\\]/, "", name)
+        gsub(/\\/, "/", name)
+        sub(/^.*\//, "", name)
         if (!match(name, hash_pat)) {
           next
         }
