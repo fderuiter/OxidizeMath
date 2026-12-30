@@ -141,40 +141,160 @@ fn test_osv_kev_epss_parsing_and_deterministic_priority_sorting() {
 }
 
 #[cfg(feature = "advisories")]
-fn spawn_counting_server(
-    body: &'static str,
-    max_requests: usize,
-) -> (
-    String,
-    std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    std::thread::JoinHandle<()>,
-) {
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::thread;
-
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock server");
-    let addr = listener.local_addr().expect("local addr");
-    let count = Arc::new(AtomicUsize::new(0));
-    let c = count.clone();
-    let handle = thread::spawn(move || {
-        for _ in 0..max_requests {
-            if let Ok((mut stream, _)) = listener.accept() {
-                c.fetch_add(1, Ordering::SeqCst);
-                let mut buf = [0u8; 4096];
-                let _ = stream.read(&mut buf);
-                let resp = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(resp.as_bytes());
-                let _ = stream.flush();
-            }
+fn parse_content_length(headers: &[u8]) -> usize {
+    let text = String::from_utf8_lossy(headers);
+    for line in text.split("\r\n") {
+        if let Some((name, value)) = line.split_once(':')
+            && name.trim().eq_ignore_ascii_case("content-length")
+            && let Ok(len) = value.trim().parse::<usize>()
+        {
+            return len;
         }
-    });
-    (format!("http://{addr}"), count, handle)
+    }
+    0
+}
+
+#[cfg(feature = "advisories")]
+fn read_http_request(stream: &mut std::net::TcpStream) {
+    use std::io::Read;
+    const MAX_REQUEST_BYTES: usize = 64 * 1024;
+
+    let mut req = Vec::with_capacity(1024);
+    let mut chunk = [0u8; 1024];
+    let mut expected_total: Option<usize> = None;
+
+    while req.len() < MAX_REQUEST_BYTES {
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => {
+                req.extend_from_slice(&chunk[..n]);
+                if expected_total.is_none()
+                    && let Some(pos) = req.windows(4).position(|w| w == b"\r\n\r\n")
+                {
+                    let body_len = parse_content_length(&req[..pos]);
+                    expected_total = Some((pos + 4 + body_len).min(MAX_REQUEST_BYTES));
+                }
+                if let Some(total) = expected_total
+                    && req.len() >= total
+                {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+}
+
+#[cfg(feature = "advisories")]
+fn handle_mock_connection(mut stream: std::net::TcpStream, body: &'static str) {
+    use std::io::{Read, Write};
+    use std::net::Shutdown;
+    use std::time::Duration;
+
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+    read_http_request(&mut stream);
+
+    let resp = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = stream.write_all(resp.as_bytes());
+    let _ = stream.flush();
+    let _ = stream.shutdown(Shutdown::Write);
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
+    let mut drain = [0u8; 256];
+    while let Ok(n) = stream.read(&mut drain) {
+        if n == 0 {
+            break;
+        }
+    }
+}
+
+#[cfg(feature = "advisories")]
+struct MockHttpServer {
+    url: String,
+    hits: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+#[cfg(feature = "advisories")]
+impl MockHttpServer {
+    fn spawn(body: &'static str, max_requests: usize) -> Self {
+        use std::io::ErrorKind;
+        use std::net::TcpListener;
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        use std::thread;
+        use std::time::Duration;
+
+        const MAX_IDLE_POLLS: usize = 3_000;
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock server");
+        listener
+            .set_nonblocking(true)
+            .expect("set mock listener nonblocking");
+        let addr = listener.local_addr().expect("local addr");
+        let hits = Arc::new(AtomicUsize::new(0));
+        let stop = Arc::new(AtomicBool::new(false));
+        let hits_bg = hits.clone();
+        let stop_bg = stop.clone();
+
+        let handle = thread::spawn(move || {
+            let mut served = 0;
+            let mut idle_polls = 0;
+            while served < max_requests
+                && !stop_bg.load(Ordering::Acquire)
+                && idle_polls < MAX_IDLE_POLLS
+            {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        hits_bg.fetch_add(1, Ordering::SeqCst);
+                        served += 1;
+                        idle_polls = 0;
+                        handle_mock_connection(stream, body);
+                    }
+                    Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                        idle_polls += 1;
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        Self {
+            url: format!("http://{addr}"),
+            hits,
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    fn url(&self) -> String {
+        self.url.clone()
+    }
+
+    fn finish(mut self) -> usize {
+        use std::sync::atomic::Ordering;
+
+        self.stop.store(true, Ordering::Release);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+        self.hits.load(Ordering::SeqCst)
+    }
+}
+
+#[cfg(feature = "advisories")]
+impl Drop for MockHttpServer {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Release);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
 }
 
 #[cfg(feature = "advisories")]
@@ -182,7 +302,6 @@ fn spawn_counting_server(
 fn test_enrichment_network_calls_skipped_on_clean_batch_and_run_on_hits() {
     use super::execute_osv_batches_with_endpoints;
     use super::triage::{ActiveCratesIoPackage, TriageEndpoints};
-    use std::sync::atomic::Ordering;
     use std::time::Duration;
 
     let pkgs = vec![ActiveCratesIoPackage {
@@ -195,7 +314,7 @@ fn test_enrichment_network_calls_skipped_on_clean_batch_and_run_on_hits() {
         "version": "1.0.0"
     })];
 
-    let (batch_clean_url, _, h_clean) = spawn_counting_server(r#"{"results":[{"vulns":[]}]}"#, 1);
+    let clean_srv = MockHttpServer::spawn(r#"{"results":[{"vulns":[]}]}"#, 1);
     let unused_ep = TriageEndpoints {
         osv_vuln_base_url: "http://127.0.0.1:9/v1/vulns".to_string(),
         cisa_kev_url: "http://127.0.0.1:9/kev.json".to_string(),
@@ -204,41 +323,67 @@ fn test_enrichment_network_calls_skipped_on_clean_batch_and_run_on_hits() {
     assert!(execute_osv_batches_with_endpoints(
         &queries,
         &pkgs,
-        &batch_clean_url,
-        Duration::from_secs(2),
+        &clean_srv.url(),
+        Duration::from_secs(5),
         &[],
         Some(&unused_ep),
     ));
-    let _ = h_clean.join();
+    assert_eq!(clean_srv.finish(), 1);
 
-    let (batch_hit_url, _, h_batch) =
-        spawn_counting_server(r#"{"results":[{"vulns":[{"id":"RUSTSEC-2026-9999"}]}]}"#, 1);
-    let (osv_detail_url, detail_hits, h_detail) = spawn_counting_server(
+    let batch_srv =
+        MockHttpServer::spawn(r#"{"results":[{"vulns":[{"id":"RUSTSEC-2026-9999"}]}]}"#, 1);
+    let detail_srv = MockHttpServer::spawn(
         r#"{"id":"RUSTSEC-2026-9999","aliases":["CVE-2026-1234"],"database_specific":{"severity":"CRITICAL"}}"#,
         1,
     );
-    let (kev_url, kev_hits, h_kev) =
-        spawn_counting_server(r#"{"vulnerabilities":[{"cveID":"CVE-2026-1234"}]}"#, 1);
-    let (epss_url, epss_hits, h_epss) =
-        spawn_counting_server(r#"{"data":[{"cve":"CVE-2026-1234","epss":"0.91"}]}"#, 1);
+    let kev_srv = MockHttpServer::spawn(r#"{"vulnerabilities":[{"cveID":"CVE-2026-1234"}]}"#, 1);
+    let epss_srv = MockHttpServer::spawn(r#"{"data":[{"cve":"CVE-2026-1234","epss":"0.91"}]}"#, 1);
 
     let ep = TriageEndpoints {
-        osv_vuln_base_url: osv_detail_url,
-        cisa_kev_url: kev_url,
-        first_epss_base_url: epss_url,
+        osv_vuln_base_url: detail_srv.url(),
+        cisa_kev_url: kev_srv.url(),
+        first_epss_base_url: epss_srv.url(),
     };
     assert!(!execute_osv_batches_with_endpoints(
         &queries,
         &pkgs,
-        &batch_hit_url,
-        Duration::from_secs(2),
+        &batch_srv.url(),
+        Duration::from_secs(5),
         &[],
         Some(&ep),
     ));
-    for h in [h_batch, h_detail, h_kev, h_epss] {
-        let _ = h.join();
-    }
-    assert_eq!(detail_hits.load(Ordering::SeqCst), 1);
-    assert_eq!(kev_hits.load(Ordering::SeqCst), 1);
-    assert_eq!(epss_hits.load(Ordering::SeqCst), 1);
+    assert_eq!(batch_srv.finish(), 1);
+    assert_eq!(detail_srv.finish(), 1);
+    assert_eq!(kev_srv.finish(), 1);
+    assert_eq!(epss_srv.finish(), 1);
+}
+
+#[cfg(feature = "advisories")]
+#[test]
+fn test_mock_http_server_drains_fragmented_post_and_stops_promptly_when_idle() {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    use std::time::Duration;
+
+    let idle_srv = MockHttpServer::spawn(r#"{"ok":true}"#, 1);
+    assert_eq!(idle_srv.finish(), 0);
+
+    let post_srv = MockHttpServer::spawn(r#"{"ok":true}"#, 1);
+    let addr = post_srv.url().trim_start_matches("http://").to_string();
+    let mut stream = TcpStream::connect(&addr).expect("connect to mock server");
+    let body = r#"{"queries":[{"package":{"name":"demo"}}]}"#;
+    let headers = format!(
+        "POST / HTTP/1.1\r\nHost: {addr}\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(headers.as_bytes()).expect("write headers");
+    stream.flush().expect("flush headers");
+    std::thread::sleep(Duration::from_millis(20));
+    stream.write_all(body.as_bytes()).expect("write body");
+    stream.flush().expect("flush body");
+
+    let mut resp = String::new();
+    stream.read_to_string(&mut resp).expect("read response");
+    assert!(resp.ends_with(r#"{"ok":true}"#), "unexpected resp: {resp}");
+    assert_eq!(post_srv.finish(), 1);
 }
