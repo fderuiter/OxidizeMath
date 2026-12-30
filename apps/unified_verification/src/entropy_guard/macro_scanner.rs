@@ -9,14 +9,14 @@ pub(super) fn scan_macro(
     aliases: &HashMap<String, String>,
     scanner: &SecretScanner,
     entropy_violations: &mut Vec<(String, usize)>,
-    secret_warnings: &mut Vec<(String, usize)>,
+    rule_findings: &mut Vec<(String, usize)>,
 ) {
     scan_token_stream(
         mac.tokens.clone(),
         aliases,
         scanner,
         entropy_violations,
-        secret_warnings,
+        rule_findings,
     );
 }
 
@@ -25,7 +25,7 @@ fn scan_token_stream(
     aliases: &HashMap<String, String>,
     scanner: &SecretScanner,
     entropy_violations: &mut Vec<(String, usize)>,
-    secret_warnings: &mut Vec<(String, usize)>,
+    rule_findings: &mut Vec<(String, usize)>,
 ) {
     let mut stack = vec![root];
     let mut visited_groups = 0usize;
@@ -37,7 +37,7 @@ fn scan_token_stream(
         visited_groups += 1;
 
         let tokens: Vec<TokenTree> = stream.into_iter().collect();
-        scan_literals_in_slice(&tokens, scanner, secret_warnings);
+        scan_literals_in_slice(&tokens, scanner, rule_findings);
         scan_calls_in_slice(&tokens, aliases, entropy_violations);
 
         for token in tokens.into_iter().rev() {
@@ -51,7 +51,7 @@ fn scan_token_stream(
 fn scan_literals_in_slice(
     tokens: &[TokenTree],
     scanner: &SecretScanner,
-    secret_warnings: &mut Vec<(String, usize)>,
+    rule_findings: &mut Vec<(String, usize)>,
 ) {
     for token in tokens {
         if let TokenTree::Literal(lit) = token
@@ -59,7 +59,7 @@ fn scan_literals_in_slice(
         {
             let value = lit_str.value();
             if let Some(kind) = scanner.classify(&value) {
-                secret_warnings.push((kind.to_string(), lit_str.span().start().line));
+                rule_findings.push((kind.to_string(), lit_str.span().start().line));
             }
         }
     }

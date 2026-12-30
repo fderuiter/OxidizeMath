@@ -107,22 +107,22 @@ impl BiochemicalDynamicsTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.v_max, 0.1..=20.0)
                 .text("Max Velocity V_max")
-                .id_salt("bio_vmax"),
+                .widget_id("bio_vmax"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.k_m, 0.05..=10.0)
                 .text("Half-Saturation K_m")
-                .id_salt("bio_km"),
+                .widget_id("bio_km"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.hill_n, 0.5..=8.0)
                 .text("Hill Coefficient n")
-                .id_salt("bio_hill_n"),
+                .widget_id("bio_hill_n"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.max_substrate, 1.0..=40.0)
                 .text("Substrate Span [S]_max")
-                .id_salt("bio_s_max"),
+                .widget_id("bio_s_max"),
         );
         let curr = (
             self.state.v_max,
@@ -153,34 +153,34 @@ impl BiochemicalDynamicsTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.substrate_reservoir, 0.2..=10.0)
                 .text("Reservoir s₀")
-                .id_salt("bio_s0"),
+                .widget_id("bio_s0"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.feed_rate, 0.01..=2.0)
                 .text("Feed Rate k_feed")
-                .id_salt("bio_k_feed"),
+                .widget_id("bio_k_feed"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.degradation_rate, 0.01..=2.0)
                 .text("Clearance k_deg")
-                .id_salt("bio_k_deg"),
+                .widget_id("bio_k_deg"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.diffusion_activator, 0.005..=2.0)
                 .text("Activator D_u")
-                .id_salt("bio_du"),
+                .widget_id("bio_du"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.diffusion_substrate, 0.005..=2.0)
                 .text("Substrate D_s")
-                .id_salt("bio_ds"),
+                .widget_id("bio_ds"),
         );
         let mut gp_f64 = self.state.grid_points as f64;
         if ui
             .add(
                 AnimatedSlider::new(&mut gp_f64, 16.0..=256.0)
                     .text("Grid Nodes N")
-                    .id_salt("bio_grid_n"),
+                    .widget_id("bio_grid_n"),
             )
             .changed()
         {
@@ -189,7 +189,7 @@ impl BiochemicalDynamicsTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.dt, 0.001..=0.1)
                 .text("Step Δt")
-                .id_salt("bio_dt"),
+                .widget_id("bio_dt"),
         );
         if prev != self.rd_param_snapshot() {
             self.rebuild_reaction_diffusion();

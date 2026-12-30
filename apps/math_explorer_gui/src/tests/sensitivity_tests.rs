@@ -367,7 +367,7 @@ fn test_pane_scoped_sweep_isolation() {
                 sweep_mode: SweepMode::Oscillate,
             },
         );
-        ui.add(AnimatedSlider::new(&mut v0, 0.0..=5.0).id_salt("pane_k"));
+        ui.add(AnimatedSlider::new(&mut v0, 0.0..=5.0).widget_id("pane_k"));
         assert_eq!(current_pass_active_sweep_count(ui.ctx()), 1);
         assert!(is_transient_parameter_gesture(ui.ctx(), true));
         merge_pane_sweep_flags(ui.ctx(), 0);
@@ -375,7 +375,7 @@ fn test_pane_scoped_sweep_isolation() {
         ui.ctx()
             .data_mut(|d| d.insert_temp(egui::Id::unique("CURRENT_RENDERING_PANE"), 1_usize));
         begin_pane_sweep_scope(ui.ctx(), 1);
-        ui.add(AnimatedSlider::new(&mut v1, 0.0..=5.0).id_salt("pane_k"));
+        ui.add(AnimatedSlider::new(&mut v1, 0.0..=5.0).widget_id("pane_k"));
         assert_eq!(current_pass_active_sweep_count(ui.ctx()), 0);
         assert!(!is_transient_parameter_gesture(ui.ctx(), false));
         merge_pane_sweep_flags(ui.ctx(), 1);

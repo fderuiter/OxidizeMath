@@ -57,7 +57,7 @@ impl LifetimeEstimatorTool {
             AnimatedSlider::new(&mut self.target_capacity, 10.0..=99.0)
                 .hard_bounds(10.0..=99.0)
                 .text("Target Capacity (EOL) %")
-                .id_salt("lifetime_target_capacity"),
+                .widget_id("lifetime_target_capacity"),
         )
         .accessible_hover_text("End-of-life state-of-health percentage threshold.");
 
@@ -65,7 +65,7 @@ impl LifetimeEstimatorTool {
             AnimatedSlider::new(&mut self.exponent_z, MIN_EXPONENT_Z..=MAX_EXPONENT_Z)
                 .hard_bounds(MIN_EXPONENT_Z..=MAX_EXPONENT_Z)
                 .text("Stretched Exponent (z)")
-                .id_salt("lifetime_exponent_z"),
+                .widget_id("lifetime_exponent_z"),
         )
         .accessible_hover_text("Cycling capacity fade exponent z in [0.1, 2.0].");
 
@@ -81,27 +81,27 @@ impl LifetimeEstimatorTool {
             AnimatedSlider::new(&mut self.dod, 0.0..=100.0)
                 .hard_bounds(0.0..=100.0)
                 .text("DoD (%)")
-                .id_salt("lifetime_dod"),
+                .widget_id("lifetime_dod"),
         )
         .accessible_hover_text("Depth of discharge per cycle.");
         ui.add(
             AnimatedSlider::new(&mut self.cycles_per_day, 0.0..=10.0)
                 .hard_bounds(0.0..=10.0)
                 .text("Cycles / Day")
-                .id_salt("lifetime_cycles_per_day"),
+                .widget_id("lifetime_cycles_per_day"),
         )
         .accessible_hover_text("Daily charge/discharge cycles (0.0 = idle storage).");
         ui.add(
             AnimatedSlider::new(&mut self.temperature, MIN_TEMPERATURE_C..=MAX_TEMPERATURE_C)
                 .hard_bounds(MIN_TEMPERATURE_C..=MAX_TEMPERATURE_C)
                 .text("Temperature (°C)")
-                .id_salt("lifetime_temperature"),
+                .widget_id("lifetime_temperature"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.c_rate, MIN_C_RATE..=MAX_C_RATE)
                 .hard_bounds(MIN_C_RATE..=MAX_C_RATE)
                 .text("C-Rate (1/h)")
-                .id_salt("lifetime_c_rate"),
+                .widget_id("lifetime_c_rate"),
         );
     }
 

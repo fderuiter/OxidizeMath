@@ -53,7 +53,7 @@ pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Res
 
 pub fn write_certificate_only_with_mode(
     report: &IntegrityReport,
-    cert_path: &Path,
+    output_path: &Path,
     allow_local_dev: bool,
 ) -> Result<(), String> {
     let mut signed = report.clone();
@@ -63,7 +63,7 @@ pub fn write_certificate_only_with_mode(
     {
         super::signing::sign_integrity_report(&mut signed, Path::new("."), None, allow_local_dev)?;
     }
-    if let Some(parent) = cert_path.parent()
+    if let Some(parent) = output_path.parent()
         && !parent.as_os_str().is_empty()
     {
         fs::create_dir_all(parent).map_err(|err| {
@@ -76,9 +76,9 @@ pub fn write_certificate_only_with_mode(
     let mut json_report = serde_json::to_string_pretty(&signed)
         .map_err(|err| format!("Failed to serialize certificate: {err}"))?;
     json_report.push('\n');
-    fs::write(cert_path, json_report)
-        .map_err(|err| format!("Failed to write {}: {err}", cert_path.display()))?;
-    println!("Generated {}", cert_path.display());
+    fs::write(output_path, json_report)
+        .map_err(|err| format!("Failed to write {}: {err}", output_path.display()))?;
+    println!("Generated {}", output_path.display());
     Ok(())
 }
 
@@ -239,7 +239,7 @@ fn evaluate_fast_static_floors(
         ),
         test_assertion_density: ratio(metrics.test_asserts, metrics.test_funcs),
         passed: false,
-        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
+        verified_solver_count: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
         max_interval_width: max_width,
         tier_counts,
         interval_bounds: trust.interval_bounds.clone(),

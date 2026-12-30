@@ -219,7 +219,7 @@ fn certified_semver_lock_skips_apps_tier_entries_even_with_certified_module_name
         api_entry("pub fn stable_api ()"),
     )]);
 
-    let breaking = semver_lock::collect_certified_breaking_removals(
+    let breaking = semver_lock::collect_locked_breaking_removals(
         &current,
         &baseline,
         &reg,
@@ -232,7 +232,7 @@ fn certified_semver_lock_skips_apps_tier_entries_even_with_certified_module_name
     );
 
     current.clear();
-    let lib_breaking = semver_lock::collect_certified_breaking_removals(
+    let lib_breaking = semver_lock::collect_locked_breaking_removals(
         &current,
         &baseline,
         &reg,

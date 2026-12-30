@@ -35,20 +35,20 @@ const REQUIRED_CERT_KEYS: [&str; 21] = [
 /// Summary emitted after offline verification succeeds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct VerifySummary {
-    pub(crate) checked_certificates: usize,
+    pub(crate) verified_reports: usize,
     pub(crate) checked_manifest_files: usize,
     pub(crate) verified_checksum_files: usize,
 }
 
 /// Runs air-gapped verification on any combination of certificate, manifest, and `SHA256SUMS`.
 pub(crate) fn run_offline_verification(
-    cert_path: Option<&Path>,
+    report_path: Option<&Path>,
     manifest_path: Option<&Path>,
     sums_path: Option<&Path>,
     base_dir: Option<&Path>,
-    public_key: Option<&str>,
+    expected_pk_override: Option<&str>,
 ) -> Result<VerifySummary, String> {
-    let expected_pk = public_key.unwrap_or(PINNED_RELEASE_PUBLIC_KEY_HEX);
+    let expected_pk = expected_pk_override.unwrap_or(PINNED_RELEASE_PUBLIC_KEY_HEX);
     if !is_lowercase_hex_len(expected_pk, 64) {
         return Err(
             "Invalid `--public-key`: expected 64 lowercase hexadecimal Ed25519 key characters"
@@ -56,16 +56,16 @@ pub(crate) fn run_offline_verification(
         );
     }
     let mut summary = VerifySummary {
-        checked_certificates: 0,
+        verified_reports: 0,
         checked_manifest_files: 0,
         verified_checksum_files: 0,
     };
     let mut errors = Vec::new();
 
-    if let Some(path) = cert_path {
+    if let Some(path) = report_path {
         match verify_standalone_certificate(path, expected_pk, base_dir) {
             Ok(digests) => {
-                summary.checked_certificates += 1;
+                summary.verified_reports += 1;
                 summary.verified_checksum_files += digests;
             }
             Err(errs) => errors.extend(errs),
@@ -75,7 +75,7 @@ pub(crate) fn run_offline_verification(
         match verify_manifest_certificate(path, expected_pk, base_dir) {
             Ok(digests) => {
                 summary.checked_manifest_files += 1;
-                summary.checked_certificates += 1;
+                summary.verified_reports += 1;
                 summary.verified_checksum_files += digests;
             }
             Err(errs) => errors.extend(errs),

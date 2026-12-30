@@ -5,3 +5,7 @@ paths-ignore:
   - crates/00_foundation
   - crates/01_pure
   - crates/02_engines
+  - "**/*_tests.rs"
+  - "**/tests_*.rs"
+  - "**/tests.rs"
+  - "**/tests/**"

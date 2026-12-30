@@ -55,7 +55,7 @@ impl CapacityFadeTool {
             AnimatedSlider::new(&mut self.dod, 0.0..=100.0)
                 .hard_bounds(0.0..=100.0)
                 .text("Depth of Discharge (DoD) - %")
-                .id_salt("capacity_fade_dod"),
+                .widget_id("capacity_fade_dod"),
         )
         .accessible_hover_text("Percentage of nominal cell capacity cycled per discharge.");
         ui.add_space(6.0);
@@ -64,7 +64,7 @@ impl CapacityFadeTool {
             AnimatedSlider::new(&mut self.temperature, MIN_TEMPERATURE_C..=MAX_TEMPERATURE_C)
                 .hard_bounds(MIN_TEMPERATURE_C..=MAX_TEMPERATURE_C)
                 .text("Temperature (°C)")
-                .id_salt("capacity_fade_temperature"),
+                .widget_id("capacity_fade_temperature"),
         )
         .accessible_hover_text(
             "Operating cell temperature driving Arrhenius thermal acceleration relative to 25 °C.",
@@ -75,7 +75,7 @@ impl CapacityFadeTool {
             AnimatedSlider::new(&mut self.c_rate, MIN_C_RATE..=MAX_C_RATE)
                 .hard_bounds(MIN_C_RATE..=MAX_C_RATE)
                 .text("C-Rate (1/h)")
-                .id_salt("capacity_fade_c_rate"),
+                .widget_id("capacity_fade_c_rate"),
         )
         .accessible_hover_text(
             "Charge/discharge current rate scaling mechanical electrode stress.",
@@ -86,7 +86,7 @@ impl CapacityFadeTool {
             AnimatedSlider::new(&mut self.exponent_z, MIN_EXPONENT_Z..=MAX_EXPONENT_Z)
                 .hard_bounds(MIN_EXPONENT_Z..=MAX_EXPONENT_Z)
                 .text("Stretched Exponent (z)")
-                .id_salt("capacity_fade_exponent_z"),
+                .widget_id("capacity_fade_exponent_z"),
         )
         .accessible_hover_text(
             "Cycling fade exponent z (z ~ 0.5 for diffusion-limited SEI growth; z ~ 1.0 linear).",
@@ -97,7 +97,7 @@ impl CapacityFadeTool {
             AnimatedSlider::new(&mut self.cycles_to_simulate, 100.0..=10_000.0)
                 .hard_bounds(100.0..=10_000.0)
                 .text("Simulation Range - Cycles")
-                .id_salt("capacity_fade_cycles"),
+                .widget_id("capacity_fade_cycles"),
         );
     }
 

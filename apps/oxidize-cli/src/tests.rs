@@ -359,7 +359,7 @@ fn test_offline_certificate_manifest_and_sha256sums_verification_in_empty_dir() 
         Some(&test_pk),
     )
     .expect("offline verification must succeed with matching --public-key");
-    assert_eq!(summary.checked_certificates, 2);
+    assert_eq!(summary.verified_reports, 2);
     assert_eq!(summary.checked_manifest_files, 1);
     assert_eq!(summary.verified_checksum_files, 4);
 

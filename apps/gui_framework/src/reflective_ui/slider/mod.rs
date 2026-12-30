@@ -40,7 +40,7 @@ pub struct AnimatedSlider<'a> {
     #[doc(hidden)]
     pub step: f64,
     pub(crate) label: &'a str,
-    pub(crate) id_salt: Option<egui::Id>,
+    pub(crate) widget_id: Option<egui::Id>,
     #[doc(hidden)]
     pub speed: Option<f64>,
     pub(crate) default_sweep_mode: SweepMode,
@@ -63,7 +63,7 @@ impl<'a> AnimatedSlider<'a> {
             hard_max,
             step: 0.0,
             label: "",
-            id_salt: None,
+            widget_id: None,
             speed: None,
             default_sweep_mode: SweepMode::Oscillate,
         }
@@ -75,9 +75,9 @@ impl<'a> AnimatedSlider<'a> {
         self
     }
 
-    /// Sets the ID salt used for storing animation state and soft bounds in `egui` memory.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
-        self.id_salt = Some(egui::Id::unique(salt));
+    /// Sets the widget ID used for storing animation state and soft bounds in `egui` memory.
+    pub fn widget_id(mut self, id_key: impl egui::AsIdSalt) -> Self {
+        self.widget_id = Some(egui::Id::unique(id_key));
         self
     }
 
@@ -341,7 +341,7 @@ impl<'a> AnimatedSlider<'a> {
 
 impl<'a> egui::Widget for AnimatedSlider<'a> {
     fn ui(mut self, ui: &mut egui::Ui) -> egui::Response {
-        let id = resolve_scoped_slider_id(ui, self.id_salt, self.label);
+        let id = resolve_scoped_slider_id(ui, self.widget_id, self.label);
         let mut state = load_slider_state(ui.ctx(), id, self.default_sweep_mode);
         if !ui.is_enabled() || crate::app::theme::is_reduced_motion_active(ui.ctx()) {
             state.playing = false;

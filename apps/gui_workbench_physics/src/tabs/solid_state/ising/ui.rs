@@ -88,7 +88,7 @@ impl IsingModelTool {
                     AnimatedSlider::new(&mut self.temperature, 0.1..=10.0)
                         .hard_bounds(0.1..=10.0)
                         .text("Temperature (T) - K (relative)")
-                        .id_salt("ising_temperature"),
+                        .widget_id("ising_temperature"),
                 )
                 .changed()
             {
@@ -104,7 +104,7 @@ impl IsingModelTool {
                     AnimatedSlider::new(&mut self.j_coupling, -2.0..=2.0)
                         .hard_bounds(-2.0..=2.0)
                         .text("Coupling Constant (J)")
-                        .id_salt("ising_j_coupling"),
+                        .widget_id("ising_j_coupling"),
                 )
                 .changed()
             {
@@ -120,7 +120,7 @@ impl IsingModelTool {
                     AnimatedSlider::new(&mut self.h_field, -2.0..=2.0)
                         .hard_bounds(-2.0..=2.0)
                         .text("External Field (h)")
-                        .id_salt("ising_h_field"),
+                        .widget_id("ising_h_field"),
                 )
                 .changed()
             {

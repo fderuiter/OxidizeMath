@@ -275,7 +275,7 @@ impl LossLandscapeTool {
             ui.add(
                 AnimatedSlider::new(&mut self.huber_delta, 0.05..=20.0)
                     .text("Huber delta")
-                    .id_salt("loss_huber_delta"),
+                    .widget_id("loss_huber_delta"),
             );
             changed |= (self.huber_delta - prev_delta).abs() > 1e-12;
         }

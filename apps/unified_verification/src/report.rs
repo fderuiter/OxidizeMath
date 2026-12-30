@@ -39,8 +39,8 @@ pub struct IntegrityReport {
     pub verified_production_assertion_density: f64,
     pub test_assertion_density: f64,
     pub passed: bool,
-    #[serde(default)]
-    pub certified_solvers: usize,
+    #[serde(default, rename = "certified_solvers")]
+    pub verified_solver_count: usize,
     #[serde(default)]
     pub max_interval_width: f64,
     #[serde(default)]
@@ -382,10 +382,10 @@ fn validate_pyramid_summary(
     match pyramid_res {
         Ok(summary) => {
             let min_solvers = oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT;
-            if summary.certified_solvers < min_solvers {
+            if summary.verified_solver_count < min_solvers {
                 gate_errors.push(format!(
                     "Certified solvers {} is below required {}",
-                    summary.certified_solvers, min_solvers
+                    summary.verified_solver_count, min_solvers
                 ));
             }
             if summary.tier_counts.len() != 6 || summary.tier_counts.values().any(|&c| c == 0) {
@@ -423,7 +423,7 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
         ),
         test_assertion_density: ratio_or_zero(m.test_asserts, m.test_funcs),
         passed: false,
-        certified_solvers: 0,
+        verified_solver_count: 0,
         max_interval_width: 0.0,
         tier_counts: BTreeMap::new(),
         interval_bounds: BTreeMap::new(),
@@ -440,7 +440,7 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
         collect_debt_violations(m, debt, config);
     let mut gate_errors = build_gate_errors(&report, config);
     let pyramid = validate_pyramid_summary(pyramid_res, &mut gate_errors);
-    report.certified_solvers = pyramid.certified_solvers;
+    report.verified_solver_count = pyramid.verified_solver_count;
     report.max_interval_width = pyramid.max_interval_width;
     report.tier_counts = pyramid.tier_counts;
     report.interval_bounds = pyramid.interval_bounds;

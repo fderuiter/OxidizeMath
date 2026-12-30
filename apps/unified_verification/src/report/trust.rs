@@ -382,7 +382,7 @@ pub(crate) fn verify_or_update_declarative_trust_in_dir(
         crate::manifest_cache::resolve_workspace_path_from(ws_root, TRUST_FILE_NAME);
     let trust_path = trust_path_buf.as_path();
     let live = PyramidTelemetry {
-        certified_solvers: report.certified_solvers,
+        verified_solver_count: report.verified_solver_count,
         max_interval_width: report.max_interval_width,
         tier_counts: report.tier_counts.clone(),
         #[cfg(all(not(target_arch = "wasm32"), feature = "scientific"))]

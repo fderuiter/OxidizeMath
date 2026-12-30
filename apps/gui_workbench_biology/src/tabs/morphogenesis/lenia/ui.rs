@@ -136,22 +136,22 @@ impl LeniaTool {
             !locked,
             AnimatedSlider::new(&mut self.radius, MIN_KERNEL_RADIUS..=MAX_KERNEL_RADIUS)
                 .text("Radius R")
-                .id_salt("lenia_radius"),
+                .widget_id("lenia_radius"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.mu, 0.01..=0.60)
                 .text("Growth μ")
-                .id_salt("lenia_mu"),
+                .widget_id("lenia_mu"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.sigma, 0.002..=0.15)
                 .text("Width σ")
-                .id_salt("lenia_sigma"),
+                .widget_id("lenia_sigma"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.dt, 0.005..=0.50)
                 .text("Step dt")
-                .id_salt("lenia_dt"),
+                .widget_id("lenia_dt"),
         );
         ui.add_enabled_ui(!locked && !self.use_custom_kernel, |ui| {
             self.draw_ring_controls(ui);
@@ -190,7 +190,7 @@ impl LeniaTool {
             ui.add(
                 AnimatedSlider::new(&mut self.ring_weights[idx], 0.0..=1.0)
                     .text(&label)
-                    .id_salt(("lenia_ring_beta", idx)),
+                    .widget_id(("lenia_ring_beta", idx)),
             );
         }
     }
@@ -211,13 +211,13 @@ impl LeniaTool {
         ui.add(
             AnimatedSlider::new(&mut self.brush_radius, 1.0..=24.0)
                 .text("Brush r")
-                .id_salt("lenia_brush_r"),
+                .widget_id("lenia_brush_r"),
         );
         ui.add_enabled(
             !locked,
             AnimatedSlider::new(&mut self.perturbation, 0.0..=0.35)
                 .text("Noise")
-                .id_salt("lenia_perturb"),
+                .widget_id("lenia_perturb"),
         );
         ui.add_enabled_ui(!locked, |ui| {
             ui.horizontal_wrapped(|ui| {

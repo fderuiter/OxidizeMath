@@ -187,7 +187,7 @@ impl SirTool {
                 AnimatedSlider::new(&mut self.n, cn.min..=cn.max)
                     .hard_bounds(cn.min..=cn.max)
                     .text("Population (N)")
-                    .id_salt("sir_population_n"),
+                    .widget_id("sir_population_n"),
             )
             .changed();
         let max_i0_soft = (self.n * 0.5).max(1.0);
@@ -198,7 +198,7 @@ impl SirTool {
                 AnimatedSlider::new(&mut self.i0, 1.0..=max_i0_soft)
                     .hard_bounds(1.0..=max_i0_hard)
                     .text("Initial Infected (I0)")
-                    .id_salt("sir_initial_i0"),
+                    .widget_id("sir_initial_i0"),
             )
             .changed();
         changed |= ui
@@ -206,7 +206,7 @@ impl SirTool {
                 AnimatedSlider::new(&mut self.beta, cb.min..=cb.max)
                     .hard_bounds(cb.min..=cb.max)
                     .text("Transmission Rate (beta)")
-                    .id_salt("sir_beta"),
+                    .widget_id("sir_beta"),
             )
             .changed();
         changed |= ui
@@ -214,7 +214,7 @@ impl SirTool {
                 AnimatedSlider::new(&mut self.gamma, cg.min..=cg.max)
                     .hard_bounds(cg.min..=cg.max)
                     .text("Recovery Rate (gamma)")
-                    .id_salt("sir_gamma"),
+                    .widget_id("sir_gamma"),
             )
             .changed();
         changed |= ui
@@ -222,7 +222,7 @@ impl SirTool {
                 AnimatedSlider::new(&mut self.duration, cd.min..=cd.max)
                     .hard_bounds(cd.min..=MAX_SIR_HARD_DURATION)
                     .text("Duration (days)")
-                    .id_salt("sir_duration"),
+                    .widget_id("sir_duration"),
             )
             .changed();
         changed

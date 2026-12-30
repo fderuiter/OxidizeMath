@@ -37,14 +37,14 @@ pub fn draw_controls_panel(
 fn draw_enum_selector<T: Copy + PartialEq>(
     ui: &mut egui::Ui,
     label: &str,
-    salt: &str,
+    combo_id: &str,
     current: &mut T,
     options: &[T],
     label_fn: impl Fn(T) -> &'static str,
 ) -> bool {
     let mut changed = false;
     let lbl = ui.label(label);
-    let combo = egui::ComboBox::from_id_salt(salt)
+    let combo = egui::ComboBox::from_id_salt(combo_id)
         .selected_text(label_fn(*current))
         .show_ui(ui, |ui| {
             for &opt in options {

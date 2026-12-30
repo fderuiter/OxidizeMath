@@ -53,27 +53,27 @@ impl EvolutionaryBiologyTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.resource_value, 0.1..=20.0)
                 .text("Resource Value V")
-                .id_salt("evo_v"),
+                .widget_id("evo_v"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.injury_cost, 0.1..=30.0)
                 .text("Injury Cost C")
-                .id_salt("evo_c"),
+                .widget_id("evo_c"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.initial_hawk_freq, 0.01..=0.99)
                 .text("Initial Hawk p₀")
-                .id_salt("evo_p0"),
+                .widget_id("evo_p0"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.horizon, 2.0..=80.0)
                 .text("Time Horizon T")
-                .id_salt("evo_horizon"),
+                .widget_id("evo_horizon"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.dt, 0.005..=0.25)
                 .text("Step Δt")
-                .id_salt("evo_dt"),
+                .widget_id("evo_dt"),
         );
         ui.checkbox(
             &mut self.state.show_ensemble,
