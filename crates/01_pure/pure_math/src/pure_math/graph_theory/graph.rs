@@ -3,6 +3,9 @@
 
 use engine_graph::CsrStructureView;
 
+mod csr_cache;
+use csr_cache::LazyCsrCache;
+
 /// Compact vertex identifier matching zero-based CSR row indices.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NodeIndex(usize);
@@ -159,17 +162,17 @@ impl<E> EdgeRef for EdgeReference<'_, E> {
     }
 }
 
-/// Native adjacency-list + synchronized CSR graph container.
+/// Native adjacency-list + lazily cached CSR graph container.
 ///
-/// Maintains a zero-copy [`CsrStructureView`] synchronized on mutation so `#[verified]`
-/// `engine_graph` solvers execute with zero dynamic heap allocations on `&AdjGraph`.
+/// Pre-sizes CSR buffers on mutation and populates a zero-copy [`CsrStructureView`]
+/// lazily in place so `#[verified]` `engine_graph` solvers execute with zero dynamic
+/// heap allocations on `&AdjGraph`.
 #[derive(Clone, Debug)]
 pub struct AdjGraph<N, E, const DIRECTED: bool> {
     nodes: Vec<N>,
     edges: Vec<(usize, usize, E)>,
     adj: Vec<Vec<(usize, usize)>>,
-    csr_row_ptr: Vec<usize>,
-    csr_col_ind: Vec<usize>,
+    csr: LazyCsrCache,
 }
 
 /// Native directed graph container.
@@ -193,8 +196,7 @@ impl<N, E, const DIRECTED: bool> AdjGraph<N, E, DIRECTED> {
             nodes: Vec::new(),
             edges: Vec::new(),
             adj: Vec::new(),
-            csr_row_ptr: Vec::new(),
-            csr_col_ind: Vec::new(),
+            csr: LazyCsrCache::new(),
         }
     }
 
@@ -209,44 +211,29 @@ impl<N, E, const DIRECTED: bool> AdjGraph<N, E, DIRECTED> {
         let idx = self.nodes.len();
         self.nodes.push(weight);
         self.adj.push(Vec::new());
-        if self.csr_row_ptr.is_empty() {
-            self.csr_row_ptr.push(0);
-        }
-        let tail = self.csr_col_ind.len();
-        self.csr_row_ptr.push(tail);
+        self.csr.record_node();
         NodeIndex::new(idx)
     }
 
     /// Adds an edge between `a` and `b` with payload `weight`.
+    ///
+    /// If either endpoint is out of bounds (`index >= node_count()`), this method is a
+    /// no-op and returns `EdgeIndex::new(self.edge_count())` without mutating the graph.
     pub fn add_edge(&mut self, a: NodeIndex, b: NodeIndex, weight: E) -> EdgeIndex {
         let u = a.index();
         let v = b.index();
+        if u >= self.adj.len() || v >= self.adj.len() {
+            return EdgeIndex::new(self.edges.len());
+        }
         let edge_idx = self.edges.len();
         self.edges.push((u, v, weight));
-        if u < self.adj.len() && v < self.adj.len() {
-            self.adj[u].push((v, edge_idx));
-            if !DIRECTED && u != v {
-                self.adj[v].push((u, edge_idx));
-            }
-            self.rebuild_csr_structure();
+        self.adj[u].push((v, edge_idx));
+        let undirected_distinct = !DIRECTED && u != v;
+        if undirected_distinct {
+            self.adj[v].push((u, edge_idx));
         }
+        self.csr.record_edge(undirected_distinct);
         EdgeIndex::new(edge_idx)
-    }
-
-    fn rebuild_csr_structure(&mut self) {
-        let n = self.nodes.len();
-        self.csr_row_ptr.clear();
-        self.csr_row_ptr.reserve(n + 1);
-        self.csr_col_ind.clear();
-        let mut offset = 0usize;
-        self.csr_row_ptr.push(0);
-        for nbrs in &self.adj {
-            for &(v, _) in nbrs {
-                self.csr_col_ind.push(v);
-            }
-            offset += nbrs.len();
-            self.csr_row_ptr.push(offset);
-        }
     }
 
     /// Returns a zero-copy [`CsrStructureView`] over this graph's adjacency structure.
@@ -255,12 +242,11 @@ impl<N, E, const DIRECTED: bool> AdjGraph<N, E, DIRECTED> {
     #[verified_engine::verified]
     pub fn csr_structure_view(&self) -> CsrStructureView<'_> {
         let n = self.nodes.len();
-        let row_ptr = if self.csr_row_ptr.is_empty() {
-            &[0usize][..]
-        } else {
-            &self.csr_row_ptr
-        };
-        CsrStructureView::from_validated(n, n, row_ptr, &self.csr_col_ind)
+        if n == 0 {
+            return CsrStructureView::from_validated(0, 0, &[0usize][..], &[]);
+        }
+        let (row_ptr, col_ind) = self.csr.get_or_populate(&self.adj);
+        CsrStructureView::from_validated(n, n, row_ptr, col_ind)
     }
 
     /// Returns the number of vertices in the graph.
