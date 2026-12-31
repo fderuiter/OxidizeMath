@@ -124,10 +124,14 @@ impl DepthOfDischarge {
         }
         Ok(Self(value))
     }
-    /// Constructs a `DepthOfDischarge` clamped into `[0.0, 100.0]`.
+    /// Constructs a `DepthOfDischarge` clamped into `[0.0, 100.0]`, mapping `NaN` to `0.0`.
     #[verified_engine::verified]
     pub fn new_clamped(value: f64) -> Self {
-        Self(value.clamp(0.0, 100.0))
+        if value.is_nan() {
+            Self(0.0)
+        } else {
+            Self(value.clamp(0.0, 100.0))
+        }
     }
     /// Returns the raw floating-point percentage in `[0.0, 100.0]`.
     #[verified_engine::verified]
@@ -212,3 +216,16 @@ impl fmt::Display for Cycles {
 }
 
 impl_math_ops!(Cycles);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn depth_of_discharge_new_clamped_rejects_nan_passthrough() {
+        assert_eq!(DepthOfDischarge::new_clamped(f64::NAN).as_f64(), 0.0);
+        assert_eq!(DepthOfDischarge::new_clamped(-10.0).as_f64(), 0.0);
+        assert_eq!(DepthOfDischarge::new_clamped(150.0).as_f64(), 100.0);
+        assert_eq!(DepthOfDischarge::new_clamped(60.0).as_f64(), 60.0);
+    }
+}

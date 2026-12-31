@@ -22,7 +22,7 @@ traceability = true
 maturity = "Validated"
 wasm_target = false
 theory_verified = false
-security_required = false
+security_required = true
 
 [dependencies]
 math_diagnostics = { version = "0.1.0", path = "../../00_foundation/math_diagnostics" }

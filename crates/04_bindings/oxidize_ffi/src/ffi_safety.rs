@@ -346,22 +346,6 @@ pub(crate) unsafe fn validate_two_const_and_one_mut_slices<'a, T>(
     ))
 }
 
-/// Validates a raw const pointer and length before constructing an immutable Rust slice.
-///
-/// # Safety
-/// When `ptr` is non-null and `len > 0`, `ptr` must be valid for reads of `len` contiguous `T` values.
-pub(crate) unsafe fn validate_const_slice<'a, T>(
-    ptr: *const T,
-    len: usize,
-    name: &str,
-    diag_out: *mut OxidizeDiagnosticBuffer,
-) -> Result<&'a [T], OxidizeStatus> {
-    let _ = name;
-    validate_raw_slice_meta(ptr, len, SliceLengthPolicy::NonEmpty, false, diag_out)?;
-    // SAFETY: Non-null, aligned, and within `isize::MAX` byte bounds; caller guarantees readable memory.
-    Ok(unsafe { raw_const_slice(ptr, len) })
-}
-
 /// Validates a raw mut pointer and length before constructing a mutable Rust slice.
 ///
 /// # Safety
@@ -390,17 +374,4 @@ pub(crate) unsafe fn validate_mut_slice<'a, T>(
     unsafe { check_spans_disjoint(&[], &outputs, diag_out) }?;
     // SAFETY: Non-null, aligned, within `isize::MAX` byte bounds, and disjoint from `diag_out`.
     Ok(unsafe { raw_mut_slice(ptr, len) })
-}
-
-/// Validates a raw mutable output pointer to a single scalar or struct `T`.
-///
-/// # Safety
-/// When `ptr` is non-null, it must be valid for writes of a single `T`.
-pub(crate) unsafe fn validate_out_ptr<'a, T>(
-    ptr: *mut T,
-    diag_out: *mut OxidizeDiagnosticBuffer,
-) -> Result<&'a mut T, OxidizeStatus> {
-    validate_out_ptr_meta(ptr, diag_out)?;
-    // SAFETY: Non-null and properly aligned; caller guarantees valid writable memory.
-    Ok(unsafe { &mut *ptr })
 }

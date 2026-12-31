@@ -201,6 +201,50 @@ fn test_build_batched_security_test_args_uses_single_command() {
     );
 }
 
+#[test]
+fn test_ffi_boundary_invariant_gate_passes_workspace_and_rejects_unguarded_entrypoints() {
+    let ws_root = crate::workspace_root_dir();
+    let count = ffi_boundary::check_ffi_boundary_invariants(&ws_root)
+        .expect("workspace oxidize_ffi entrypoints must satisfy FFI boundary invariants");
+    assert!(
+        count >= 17,
+        "Expected at least 17 guarded extern \"C\" OxidizeStatus entrypoints, got {count}"
+    );
+
+    let temp = TempTestDir::new("ffi_boundary_gate_reject");
+    let ffi_src = temp.join("crates/04_bindings/oxidize_ffi/src");
+    fs::create_dir_all(&ffi_src).unwrap();
+    fs::write(
+        ffi_src.join("bad.rs"),
+        r#"
+pub unsafe extern "C" fn oxidize_unguarded(
+    diag_out: *mut OxidizeDiagnosticBuffer,
+) -> OxidizeStatus {
+    let _ = diag_out;
+    OxidizeStatus::Ok
+}
+"#,
+    )
+    .unwrap();
+    let errs = ffi_boundary::check_ffi_boundary_invariants(&temp).unwrap_err();
+    assert!(errs.iter().any(|e| e.contains("catch_ffi_panic")));
+    assert!(errs.iter().any(|e| e.contains("check_spans_disjoint")));
+
+    fs::write(
+        ffi_src.join("bad.rs"),
+        r#"
+pub(crate) unsafe fn validate_const_slice() {}
+"#,
+    )
+    .unwrap();
+    let legacy_errs = ffi_boundary::check_ffi_boundary_invariants(&temp).unwrap_err();
+    assert!(
+        legacy_errs
+            .iter()
+            .any(|e| e.contains("validate_const_slice"))
+    );
+}
+
 #[cfg(all(not(target_arch = "wasm32"), not(feature = "advisories")))]
 #[test]
 fn test_static_only_check_security_fails_closed_without_skip_network() {
