@@ -72,7 +72,7 @@ fn dijkstra_weighted_source(
     graph: CsrView<'_, f64>,
     s: usize,
     st: &mut WeightedBrandesScratch<'_>,
-) -> usize {
+) -> Result<usize, GraphError> {
     st.dist.fill(f64::INFINITY);
     st.pred_head.fill(NO_VERTEX);
     st.sigma.fill(0.0);
@@ -97,13 +97,18 @@ fn dijkstra_weighted_source(
                 continue;
             }
             let cand = dv + weight;
+            if !cand.is_finite() {
+                return Err(GraphError::NumericalInstability {
+                    reason: "weighted Brandes path distance overflowed finite f64 range",
+                });
+            }
             let dw = st.dist[w];
             let tol = if dw.is_infinite() {
                 0.0
             } else {
                 WEIGHT_TIE_TOL * cand.max(dw)
             };
-            if dw.is_infinite() || cand + tol < dw {
+            if dw.is_infinite() || dw - cand > tol {
                 st.dist[w] = cand;
                 st.sigma[w] = st.sigma[v];
                 st.pred_node[pred_len] = v;
@@ -111,7 +116,7 @@ fn dijkstra_weighted_source(
                 st.pred_head[w] = pred_len;
                 pred_len += 1;
                 st.heap.push_or_decrease(w, cand);
-            } else if cand.is_finite() && (cand - dw).abs() <= tol {
+            } else if (cand - dw).abs() <= tol {
                 st.sigma[w] += st.sigma[v];
                 st.pred_node[pred_len] = v;
                 st.pred_next[pred_len] = st.pred_head[w];
@@ -120,7 +125,7 @@ fn dijkstra_weighted_source(
             }
         }
     }
-    sp
+    Ok(sp)
 }
 
 fn accumulate_dependencies(
@@ -311,7 +316,7 @@ pub fn brandes_betweenness_weighted_into(
     };
 
     for s in 0..n {
-        let sp = dijkstra_weighted_source(graph, s, &mut scratch);
+        let sp = dijkstra_weighted_source(graph, s, &mut scratch)?;
         let preds = PredPool {
             head: scratch.pred_head,
             node: scratch.pred_node,

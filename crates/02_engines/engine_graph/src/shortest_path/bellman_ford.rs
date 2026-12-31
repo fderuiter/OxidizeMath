@@ -19,7 +19,7 @@ fn relax_all_edges(
     n: usize,
     dist: &mut [f64],
     parent: &mut [usize],
-) -> bool {
+) -> Result<bool, GraphError> {
     let mut changed = false;
     for u in 0..n {
         let du = dist[u];
@@ -29,6 +29,11 @@ fn relax_all_edges(
         let (cols, vals) = graph.row_entries(u);
         for (&v, &w) in cols.iter().zip(vals.iter()) {
             let cand = du + w;
+            if !cand.is_finite() {
+                return Err(GraphError::NumericalInstability {
+                    reason: "Bellman-Ford path distance overflowed finite f64 range",
+                });
+            }
             if cand < dist[v] {
                 dist[v] = cand;
                 parent[v] = u;
@@ -36,7 +41,7 @@ fn relax_all_edges(
             }
         }
     }
-    changed
+    Ok(changed)
 }
 
 /// Computes single-source shortest paths $d(s, v)$ allowing negative edge weights via Bellman-Ford
@@ -72,11 +77,11 @@ pub fn bellman_ford_into(
     dist[source] = 0.0;
 
     for _ in 0..n.saturating_sub(1) {
-        if !relax_all_edges(graph, n, dist, parent) {
+        if !relax_all_edges(graph, n, dist, parent)? {
             return Ok(());
         }
     }
-    if relax_all_edges(graph, n, dist, parent) {
+    if relax_all_edges(graph, n, dist, parent)? {
         return Err(GraphError::NegativeCycle);
     }
     Ok(())

@@ -205,4 +205,21 @@ mod tests {
             Err(GraphTheoryError::NegativeCycle)
         ));
     }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_bellman_ford_rejects_extreme_negative_cycle_overflow() {
+        let mut g = DiGraph::<(), f64>::new();
+        let n0 = g.add_node(());
+        let n1 = g.add_node(());
+        let n2 = g.add_node(());
+        g.add_edge(n0, n1, -1e308);
+        g.add_edge(n1, n2, -1e308);
+        g.add_edge(n2, n0, -1e308);
+
+        assert!(matches!(
+            bellman_ford(&g, n0),
+            Err(GraphTheoryError::InvalidWeight { .. })
+        ));
+    }
 }

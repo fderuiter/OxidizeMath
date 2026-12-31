@@ -141,3 +141,71 @@ fn weighted_brandes_distinguishes_tiny_weight_paths_at_1e_13_scale() {
     assert!((btw[1] - 1.0).abs() < 1e-12, "btw = {btw:?}");
     assert!(btw[2].abs() < 1e-12);
 }
+
+#[test]
+fn bellman_ford_and_floyd_warshall_reject_extreme_negative_cycle_overflow() {
+    let g = build_directed_csr(3, &[(0, 1, -1e308), (1, 2, -1e308), (2, 0, -1e308)]).unwrap();
+    let mut arena = OwnedByteArena::with_capacity(512);
+    let (mut dist, mut parent) = ([0.0; 3], [0; 3]);
+    let mut fw = [0.0; 9];
+
+    assert!(matches!(
+        bellman_ford_into(g.as_view(), 0, &mut dist, &mut parent, &mut arena),
+        Err(GraphError::NumericalInstability { .. })
+    ));
+    assert!(matches!(
+        apsp_floyd_warshall_into(g.as_view(), &mut fw, &mut arena),
+        Err(GraphError::NumericalInstability { .. })
+    ));
+}
+
+#[test]
+fn min_cost_flow_rejects_extreme_negative_cycle_and_cost_overflow() {
+    let neg_cap = build_directed_csr(3, &[(0, 1, 1.0), (1, 2, 1.0), (2, 0, 1.0)]).unwrap();
+    let neg_costs = [-1e308, -1e308, -1e308];
+    let mut arena = OwnedByteArena::with_capacity(min_cost_flow_workspace_bytes(3, 3) + 512);
+    assert!(matches!(
+        min_cost_max_flow_into(neg_cap.as_view(), &neg_costs, 0, 2, None, &mut arena),
+        Err(GraphError::NumericalInstability { .. })
+    ));
+
+    let pos_cap = build_directed_csr(3, &[(0, 1, 1.0), (1, 2, 1.0)]).unwrap();
+    let pos_costs = [1e308, 1e308];
+    assert!(matches!(
+        min_cost_max_flow_into(pos_cap.as_view(), &pos_costs, 0, 2, None, &mut arena),
+        Err(GraphError::NumericalInstability { .. })
+    ));
+}
+
+#[test]
+fn weighted_brandes_rejects_overflow_and_preserves_near_max_symmetry() {
+    let overflow_diamond = build_directed_csr(
+        4,
+        &[(0, 1, 1e308), (1, 2, 1e308), (0, 3, 1e308), (3, 2, 1e308)],
+    )
+    .unwrap();
+    let mut arena =
+        OwnedByteArena::with_capacity(brandes_weighted_workspace_bytes(4, overflow_diamond.nnz()));
+    let mut btw = [0.0; 4];
+    assert!(matches!(
+        brandes_betweenness_weighted_into(
+            overflow_diamond.as_view(),
+            false,
+            false,
+            &mut btw,
+            &mut arena
+        ),
+        Err(GraphError::NumericalInstability { .. })
+    ));
+
+    // Finite symmetric diamond near f64::MAX (path sum = 0.8 * f64::MAX < f64::MAX).
+    let w = 0.4 * f64::MAX;
+    let finite_diamond =
+        build_directed_csr(4, &[(0, 1, w), (1, 2, w), (0, 3, w), (3, 2, w)]).unwrap();
+    brandes_betweenness_weighted_into(finite_diamond.as_view(), false, false, &mut btw, &mut arena)
+        .unwrap();
+    assert!(btw[0].abs() < 1e-12);
+    assert!((btw[1] - 0.5).abs() < 1e-12, "btw = {btw:?}");
+    assert!(btw[2].abs() < 1e-12);
+    assert!((btw[3] - 0.5).abs() < 1e-12, "btw = {btw:?}");
+}
