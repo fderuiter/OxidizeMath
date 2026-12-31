@@ -10,6 +10,8 @@ use engine_diffeq::{
 use math_scalars::mat_idx;
 use verified_engine::engine::VerifiedEngine;
 
+mod dae_startup;
+
 /// Finite-time blowup ODE: y' = y^2, y(0) = 1 => y(t) = 1 / (1 - t).
 struct BlowupOde;
 
