@@ -492,3 +492,6 @@ fn test_factored_lu_and_qr_reject_out_of_bounds_permutations() {
         0.0
     );
 }
+
+#[path = "tests/f32_rescaling.rs"]
+mod f32_rescaling;
