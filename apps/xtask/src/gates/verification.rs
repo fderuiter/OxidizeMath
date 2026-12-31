@@ -1,6 +1,6 @@
 use super::{resolve_target_dir, run_cmd_in_dir_with_env, workspace_root};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Once;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum VerificationMode {
@@ -10,10 +10,10 @@ pub(crate) enum VerificationMode {
     ScientificAdvisories,
 }
 
-static STATIC_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
-static ADVISORIES_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
-static SCIENTIFIC_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
-static SCIENTIFIC_ADVISORIES_VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
+static STATIC_VERIFICATION_BUILT: Once = Once::new();
+static ADVISORIES_VERIFICATION_BUILT: Once = Once::new();
+static SCIENTIFIC_VERIFICATION_BUILT: Once = Once::new();
+static SCIENTIFIC_ADVISORIES_VERIFICATION_BUILT: Once = Once::new();
 
 pub(crate) fn unified_verification_bin_for_mode(
     target_dir: &Path,
@@ -87,13 +87,13 @@ pub(crate) fn ensure_verification_built_in_mode(
     target_dir: &Path,
     mode: VerificationMode,
 ) -> PathBuf {
-    let built_flag = match mode {
+    let built_once = match mode {
         VerificationMode::Static => &STATIC_VERIFICATION_BUILT,
         VerificationMode::Advisories => &ADVISORIES_VERIFICATION_BUILT,
         VerificationMode::Scientific => &SCIENTIFIC_VERIFICATION_BUILT,
         VerificationMode::ScientificAdvisories => &SCIENTIFIC_ADVISORIES_VERIFICATION_BUILT,
     };
-    if !built_flag.swap(true, Ordering::SeqCst) {
+    built_once.call_once(|| {
         let target_str = target_dir.to_string_lossy();
         run_cmd_in_dir_with_env(
             "cargo",
@@ -101,7 +101,7 @@ pub(crate) fn ensure_verification_built_in_mode(
             build_dir,
             &[("CARGO_TARGET_DIR", target_str.as_ref())],
         );
-    }
+    });
     unified_verification_bin_for_mode(target_dir, mode)
 }
 

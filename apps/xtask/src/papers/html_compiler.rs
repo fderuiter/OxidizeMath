@@ -1,16 +1,16 @@
 //! Deterministic pure-Rust LaTeX-to-HTML5 + Presentation MathML compiler.
 //!
 //! Compiles `papers/*.tex` manuscripts with resolved `papers/references.bib` citations
-//! and lazy same-origin WebAssembly simulation sandboxes into `papers/output/html/`
-//! and `docs/papers/`. Zero external crate dependencies.
+//! and lazy same-origin WebAssembly simulation sandboxes into `papers/output/html/`,
+//! `papers/output/pages-html/`, and `docs/papers/`. Zero external crate dependencies.
 
 use super::bib_parser::{BibEntry, parse_bibtex};
 use super::html_inline::{
     CompileState, render_inline, render_references_section, take_balanced_until_brace,
 };
 use super::index_html::{
-    encode_uri_component, escape_html, extract_latex_command, extract_latex_environment_raw,
-    format_title_from_stem,
+    IndexTarget, encode_uri_component, escape_html, extract_latex_command,
+    extract_latex_environment_raw, format_title_from_stem,
 };
 use super::latex_macros::{
     expand_zero_arg_macros, extract_document_body, parse_zero_arg_newcommands, strip_latex_comments,
@@ -25,8 +25,23 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const PAPER_HTML_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'";
+const HOSTED_MATH_EXPLORER_URL: &str = "https://fderuiter.github.io/OxidizeMath/index.html";
 
-/// Compiles all `tex_files` to HTML5 + MathML into `output_dir/html` and `docs_papers_dir`.
+fn init_html_output_dir(dir: &Path) -> Result<(), String> {
+    fs::create_dir_all(dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))?;
+    fs::write(dir.join("paper-embed.js"), PAPER_EMBED_JS)
+        .map_err(|e| format!("Failed to write {}/paper-embed.js: {e}", dir.display()))
+}
+
+fn nav_links_for_target(target: IndexTarget) -> (&'static str, &'static str) {
+    match target {
+        IndexTarget::GitHubPages => ("./index.html", "../index.html"),
+        IndexTarget::Archive => ("../index.html", HOSTED_MATH_EXPLORER_URL),
+    }
+}
+
+/// Compiles all `tex_files` to HTML5 + MathML into `output_dir/html` (archive links),
+/// `output_dir/pages-html` (GitHub Pages links), and `docs_papers_dir` (GitHub Pages links).
 pub(super) fn compile_all_papers_html(
     papers_dir: &Path,
     tex_files: &[PathBuf],
@@ -38,28 +53,26 @@ pub(super) fn compile_all_papers_html(
     let bib = parse_bibtex(&bib_raw);
 
     let html_out = output_dir.join("html");
-    fs::create_dir_all(&html_out)
-        .map_err(|e| format!("Failed to create {}: {e}", html_out.display()))?;
-    fs::write(html_out.join("paper-embed.js"), PAPER_EMBED_JS)
-        .map_err(|e| format!("Failed to write paper-embed.js: {e}"))?;
-
+    let pages_html_out = output_dir.join("pages-html");
+    init_html_output_dir(&html_out)?;
+    init_html_output_dir(&pages_html_out)?;
     if let Some(docs_dir) = docs_papers_dir {
-        fs::create_dir_all(docs_dir)
-            .map_err(|e| format!("Failed to create {}: {e}", docs_dir.display()))?;
-        fs::write(docs_dir.join("paper-embed.js"), PAPER_EMBED_JS)
-            .map_err(|e| format!("Failed to write docs paper-embed.js: {e}"))?;
+        init_html_output_dir(docs_dir)?;
     }
 
     for tex_path in tex_files {
         let stem = super::validate_tex_input_path(tex_path)?;
         let content = fs::read_to_string(tex_path)
             .map_err(|e| format!("Failed to read {}: {e}", tex_path.display()))?;
-        let html = compile_tex_to_html(&stem, &content, &bib);
         let file_name = format!("{stem}.html");
-        fs::write(html_out.join(&file_name), &html)
+        let archive_html = compile_tex_to_html(&stem, &content, &bib, IndexTarget::Archive);
+        let pages_html = compile_tex_to_html(&stem, &content, &bib, IndexTarget::GitHubPages);
+        fs::write(html_out.join(&file_name), &archive_html)
             .map_err(|e| format!("Failed to write {file_name}: {e}"))?;
+        fs::write(pages_html_out.join(&file_name), &pages_html)
+            .map_err(|e| format!("Failed to write pages-html {file_name}: {e}"))?;
         if let Some(docs_dir) = docs_papers_dir {
-            fs::write(docs_dir.join(&file_name), &html)
+            fs::write(docs_dir.join(&file_name), &pages_html)
                 .map_err(|e| format!("Failed to write docs {file_name}: {e}"))?;
         }
     }
@@ -71,6 +84,7 @@ pub(super) fn compile_tex_to_html(
     stem: &str,
     latex: &str,
     bib: &BTreeMap<String, BibEntry>,
+    target: IndexTarget,
 ) -> String {
     let stripped = strip_latex_comments(latex);
     let title =
@@ -84,6 +98,12 @@ pub(super) fn compile_tex_to_html(
 
     let body_src = expand_zero_arg_macros(extract_document_body(&stripped), &preamble_macros);
     let mut state = CompileState::new(bib);
+    let abstract_html = abstract_raw.map(|abs| {
+        format!(
+            "<section class=\"abstract-box\" aria-label=\"Abstract\"><h2>Abstract</h2><p>{}</p></section>",
+            render_inline(&abs, &mut state)
+        )
+    });
     let body_html = render_body_blocks(&body_src, &mut state);
 
     let fallback_sim_html = if state.sim_count == 0 {
@@ -94,12 +114,6 @@ pub(super) fn compile_tex_to_html(
     };
 
     let refs_html = render_references_section(&state);
-    let abstract_html = abstract_raw.map(|abs| {
-        format!(
-            "<section class=\"abstract-box\" aria-label=\"Abstract\"><h2>Abstract</h2><p>{}</p></section>",
-            render_inline(&abs, &mut state)
-        )
-    });
 
     assemble_html_document(
         stem,
@@ -110,6 +124,7 @@ pub(super) fn compile_tex_to_html(
         &body_html,
         &fallback_sim_html,
         &refs_html,
+        target,
     )
 }
 
@@ -123,11 +138,13 @@ fn assemble_html_document(
     body_html: &str,
     fallback_sim_html: &str,
     refs_html: &str,
+    target: IndexTarget,
 ) -> String {
     let esc_title = escape_html(title);
     let esc_author = escape_html(author);
     let esc_date = escape_html(date);
     let enc_stem = escape_html(&encode_uri_component(stem));
+    let (catalog_href, explorer_href) = nav_links_for_target(target);
     let date_part = if esc_date.is_empty() || esc_date.contains("\\today") {
         String::new()
     } else {
@@ -150,8 +167,8 @@ fn assemble_html_document(
   <div id="paper-a11y-status" class="sr-only" role="status" aria-live="polite"></div>
   <div class="page">
     <nav class="top-nav" aria-label="Paper navigation">
-      <a class="nav-link" href="./index.html">&larr; Papers Catalog</a>
-      <a class="nav-link" href="../index.html">Launch Full Math Explorer</a>
+      <a class="nav-link" href="{catalog_href}">&larr; Papers Catalog</a>
+      <a class="nav-link" href="{explorer_href}">Launch Full Math Explorer</a>
       <a class="nav-link" href="../{enc_stem}.pdf" target="_blank" rel="noopener">Download PDF</a>
       <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath/blob/main/papers/{enc_stem}.tex" target="_blank" rel="noopener noreferrer">View LaTeX Source</a>
       <a class="nav-link" href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
