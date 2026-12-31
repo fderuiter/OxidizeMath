@@ -297,6 +297,11 @@ fn solve_bellman_ford_via_engine(
         Err(engine_graph::GraphError::NegativeCycle) => {
             return Err(GraphTheoryError::NegativeCycle);
         }
+        Err(engine_graph::GraphError::NumericalInstability { .. }) => {
+            return Err(GraphTheoryError::InvalidWeight {
+                value: f64::INFINITY,
+            });
+        }
         Err(_) => return Err(GraphTheoryError::InvalidWeight { value: f64::NAN }),
     }
     let mut distances = HashMap::with_capacity(n);

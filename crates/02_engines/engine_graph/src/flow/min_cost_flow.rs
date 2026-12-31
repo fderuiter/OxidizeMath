@@ -101,6 +101,11 @@ impl CostResidualNet<'_> {
                     if self.cap[e] > FLOW_EPS {
                         let v = self.to[e];
                         let cand = pi[u] + self.cost[e];
+                        if !cand.is_finite() {
+                            return Err(GraphError::NumericalInstability {
+                                reason: "min-cost flow potential overflowed finite f64 range",
+                            });
+                        }
                         if cand + 1e-14 < pi[v] {
                             if iter + 1 == n {
                                 return Err(GraphError::NegativeCycle);
@@ -140,7 +145,7 @@ impl CostResidualNet<'_> {
         pi: &[f64],
         path: &mut PathScratch<'_>,
         heap: &mut IndexedMinHeap<'_>,
-    ) -> bool {
+    ) -> Result<bool, GraphError> {
         path.dist[..n].fill(f64::INFINITY);
         path.prev_node[..n].fill(NO_VERTEX);
         path.prev_edge[..n].fill(NO_VERTEX);
@@ -157,8 +162,13 @@ impl CostResidualNet<'_> {
             while e != NO_VERTEX {
                 if self.cap[e] > FLOW_EPS {
                     let v = self.to[e];
-                    let rc = (self.cost[e] + pi[u] - pi[v]).max(0.0);
-                    let cand = du + rc;
+                    let raw_rc = self.cost[e] + pi[u] - pi[v];
+                    let cand = du + raw_rc.max(0.0);
+                    if !raw_rc.is_finite() || !cand.is_finite() {
+                        return Err(GraphError::NumericalInstability {
+                            reason: "min-cost flow reduced cost or distance overflowed finite f64 range",
+                        });
+                    }
                     if cand + 1e-14 < path.dist[v] {
                         path.dist[v] = cand;
                         path.prev_node[v] = u;
@@ -169,7 +179,7 @@ impl CostResidualNet<'_> {
                 e = self.next[e];
             }
         }
-        path.dist[sink].is_finite()
+        Ok(path.dist[sink].is_finite())
     }
 
     fn augment_along_path(
@@ -286,11 +296,17 @@ pub fn min_cost_max_flow_into(
     let mut total_flow = 0.0_f64;
     let mut total_cost = 0.0_f64;
     while total_flow + FLOW_EPS < limit
-        && net.shortest_augmenting_path(n, source, sink, pi, &mut path, &mut heap)
+        && net.shortest_augmenting_path(n, source, sink, pi, &mut path, &mut heap)?
     {
         for (p, &d) in pi.iter_mut().zip(path.dist.iter()) {
             if d.is_finite() {
-                *p += d;
+                let next_p = *p + d;
+                if !next_p.is_finite() {
+                    return Err(GraphError::NumericalInstability {
+                        reason: "min-cost flow potential update overflowed finite f64 range",
+                    });
+                }
+                *p = next_p;
             }
         }
         let rem = limit - total_flow;
