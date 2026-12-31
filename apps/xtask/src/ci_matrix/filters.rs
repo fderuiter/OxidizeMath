@@ -87,6 +87,9 @@ const BINDINGS_EXACT_PATHS: &[&str] = &[
     "apps/xtask/src/bindings_abi.rs",
     "scripts/ci/package_c_ffi.sh",
     "scripts/ci/package_python_wheel.sh",
+    "scripts/ci/pip_install_locked.sh",
+    "scripts/ci/requirements-wheel.txt",
+    "scripts/ci/requirements-lint.txt",
 ];
 
 const BINDINGS_PREFIXES: &[&str] = &[
@@ -107,6 +110,7 @@ const WASM_EXACT_PATHS: &[&str] = &[
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
+    "biome.json",
     ".github/workflows/ci.yml",
     ".github/workflows/ci-wasm.yml",
     "scripts/verify_wasm_budget.sh",
@@ -118,6 +122,13 @@ const WASM_EXACT_PATHS: &[&str] = &[
     "scripts/wasm_test_runner.py",
     "scripts/web_test_common.py",
     "scripts/ci/package_wasm_sdk.sh",
+    "scripts/ci/lint_wasm_sdk_js.sh",
+    "scripts/ci/install_pinned_binary.sh",
+    "scripts/ci/install_brotli_cli.sh",
+    "scripts/ci/brotli_cli.py",
+    "scripts/ci/pip_install_locked.sh",
+    "scripts/ci/requirements-brotli.txt",
+    "scripts/ci/requirements-playwright.txt",
 ];
 
 const WASM_PREFIXES: &[&str] = &[
@@ -126,6 +137,7 @@ const WASM_PREFIXES: &[&str] = &[
     "scripts/wasm_runner/",
     ".cargo/",
     ".github/actions/cargo-cache/",
+    ".github/actions/ci-binary-cache/",
     ".github/actions/ci-tool-cache/",
     ".github/actions/setup-playwright/",
     ".github/actions/setup-rust-env/",
