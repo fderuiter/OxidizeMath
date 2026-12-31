@@ -483,6 +483,8 @@ mod pinning;
 #[cfg(test)]
 mod policy_tests;
 #[cfg(test)]
+mod release_cut_contract_tests;
+#[cfg(test)]
 mod reusable_caller_tests;
 #[cfg(test)]
 mod size_tests;
