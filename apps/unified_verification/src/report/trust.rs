@@ -12,7 +12,7 @@ use std::fs;
 use std::path::Path;
 
 pub const TRUST_FILE_NAME: &str = "verification_trust.json";
-pub const DEFAULT_OUTPUT_CERT_REL: &str = "target/verification/Verification_Certificate.json";
+pub const DEFAULT_OUTPUT_REPORT_REL: &str = "target/verification/Verification_Certificate.json";
 pub const INTERVAL_PARITY_REL_EPSILON: f64 = 2e-15;
 const MAX_INTERVAL_WIDTH_BUDGET: f64 = 1e-11;
 

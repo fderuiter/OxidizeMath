@@ -1,6 +1,6 @@
 use super::IntegrityReport;
 use super::certificate::{
-    parse_certificate_strict_keys, validate_certificate_bounds, write_certificate_only_with_mode,
+    parse_report_strict_keys, validate_certificate_bounds, write_certificate_only_with_mode,
 };
 #[cfg(not(target_arch = "wasm32"))]
 use oxidize_traceability::traceability::verify_certificate_artifact_digests;
@@ -364,7 +364,7 @@ fn load_integrity_report(path: &Path) -> Option<IntegrityReport> {
             return None;
         }
     };
-    match parse_certificate_strict_keys(&raw, path) {
+    match parse_report_strict_keys(&raw, path) {
         Ok(r) => Some(r),
         Err(errs) => {
             for e in errs {
