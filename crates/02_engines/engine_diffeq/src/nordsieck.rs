@@ -117,6 +117,7 @@ pub(crate) fn nordsieck_commit_step<T: Scalar>(
     initialized: &mut bool,
     order: &mut usize,
     max_order: usize,
+    allow_order_increase: bool,
     last_dt: &mut T,
     d: usize,
     req: usize,
@@ -148,7 +149,7 @@ pub(crate) fn nordsieck_commit_step<T: Scalar>(
         corr[i] = y_curr[i] - y_pred[i];
     }
     nordsieck_correct(history, corr, d, *order);
-    if *order < max_order {
+    if allow_order_increase && *order < max_order {
         nordsieck_seed_next_order(history, corr, d, *order);
         *order += 1;
     }

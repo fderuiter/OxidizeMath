@@ -343,6 +343,7 @@ impl<T: Scalar> BdfStepper<T> {
             &mut self.initialized,
             &mut self.order,
             self.max_order,
+            true,
             &mut self.last_dt,
             d,
             req,
