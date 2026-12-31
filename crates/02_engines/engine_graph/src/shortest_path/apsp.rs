@@ -36,7 +36,11 @@ pub fn apsp_dijkstra_workspace_bytes(num_nodes: usize) -> usize {
     }
 }
 
-fn floyd_warshall_relax_pivot(mat: &mut MatrixViewMut<'_, f64>, n: usize, k: usize) {
+fn floyd_warshall_relax_pivot(
+    mat: &mut MatrixViewMut<'_, f64>,
+    n: usize,
+    k: usize,
+) -> Result<(), GraphError> {
     for i in 0..n {
         let dik = mat[RowCol::new(i, k)];
         if !dik.is_finite() {
@@ -48,12 +52,18 @@ fn floyd_warshall_relax_pivot(mat: &mut MatrixViewMut<'_, f64>, n: usize, k: usi
                 continue;
             }
             let cand = dik + dkj;
+            if !cand.is_finite() {
+                return Err(GraphError::NumericalInstability {
+                    reason: "Floyd-Warshall path distance overflowed finite f64 range",
+                });
+            }
             let cell = &mut mat[RowCol::new(i, j)];
             if cand < *cell {
                 *cell = cand;
             }
         }
     }
+    Ok(())
 }
 
 /// Computes All-Pairs Shortest Path distances $D_{ij} = \min_{P: i \rightsquigarrow j} w(P)$ via
@@ -98,7 +108,7 @@ pub fn apsp_floyd_warshall_into(
         }
     }
     for k in 0..n {
-        floyd_warshall_relax_pivot(&mut mat, n, k);
+        floyd_warshall_relax_pivot(&mut mat, n, k)?;
     }
     for i in 0..n {
         if mat[RowCol::new(i, i)] < 0.0 {
