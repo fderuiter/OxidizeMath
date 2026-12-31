@@ -13,17 +13,16 @@ fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {
 
 impl TailRiskDrawdownTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
-        let panel_id = egui::Id::new("tail_risk_controls");
+        let panel_id = egui::Id::unique("tail_risk_controls");
         let max_w = (ui.available_width() - 72.0).clamp(160.0, 520.0);
         let default_w = 275.0_f32.min(max_w);
-        let target_w = egui::containers::panel::PanelState::load(ui.ctx(), panel_id)
-            .map(|s| s.rect.width())
-            .unwrap_or(default_w)
+        let target_w = crate::framework::load_panel_rect(ui, panel_id)
+            .map_or(default_w, |rect| rect.width())
             .clamp(160.0, max_w);
-        let side_out = egui::SidePanel::left(panel_id)
+        let side_out = egui::Panel::left(panel_id)
             .resizable(false)
-            .exact_width(target_w)
-            .show_inside(ui, |ui| {
+            .exact_size(target_w)
+            .show(ui, |ui| {
                 let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                     if self.render_controls(ui) {
                         self.recompute();
@@ -50,7 +49,7 @@ impl TailRiskDrawdownTool {
             },
         );
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
             let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 self.render_summary_banner(ui, &palette);

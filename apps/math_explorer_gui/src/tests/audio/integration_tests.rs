@@ -216,8 +216,10 @@ fn test_framework_default_muted_and_20ms_divergence_pause_webgl_guards() {
     assert!(fw.is_audio_muted(), "SimulationFramework must boot muted");
     assert!(!fw.audio_controller_mut().has_audio_context());
 
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "chaos"));
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            eframe::egui::CentralPanel::default().show(root_ui, |ui| fw.show_inside(ui, "chaos"))
+        });
     });
     assert!(
         fw.is_audio_muted(),
@@ -235,8 +237,10 @@ fn test_framework_default_muted_and_20ms_divergence_pause_webgl_guards() {
     );
 
     fw.recovery.is_diverged = true;
-    let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "chaos"));
+    let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            eframe::egui::CentralPanel::default().show(root_ui, |ui| fw.show_inside(ui, "chaos"))
+        });
     });
     assert!(fw.is_audio_muted(), "Divergence must auto-mute immediately");
     assert_eq!(

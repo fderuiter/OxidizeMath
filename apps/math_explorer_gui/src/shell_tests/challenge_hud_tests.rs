@@ -79,16 +79,17 @@ fn test_kelly_challenge_completes_and_announces_once_via_live_region() {
         .try_load_state(overbet_state)
         .expect("loads overbet state");
 
-    ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("aria_live_dispatched")));
+    ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("aria_live_dispatched")));
     assert_eq!(fw.evaluate_challenge_predicates(Some(&ctx)), Some(true));
-    let msg: Option<String> = ctx.data(|d| d.get_temp(egui::Id::new("aria_live_message")));
+    let msg: Option<String> = ctx.data(|d| d.get_temp(egui::Id::unique("aria_live_message")));
     assert!(msg
         .as_deref()
         .is_some_and(|m| m.contains("Kelly Ruin Trap")));
 
-    ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("aria_live_dispatched")));
+    ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("aria_live_dispatched")));
     assert_eq!(fw.evaluate_challenge_predicates(Some(&ctx)), Some(true));
-    let dispatched: Option<bool> = ctx.data(|d| d.get_temp(egui::Id::new("aria_live_dispatched")));
+    let dispatched: Option<bool> =
+        ctx.data(|d| d.get_temp(egui::Id::unique("aria_live_dispatched")));
     assert_eq!(dispatched, None);
 }
 
@@ -101,23 +102,24 @@ fn test_story_transitions_announce_each_step_once_and_pause_on_diverged() {
     let mut fw = SimulationFramework::new("fluid_dynamics");
     fw.launch_story(story, 0).expect("launches step 0");
 
-    ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("aria_live_dispatched")));
+    ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("aria_live_dispatched")));
     fw.flush_hud_announcements(&ctx);
-    let first_msg: Option<String> = ctx.data(|d| d.get_temp(egui::Id::new("aria_live_message")));
+    let first_msg: Option<String> = ctx.data(|d| d.get_temp(egui::Id::unique("aria_live_message")));
     assert!(first_msg
         .as_deref()
         .is_some_and(|m| m.contains("step 1 of 3")));
 
-    ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("aria_live_dispatched")));
+    ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("aria_live_dispatched")));
     fw.flush_hud_announcements(&ctx);
     assert_eq!(
-        ctx.data(|d| d.get_temp::<bool>(egui::Id::new("aria_live_dispatched"))),
+        ctx.data(|d| d.get_temp::<bool>(egui::Id::unique("aria_live_dispatched"))),
         None
     );
 
     fw.step_story(1).expect("advances to step 1");
     fw.flush_hud_announcements(&ctx);
-    let second_msg: Option<String> = ctx.data(|d| d.get_temp(egui::Id::new("aria_live_message")));
+    let second_msg: Option<String> =
+        ctx.data(|d| d.get_temp(egui::Id::unique("aria_live_message")));
     assert!(second_msg
         .as_deref()
         .is_some_and(|m| m.contains("step 2 of 3")));
@@ -195,7 +197,8 @@ fn test_starter_gallery_filter_tabs_render_stories_and_challenges() {
         StarterGalleryTab::GuidedStories,
         StarterGalleryTab::Challenges,
     ] {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen_rect),
                 ..Default::default()
@@ -203,7 +206,7 @@ fn test_starter_gallery_filter_tabs_render_stories_and_challenges() {
             |egui_ctx| {
                 egui_ctx.data_mut(|d| {
                     d.insert_temp(
-                        egui::Id::new(("game_theory", "starter_gallery_active_tab")),
+                        egui::Id::unique(("game_theory", "starter_gallery_active_tab")),
                         tab_mode,
                     );
                 });

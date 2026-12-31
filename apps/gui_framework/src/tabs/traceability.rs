@@ -449,7 +449,7 @@ impl ExplorerTab for TraceabilityTab {
             ui.ctx().request_repaint();
         }
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.render_portal_toolbar(ui);
             match self.state.clone() {
                 TraceabilityScanState::Scanning => {

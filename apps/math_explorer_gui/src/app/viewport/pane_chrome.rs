@@ -149,7 +149,8 @@ fn render_pane_header_layout_actions(
     }
     let labels = app.viewport_layout.pane_labels();
     header_ui.push_id(("pane_quad_ops", pane_idx), |ops_ui| {
-        ops_ui.menu_button("⇄", |menu_ui| {
+        let ops_btn = egui::Button::new("⇄").min_size(egui::vec2(24.0, 24.0));
+        egui::containers::menu::MenuButton::from_button(ops_btn).ui(ops_ui, |menu_ui| {
             render_quad_ops_menu(app, ctx, menu_ui, pane_idx, labels);
         });
         if header_width >= 360.0
@@ -426,10 +427,13 @@ pub(super) fn render_pane_content(
 
     let assigned_tab_idx = app.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(focus::CURRENT_RENDERING_PANE_KEY), pane_idx);
-        d.insert_temp(egui::Id::new(CURRENT_PANE_RECT_KEY), content_rect);
         d.insert_temp(
-            egui::Id::new(("pane_assigned_tab_idx", pane_idx)),
+            egui::Id::unique(focus::CURRENT_RENDERING_PANE_KEY),
+            pane_idx,
+        );
+        d.insert_temp(egui::Id::unique(CURRENT_PANE_RECT_KEY), content_rect);
+        d.insert_temp(
+            egui::Id::unique(("pane_assigned_tab_idx", pane_idx)),
             assigned_tab_idx,
         );
     });
@@ -447,8 +451,8 @@ pub(super) fn render_pane_content(
     egui_plot::clear_last_plot_datasets(ctx);
     crate::reflective_ui::slider::merge_pane_sweep_flags(ctx, pane_idx);
     ctx.data_mut(|d| {
-        d.remove::<usize>(egui::Id::new(focus::CURRENT_RENDERING_PANE_KEY));
-        d.remove::<egui::Rect>(egui::Id::new(CURRENT_PANE_RECT_KEY));
-        d.remove::<usize>(egui::Id::new(("pane_assigned_tab_idx", pane_idx)));
+        d.remove::<usize>(egui::Id::unique(focus::CURRENT_RENDERING_PANE_KEY));
+        d.remove::<egui::Rect>(egui::Id::unique(CURRENT_PANE_RECT_KEY));
+        d.remove::<usize>(egui::Id::unique(("pane_assigned_tab_idx", pane_idx)));
     });
 }

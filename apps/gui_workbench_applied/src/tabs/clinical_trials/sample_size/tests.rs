@@ -65,10 +65,8 @@ fn test_sample_size_preset_and_bounds_validation() {
 
     tool.result = Ok(usize::MAX);
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            tool.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui);
     });
     assert!(format_protocol_markdown(&tool).contains("overflows maximum sample size"));
 }
@@ -145,10 +143,8 @@ mod wasm_tests {
             )),
             ..Default::default()
         };
-        let _ = ctx.run(raw_input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+            tool.show_inside(ui);
         });
         assert!(!tool.export_datasets().is_empty());
         assert!(format_protocol_markdown(&tool).contains("Protocol Power Milestones"));

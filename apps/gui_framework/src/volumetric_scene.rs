@@ -205,14 +205,7 @@ impl RecycledColorImagePair {
     /// Pre-allocates two transparent `size[0] × size[1]` `ColorImage` slots.
     #[must_use]
     pub fn new_with_size(size: [usize; 2]) -> Self {
-        let len = size[0].saturating_mul(size[1]);
-        let make = || {
-            Arc::new(egui::ColorImage {
-                size,
-                source_size: egui::vec2(size[0] as f32, size[1] as f32),
-                pixels: vec![egui::Color32::TRANSPARENT; len],
-            })
-        };
+        let make = || Arc::new(egui::ColorImage::filled(size, egui::Color32::TRANSPARENT));
         Self {
             buffers: [make(), make()],
             active_slot: 0,
@@ -256,13 +249,10 @@ impl RecycledColorImagePair {
             self.active_slot ^ 1
         };
         let img = Arc::make_mut(&mut self.buffers[slot]);
-        img.size = size;
-        img.source_size = egui::vec2(size[0] as f32, size[1] as f32);
-        if img.pixels.len() == src_pixels.len() {
-            img.pixels.copy_from_slice(src_pixels);
+        if img.resolution() == size {
+            img.pixels_mut().copy_from_slice(src_pixels);
         } else {
-            img.pixels.clear();
-            img.pixels.extend_from_slice(src_pixels);
+            *img = egui::ColorImage::new(size, src_pixels.to_vec());
         }
         let image_data = egui::ImageData::Color(Arc::clone(&self.buffers[slot]));
         if let Some(tex) = texture {

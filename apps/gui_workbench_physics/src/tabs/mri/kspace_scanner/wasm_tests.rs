@@ -23,7 +23,7 @@ fn find_kspace_canvas_id(output: &egui::FullOutput) -> Option<egui::Id> {
     let update = output.platform_output.accesskit_update.as_ref()?;
     for (nid, node) in &update.nodes {
         if node.label() == Some("Interactive 2D k-Space Frequency Canvas") {
-            return Some(egui::Id::new(nid.0));
+            return Some(egui::Id::unique(nid.0));
         }
     }
     None
@@ -52,11 +52,11 @@ fn wasm_mri_kspace_keyboard_reticle_updates_dom_aria_live_polite() {
     ctx.enable_accesskit();
     let mut tool = MriKSpaceScannerTool::default();
 
-    let out = ctx.run(wasm_input(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, wasm_input(), |ctx| tool.show(ctx));
     assert!(find_kspace_canvas_id(&out).is_some());
     let canvas_id = tool.kspace_canvas_id.expect("kspace_canvas_id recorded");
     ctx.memory_mut(|m| m.request_focus(canvas_id));
-    let _ = ctx.run(wasm_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, wasm_input(), |ctx| tool.show(ctx));
 
     let mut key_in = wasm_input();
     key_in.events = vec![
@@ -75,7 +75,7 @@ fn wasm_mri_kspace_keyboard_reticle_updates_dom_aria_live_polite() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(key_in, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, key_in, |ctx| tool.show(ctx));
 
     assert_eq!(tool.reticle_row, KSPACE_CENTER + 1);
     assert!(!tool.active_mask[flatten_2d_index(KSPACE_CENTER, KSPACE_CENTER + 1, KSPACE_DIM)]);

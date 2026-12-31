@@ -58,7 +58,7 @@ fn test_complex_mapping_caps_contour_work_and_announces_budget_once() {
 
     let ctx = egui::Context::default();
     let t0 = PlatformInstant::now();
-    let out = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     let wall_ceiling = if cfg!(debug_assertions) { 10.0 } else { 1.0 };
     assert!(t0.elapsed().as_secs_f64() < wall_ceiling);
     assert!(tool.cache.budget_notice.is_some());
@@ -78,7 +78,7 @@ fn test_complex_mapping_caps_contour_work_and_announces_budget_once() {
         .iter()
         .any(|(m, p)| p == "polite" && m.contains("Contour work budget applied")));
     let count_after_first = announced.len();
-    let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     assert_eq!(
         all_announcements().len(),
         count_after_first,
@@ -106,7 +106,7 @@ fn assert_starter_presets_and_export_png(ctx: &egui::Context, tool: ComplexMappi
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |c| {
+    let _ = gui_framework::headless::run(ctx, raw, |c| {
         export_fw.export.show_modal = true;
         export_fw.queue_export(crate::framework::ExportFormat::Png);
         export_fw.show(c, "cm_budget_fw");
@@ -212,7 +212,7 @@ fn assert_255_node_complex_url_shader_and_png() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |c| {
+    let _ = gui_framework::headless::run(&ctx, raw, |c| {
         fw.export.show_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);
         fw.show(c, "cm_255_fw");

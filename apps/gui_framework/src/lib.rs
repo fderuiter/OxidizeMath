@@ -63,6 +63,7 @@ pub mod volumetric_scene;
 pub mod web_io;
 pub mod web_shell_contract;
 
+pub use plot_workbench::headless;
 pub use plot_workbench::{ModalFrameContext, ModalLifecycle};
 
 #[cfg(any(test, feature = "test-support"))]

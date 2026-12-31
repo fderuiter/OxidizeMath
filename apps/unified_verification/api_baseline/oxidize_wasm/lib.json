@@ -45,6 +45,9 @@
         "signature": "pub use error :: WasmSdkResult"
       },
       {
+        "signature": "pub use export :: MAX_EXPORT_CELLS"
+      },
+      {
         "signature": "pub use export :: wasm_emit_pde_compute_wgsl"
       },
       {

@@ -214,7 +214,7 @@ impl InteractiveTool for TurbulenceTool {
             |(tool, reset_this_frame), ui| tool.run_transport(ui, reset_this_frame, false),
         );
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             Plot::new("turbulence_plot")
                 .data_aspect(1.0)
                 .view_aspect(0.5)
@@ -256,7 +256,7 @@ impl InteractiveTool for TurbulenceTool {
 
                         // Line::new requires name as first argument in egui_plot 0.34
                         let line_color = crate::app::SemanticPalette::from_visuals(
-                            &plot_ui.ctx().style().visuals,
+                            &plot_ui.ctx().global_style().visuals,
                         )
                         .series_color(0);
                         plot_ui.line(Line::new("Streamline", points).color(line_color));

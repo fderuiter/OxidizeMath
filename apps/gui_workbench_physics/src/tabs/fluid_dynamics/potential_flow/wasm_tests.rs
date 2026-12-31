@@ -19,7 +19,8 @@ fn test_wasm_potential_flow_wind_tunnel_renders_and_steps_dye() {
     tool.reseed_dye_emitters();
 
     let head0 = tool.dye_streaks[0].head;
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,

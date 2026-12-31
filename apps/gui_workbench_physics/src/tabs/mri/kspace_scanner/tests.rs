@@ -43,7 +43,7 @@ fn find_accesskit_node_rect_and_id(
                 egui::pos2(b.x0 as f32, b.y0 as f32),
                 egui::pos2(b.x1 as f32, b.y1 as f32),
             );
-            return Some((egui::Id::new(nid.0), rect));
+            return Some((egui::Id::unique(nid.0), rect));
         }
     }
     None
@@ -61,10 +61,12 @@ fn test_sibling_registration_and_quad_panel_rendering() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut frame = eframe::Frame::_new_kittest();
-    let output = ctx.run(test_raw_input(), |ctx| {
-        egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
-            .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+    let output = gui_framework::headless::run(&ctx, test_raw_input(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+        });
     });
     for expected in [
         "Ground-Truth Spin-Echo MRI Phantom",
@@ -220,7 +222,7 @@ fn test_tactile_pointer_brush_and_hex_mask_roundtrip() {
     tool.state.brush_mode = KSpaceBrushMode::Erase;
     tool.state.brush_radius = 5;
 
-    let out1 = ctx.run(test_raw_input(), |ctx| tool.show(ctx));
+    let out1 = gui_framework::headless::run(&ctx, test_raw_input(), |ctx| tool.show(ctx));
     let (_, canvas_rect) =
         find_accesskit_node_rect_and_id(&out1, "Interactive 2D k-Space Frequency Canvas")
             .expect("interactive k-space canvas mounted");
@@ -242,7 +244,7 @@ fn test_tactile_pointer_brush_and_hex_mask_roundtrip() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(click_in, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, click_in, |ctx| tool.show(ctx));
 
     assert!(tool.recon.sampled_bins < KSPACE_LEN);
     assert!(tool.recon.psnr_db < 30.0);
@@ -268,13 +270,13 @@ fn test_wcag_keyboard_reticle_arrow_navigation_and_live_announcements() {
     ctx.enable_accesskit();
     let mut tool = MriKSpaceScannerTool::default();
 
-    let out = ctx.run(test_raw_input(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, test_raw_input(), |ctx| tool.show(ctx));
     assert!(
         find_accesskit_node_rect_and_id(&out, "Interactive 2D k-Space Frequency Canvas").is_some()
     );
     let canvas_id = tool.kspace_canvas_id.expect("kspace_canvas_id recorded");
     ctx.memory_mut(|m| m.request_focus(canvas_id));
-    let _ = ctx.run(test_raw_input(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, test_raw_input(), |ctx| tool.show(ctx));
 
     let mut nav_in = test_raw_input();
     nav_in.events = vec![
@@ -293,7 +295,7 @@ fn test_wcag_keyboard_reticle_arrow_navigation_and_live_announcements() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(nav_in, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, nav_in, |ctx| tool.show(ctx));
 
     assert_eq!(tool.reticle_col, KSPACE_CENTER + 1);
     assert!(!tool.active_mask[flatten_2d_index(KSPACE_CENTER + 1, KSPACE_CENTER, KSPACE_DIM)]);
@@ -312,10 +314,12 @@ fn pump_mri_gif_until_settled(ctx: &egui::Context, tab: &mut MriTab, frame: &mut
         }
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::sleep(std::time::Duration::from_millis(10));
-        let _ = ctx.run(test_raw_input(), |ctx| {
-            egui::CentralPanel::default()
-                .frame(egui::Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, frame));
+        let _ = gui_framework::headless::run(ctx, test_raw_input(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, frame))
+            });
         });
     }
     assert!(tab
@@ -362,11 +366,13 @@ fn test_three_starter_presets_and_plot_raster_exports() {
         ExportFormat::Svg,
         ExportFormat::Gif,
     ] {
-        let _ = ctx.run(test_raw_input(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, test_raw_input(), |ctx| {
             tab.framework.queue_export(fmt);
-            egui::CentralPanel::default()
-                .frame(egui::Frame::NONE)
-                .show(ctx, |ui| tab.show_inside(ui, &mut frame));
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(root_ui, |ui| tab.show_inside(ui, &mut frame))
+            });
         });
         if fmt == ExportFormat::Gif {
             pump_mri_gif_until_settled(&ctx, &mut tab, &mut frame);

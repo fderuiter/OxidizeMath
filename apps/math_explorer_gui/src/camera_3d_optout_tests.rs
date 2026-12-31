@@ -25,17 +25,15 @@ fn plot_3d_viewport_suppresses_pois_hover_snapping_and_callouts() {
     let mut plot_rect = egui::Rect::NOTHING;
 
     plot_workbench::reset_detect_critical_points_call_count();
-    let _ = ctx.run(viewport_input(Vec::new()), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            let pr = Plot3DViewport::new("optout_3d_vp", 4.0).show(ui, &mut camera, |plot_ui| {
-                plot_id = plot_ui.plot_id();
-                plot_ui.line(Line::new(
-                    "proj_curve",
-                    PlotPoints::new(vec![[-2.0, -1.0], [0.0, 2.0], [2.0, -1.0]]),
-                ));
-            });
-            plot_rect = pr.response.rect;
+    let _ = gui_framework::headless::run_central(&ctx, viewport_input(Vec::new()), |ui| {
+        let pr = Plot3DViewport::new("optout_3d_vp", 4.0).show(ui, &mut camera, |plot_ui| {
+            plot_id = plot_ui.plot_id();
+            plot_ui.line(Line::new(
+                "proj_curve",
+                PlotPoints::new(vec![[-2.0, -1.0], [0.0, 2.0], [2.0, -1.0]]),
+            ));
         });
+        plot_rect = pr.response.rect;
     });
 
     if let Some(mut mem) = PlotMemory::load(&ctx, plot_id) {
@@ -59,16 +57,14 @@ fn plot_3d_viewport_suppresses_pois_hover_snapping_and_callouts() {
     let center = plot_rect.center();
     let hover_events = vec![egui::Event::PointerMoved(center)];
     let mut hovered_item = None;
-    let _ = ctx.run(viewport_input(hover_events), |sub_ctx| {
-        egui::CentralPanel::default().show(sub_ctx, |ui| {
-            let pr = Plot3DViewport::new("optout_3d_vp", 4.0).show(ui, &mut camera, |plot_ui| {
-                plot_ui.line(Line::new(
-                    "proj_curve",
-                    PlotPoints::new(vec![[-2.0, -1.0], [0.0, 2.0], [2.0, -1.0]]),
-                ));
-            });
-            hovered_item = pr.hovered_plot_item;
+    let _ = gui_framework::headless::run_central(&ctx, viewport_input(hover_events), |ui| {
+        let pr = Plot3DViewport::new("optout_3d_vp", 4.0).show(ui, &mut camera, |plot_ui| {
+            plot_ui.line(Line::new(
+                "proj_curve",
+                PlotPoints::new(vec![[-2.0, -1.0], [0.0, 2.0], [2.0, -1.0]]),
+            ));
         });
+        hovered_item = pr.hovered_plot_item;
     });
 
     assert_eq!(plot_workbench::detect_critical_points_call_count(), 0);
@@ -82,17 +78,16 @@ fn plot_3d_viewport_opts_out_of_2d_csv_import_and_paste() {
     let ctx = egui::Context::default();
     let mut camera = Camera3D::default();
     let mut plot_id = egui::Id::NULL;
-    let paste_out = ctx.run(
+    let paste_out = gui_framework::headless::run_central(
+        &ctx,
         viewport_input(vec![egui::Event::Paste("x,y\n0,1\n1,2\n".to_string())]),
-        |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                Plot3DViewport::new("optout_3d_csv", 4.0).show(ui, &mut camera, |plot_ui| {
-                    plot_id = plot_ui.plot_id();
-                    plot_ui.line(Line::new(
-                        "proj_curve",
-                        PlotPoints::new(vec![[-2.0, -1.0], [0.0, 2.0], [2.0, -1.0]]),
-                    ));
-                });
+        |ui| {
+            Plot3DViewport::new("optout_3d_csv", 4.0).show(ui, &mut camera, |plot_ui| {
+                plot_id = plot_ui.plot_id();
+                plot_ui.line(Line::new(
+                    "proj_curve",
+                    PlotPoints::new(vec![[-2.0, -1.0], [0.0, 2.0], [2.0, -1.0]]),
+                ));
             });
         },
     );
@@ -132,7 +127,9 @@ fn all_six_plot_3d_viewport_tools_emit_zero_2d_pois_across_interactions() {
         let ctx = egui::Context::default();
         plot_workbench::reset_detect_critical_points_call_count();
 
-        let _ = ctx.run(viewport_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+        let _ = gui_framework::headless::run(&ctx, viewport_input(Vec::new()), |sub_ctx| {
+            tool.show(sub_ctx)
+        });
         let click_events = vec![
             egui::Event::PointerMoved(hover_pos),
             egui::Event::PointerButton {
@@ -148,7 +145,9 @@ fn all_six_plot_3d_viewport_tools_emit_zero_2d_pois_across_interactions() {
                 modifiers: egui::Modifiers::NONE,
             },
         ];
-        let _ = ctx.run(viewport_input(click_events), |sub_ctx| tool.show(sub_ctx));
+        let _ = gui_framework::headless::run(&ctx, viewport_input(click_events), |sub_ctx| {
+            tool.show(sub_ctx)
+        });
 
         assert_eq!(
             plot_workbench::detect_critical_points_call_count(),

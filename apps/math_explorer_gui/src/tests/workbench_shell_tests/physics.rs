@@ -54,7 +54,7 @@ mod physics_shell {
                 )),
                 ..Default::default()
             };
-            let _ = ctx.run(raw, |ctx| {
+            let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
                 fw.queue_export(fmt);
                 fw.show(ctx, "epidemiology");
             });
@@ -299,13 +299,15 @@ mod physics_shell {
             events,
             ..Default::default()
         };
-        let out0 = ctx.run(mk_input(Vec::new()), |c| app.update(c, &mut frame));
+        let out0 = gui_framework::headless::run(&ctx, mk_input(Vec::new()), |c| {
+            c.root_ui(|ui| app.ui(ui, &mut frame))
+        });
         let pos = find_atlas_click_pos(&out0);
         let mut sync = UrlSyncController::default();
         let base_sig = app.current_url_signature();
         sync.mark_synced(base_sig, Some(app.encode_current_share_fragment().unwrap()));
-        let _ = ctx.run(mk_input(pointer_click_events(pos)), |c| {
-            app.update(c, &mut frame)
+        let _ = gui_framework::headless::run(&ctx, mk_input(pointer_click_events(pos)), |c| {
+            c.root_ui(|ui| app.ui(ui, &mut frame))
         });
         let next_sig = app.current_url_signature();
         assert_ne!(next_sig, base_sig, "clicking atlas must bump URL signature");

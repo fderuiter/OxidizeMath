@@ -104,7 +104,7 @@ fn test_sidebar_and_launchpad_render_display_names_without_struct_ids() {
         ("solid_state", "Crystal Lattice Viewer", "CrystalViewer"),
     ] {
         let mut framework = SimulationFramework::new(domain);
-        let out = ctx.run(egui::RawInput::default(), |ctx| {
+        let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             framework.show(ctx, domain);
         });
         let labels = collect_accesskit_labels(&out);
@@ -119,7 +119,7 @@ fn test_sidebar_and_launchpad_render_display_names_without_struct_ids() {
 
         framework.active_tool = None;
         framework.session.selected_tool_index = None;
-        let launchpad_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let launchpad_out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             framework.show(ctx, domain);
         });
         let launch_labels = collect_accesskit_labels(&launchpad_out);
@@ -222,7 +222,7 @@ fn test_theory_citations_and_portal_have_no_raw_cite_tags_or_default_keys() {
         let mut framework = SimulationFramework::new(domain);
         assert!(framework.select_tool_by_name(tool_id));
         framework.show_theory_portal = true;
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), true));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("SHOW_THEORY_PORTAL"), true));
         let small_input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -230,7 +230,7 @@ fn test_theory_citations_and_portal_have_no_raw_cite_tags_or_default_keys() {
             )),
             ..Default::default()
         };
-        let out = ctx.run(small_input, |ctx| {
+        let out = gui_framework::headless::run(&ctx, small_input, |ctx| {
             framework.show(ctx, domain);
         });
         for label in collect_accesskit_labels(&out) {
@@ -285,7 +285,7 @@ fn test_unified_models_expose_readable_parameter_labels_and_discrete_choices() {
     let wave_ctx = egui::Context::default();
     wave_ctx.enable_accesskit();
     let mut wave_tool = WaveSimulatorTool::new();
-    let wave_out = wave_ctx.run(compact_input(), |ctx| {
+    let wave_out = gui_framework::headless::run(&wave_ctx, compact_input(), |ctx| {
         wave_tool.show(ctx);
     });
     let wave_labels = collect_accesskit_labels(&wave_out);
@@ -307,10 +307,10 @@ fn test_hodgkin_huxley_sensitivity_cards_separate_ids_from_display_labels() {
     let hh_ctx = egui::Context::default();
     hh_ctx.enable_accesskit();
     let mut hh_tool = UnifiedSimTool::<HodgkinHuxleyUnified>::new();
-    let _ = hh_ctx.run(compact_input(), |ctx| {
+    let _ = gui_framework::headless::run(&hh_ctx, compact_input(), |ctx| {
         hh_tool.show(ctx);
     });
-    let hh_out = hh_ctx.run(compact_input(), |ctx| {
+    let hh_out = gui_framework::headless::run(&hh_ctx, compact_input(), |ctx| {
         hh_tool.show(ctx);
     });
     let hh_labels = collect_accesskit_labels(&hh_out);

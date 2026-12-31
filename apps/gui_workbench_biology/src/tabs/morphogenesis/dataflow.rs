@@ -104,28 +104,22 @@ pub(super) fn export_morpho_raster_image(tool: &MorphogenesisTool) -> Option<egu
     }
     if let Some((w, h, ref px)) = tool.stepped_pixels {
         if w > 0 && h > 0 && px.len() == w * h {
-            return Some(egui::ColorImage {
-                size: [w, h],
-                pixels: px.clone(),
-                ..Default::default()
-            });
+            return Some(egui::ColorImage::new([w, h], px.clone()));
         }
     }
     if !tool.dirty && tool.pixels.len() == tool.width * tool.height && !tool.pixels.is_empty() {
-        return Some(egui::ColorImage {
-            size: [tool.width, tool.height],
-            pixels: tool.pixels.clone(),
-            ..Default::default()
-        });
+        return Some(egui::ColorImage::new(
+            [tool.width, tool.height],
+            tool.pixels.clone(),
+        ));
     }
     let snapshot = tool.worker.latest_snapshot()?;
     let px = snapshot.pixels.read().unwrap_or_else(|e| e.into_inner());
     if snapshot.width == 0 || snapshot.height == 0 || px.len() != snapshot.width * snapshot.height {
         return None;
     }
-    Some(egui::ColorImage {
-        size: [snapshot.width, snapshot.height],
-        pixels: px.clone(),
-        ..Default::default()
-    })
+    Some(egui::ColorImage::new(
+        [snapshot.width, snapshot.height],
+        px.clone(),
+    ))
 }

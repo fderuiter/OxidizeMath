@@ -147,7 +147,7 @@ pub(crate) fn overlay_cell_mask_colors(
     mask_bytes: &[u8],
     high_contrast: bool,
 ) {
-    if mask_bytes.len() != image.pixels.len() {
+    if mask_bytes.len() != image.pixels().len() {
         return;
     }
     let wall_color = if high_contrast {
@@ -171,7 +171,7 @@ pub(crate) fn overlay_cell_mask_colors(
         heatmap_color(0.35)
     };
 
-    for (px, &role_byte) in image.pixels.iter_mut().zip(mask_bytes.iter()) {
+    for (px, &role_byte) in image.pixels_mut().iter_mut().zip(mask_bytes.iter()) {
         match ReactionCellRole::from_u8(role_byte) {
             ReactionCellRole::Free => {}
             ReactionCellRole::ZeroFluxWall => *px = wall_color,

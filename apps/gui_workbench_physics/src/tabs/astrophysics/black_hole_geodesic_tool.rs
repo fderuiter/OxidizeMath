@@ -296,7 +296,7 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
         }
         self.draw_side_panel(ui);
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Schwarzschild Geodesic & Photon-Ring Workbench");
             ui.label("Closed-form 4D Lorentzian connection tracing strong-field photon-sphere lensing and sub-ISCO relativistic plunges.");
             self.render_main_plot(ui);

@@ -143,7 +143,7 @@ struct AmbientPlotLinkState {
 pub fn set_ambient_plot_link_config(ctx: &egui::Context, config: AmbientPlotLinkConfig) {
     ctx.data_mut(|d| {
         let state: &mut AmbientPlotLinkState =
-            d.get_temp_mut_or_default(Id::new("AMBIENT_PLOT_LINK_STATE"));
+            d.get_temp_mut_or_default(Id::unique("AMBIENT_PLOT_LINK_STATE"));
         if config.link_axes && !state.config.link_axes {
             state.axis_epoch = state.axis_epoch.wrapping_add(1);
         }
@@ -155,7 +155,7 @@ pub fn set_ambient_plot_link_config(ctx: &egui::Context, config: AmbientPlotLink
 #[must_use]
 pub fn ambient_plot_link_config(ctx: &egui::Context) -> AmbientPlotLinkConfig {
     ctx.data(|d| {
-        d.get_temp::<AmbientPlotLinkState>(Id::new("AMBIENT_PLOT_LINK_STATE"))
+        d.get_temp::<AmbientPlotLinkState>(Id::unique("AMBIENT_PLOT_LINK_STATE"))
             .unwrap_or_default()
             .config
     })
@@ -274,21 +274,21 @@ fn humanize_plot_word(token: &str) -> String {
 
 impl PlotIdSource for &str {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
-        (Id::new(self), self.to_owned(), humanize_plot_label(self))
+        (Id::unique(self), self.to_owned(), humanize_plot_label(self))
     }
 }
 
 impl PlotIdSource for String {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
         let title = humanize_plot_label(&self);
-        let id = Id::new(&self);
+        let id = Id::unique(&self);
         (id, self, title)
     }
 }
 
 impl PlotIdSource for &String {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
-        (Id::new(self), self.clone(), humanize_plot_label(self))
+        (Id::unique(self), self.clone(), humanize_plot_label(self))
     }
 }
 
@@ -296,7 +296,7 @@ impl PlotIdSource for std::borrow::Cow<'_, str> {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
         let title = humanize_plot_label(self.as_ref());
         let key = self.into_owned();
-        let id = Id::new(&key);
+        let id = Id::unique(&key);
         (id, key, title)
     }
 }
@@ -304,19 +304,19 @@ impl PlotIdSource for std::borrow::Cow<'_, str> {
 impl PlotIdSource for &std::borrow::Cow<'_, str> {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
         let raw = self.as_ref();
-        (Id::new(raw), raw.to_owned(), humanize_plot_label(raw))
+        (Id::unique(raw), raw.to_owned(), humanize_plot_label(raw))
     }
 }
 
 impl PlotIdSource for Id {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
-        (Id::new(self), format!("id:{:016x}", self.value()), None)
+        (Id::unique(self), format!("id:{:016x}", self.value()), None)
     }
 }
 
 impl PlotIdSource for &Id {
     fn into_plot_id_key_and_title(self) -> (Id, String, Option<String>) {
-        (Id::new(self), format!("id:{:016x}", self.value()), None)
+        (Id::unique(self), format!("id:{:016x}", self.value()), None)
     }
 }
 
@@ -3074,7 +3074,7 @@ fn resolve_ambient_plot_links(
         return;
     }
     let state = ctx.data(|d| {
-        d.get_temp::<AmbientPlotLinkState>(Id::new("AMBIENT_PLOT_LINK_STATE"))
+        d.get_temp::<AmbientPlotLinkState>(Id::unique("AMBIENT_PLOT_LINK_STATE"))
             .unwrap_or_default()
     });
     let axes_mask = Vec2b::new(show_axes.x, show_axes.y);
@@ -4011,7 +4011,7 @@ fn test_logarithmic_grid_spacer_positive_and_non_positive_bounds() {
 #[test]
 fn test_plot_memory_grid_settings_persistence() {
     let ctx = egui::Context::default();
-    let id = Id::new("test_plot_memory_id");
+    let id = Id::unique("test_plot_memory_id");
 
     let mem = PlotMemory {
         auto_bounds: Vec2b::new(true, true),
@@ -4061,7 +4061,7 @@ fn test_plot_memory_grid_settings_persistence() {
 #[test]
 fn test_canvas_callout_queue_and_drain() {
     let ctx = egui::Context::default();
-    let id = Id::new("test_callout_plot_id");
+    let id = Id::unique("test_callout_plot_id");
     let callout = CanvasCallout {
         target_point: [2.5, 4.0],
         label_offset: [15.0, -20.0],
@@ -4083,7 +4083,7 @@ fn test_canvas_callout_queue_and_drain() {
 fn test_canvas_callout_queue_is_context_isolated() {
     let ctx_a = egui::Context::default();
     let ctx_b = egui::Context::default();
-    let id = Id::new("sir_plot_shared_id_collision_guard");
+    let id = Id::unique("sir_plot_shared_id_collision_guard");
     clear_pending_callouts(&ctx_a);
     let callout = CanvasCallout {
         target_point: [1.0, 2.0],
@@ -4162,16 +4162,18 @@ mod log_space_projection_tests {
     #[test]
     fn test_log_axes_retain_major_decade_ticks_and_grid_lines() {
         let ctx = egui::Context::default();
-        let id = Id::new("log_decade_ticks_test");
+        let id = Id::unique("log_decade_ticks_test");
         let raw = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 650.0))),
             ..Default::default()
         };
-        let _ = ctx.run(raw.clone(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                Plot::new(id).id(id).show(ui, |plot_ui| {
-                    plot_ui.line(Line::new("span", vec![[0.001, 0.001], [1000.0, 1000.0]]));
-                });
+        let _ = crate::run_headless(&ctx, raw.clone(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    Plot::new(id).id(id).show(ui, |plot_ui| {
+                        plot_ui.line(Line::new("span", vec![[0.001, 0.001], [1000.0, 1000.0]]));
+                    });
+                })
             });
         });
         let mut mem = PlotMemory::load(&ctx, id).unwrap();
@@ -4181,11 +4183,13 @@ mod log_space_projection_tests {
 
         let mut out = egui::FullOutput::default();
         for _ in 0..2 {
-            out = ctx.run(raw.clone(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    Plot::new(id).id(id).show(ui, |plot_ui| {
-                        plot_ui.line(Line::new("span", vec![[0.001, 0.001], [1000.0, 1000.0]]));
-                    });
+            out = crate::run_headless(&ctx, raw.clone(), |ctx| {
+                ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        Plot::new(id).id(id).show(ui, |plot_ui| {
+                            plot_ui.line(Line::new("span", vec![[0.001, 0.001], [1000.0, 1000.0]]));
+                        });
+                    })
                 });
             });
         }
@@ -4267,20 +4271,22 @@ mod log_space_projection_tests {
     #[test]
     fn test_log_bounds_include_zero_center_axis_and_toggle_reset() {
         let ctx = egui::Context::default();
-        let id = Id::new("capacity_fade_log_bounds");
+        let id = Id::unique("capacity_fade_log_bounds");
         let series = vec![[0.0, 1.0], [10.0, 0.95], [100.0, 0.85], [1000.0, 0.72]];
         let run_frame = |ctx: &egui::Context| {
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    Plot::new(id)
-                        .id(id)
-                        .include_y(0.0)
-                        .include_y(1.0)
-                        .center_x_axis(true)
-                        .center_y_axis(true)
-                        .show(ui, |plot_ui| {
-                            plot_ui.line(Line::new("fade", series.clone()));
-                        });
+            let _ = crate::run_headless(ctx, egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|root_ui| {
+                    egui::CentralPanel::default().show(root_ui, |ui| {
+                        Plot::new(id)
+                            .id(id)
+                            .include_y(0.0)
+                            .include_y(1.0)
+                            .center_x_axis(true)
+                            .center_y_axis(true)
+                            .show(ui, |plot_ui| {
+                                plot_ui.line(Line::new("fade", series.clone()));
+                            });
+                    })
                 });
             });
         };
@@ -4347,3 +4353,15 @@ mod log_space_projection_tests {
 
 #[cfg(test)]
 mod ambient_link_tests;
+
+/// Runs one unpainted test pass, clearing the texture deltas `egui` requires to be applied.
+#[cfg(test)]
+pub(crate) fn run_headless(
+    ctx: &egui::Context,
+    input: egui::RawInput,
+    run_pass: impl FnMut(&egui::Context),
+) -> egui::FullOutput {
+    let mut output = ctx.run_pass(input, run_pass);
+    output.textures_delta.clear();
+    output
+}

@@ -375,7 +375,7 @@ impl<const N: usize, S: Solver<TuringState<N>>> TuringSolverStrategy<N>
 
 use engine_pde::{BoundaryCondition, inject_additive_noise_1d};
 use math_commons::math_kernel::types::ScalarWorkspace;
-use math_rng::RngCore;
+use math_rng::Rng;
 use pure_math::pure_math::analysis::evolution::{EvolutionEngine, EvolutionError};
 
 /// A wrapper to use [`FusedEulerSolver`] within the unified [`EvolutionEngine`] interface,
@@ -446,7 +446,7 @@ impl<'a, const N: usize, K: ReactionKinetics<N>, D: SpatialDiffusion<N>>
     EvolutionEngine<TuringState<N>, TuringState<N>> for FusedEulerEvolution<'a, N, K, D>
 {
     #[verified_engine::verified]
-    fn step<R: RngCore + ?Sized>(
+    fn step<R: Rng + ?Sized>(
         &mut self,
         state: &mut TuringState<N>,
         aux: &mut TuringState<N>,

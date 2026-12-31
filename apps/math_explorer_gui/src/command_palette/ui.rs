@@ -127,7 +127,7 @@ impl CommandPalette {
             move || search_info.clone()
         });
         ui.ctx().data_mut(|d| {
-            d.insert_temp(egui::Id::new(SEARCH_WIDGET_INFO_ID), search_info);
+            d.insert_temp(egui::Id::unique(SEARCH_WIDGET_INFO_ID), search_info);
         });
 
         if lifecycle_just_opened {
@@ -294,7 +294,7 @@ impl CommandPalette {
         ctx: &egui::Context,
         tabs: &[Box<dyn crate::tabs::ExplorerTab>],
     ) -> Option<PaletteSelection> {
-        let modal_id = egui::Id::new("command_palette_modal");
+        let modal_id = egui::Id::unique("command_palette_modal");
         if !self.is_open {
             let _ = crate::ModalLifecycle::new(modal_id).show(ctx, &mut self.is_open, |_, _| {});
             if let Some(prev_id) = self.prior_focus.take() {

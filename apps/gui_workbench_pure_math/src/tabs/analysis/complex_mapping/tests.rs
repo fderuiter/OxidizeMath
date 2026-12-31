@@ -125,12 +125,12 @@ fn test_complex_mapping_clamps_grid_density_and_caches_contours_across_probe_mov
 
     let mut live = ComplexMappingTool::default();
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| live.show(c));
-    let _ = ctx.run(egui::RawInput::default(), |c| live.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| live.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| live.show(c));
     assert_eq!(live.cache.eval_count, 1);
 
     live.inspection_point = [-0.75, 1.25];
-    let _ = ctx.run(egui::RawInput::default(), |c| live.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| live.show(c));
     assert_eq!(live.cache.eval_count, 1);
 }
 
@@ -160,7 +160,7 @@ fn test_custom_complex_mapping_unbound_c_renders_scope_error_and_undefined_metri
     assert!(w_probe.re.is_nan() && w_probe.im.is_nan());
 
     let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput::default(), |c| tool.show(c));
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
     assert!(
         tool.cache.w_vertical.is_empty() && tool.cache.w_horizontal.is_empty(),
         "Invalid custom expression must omit mapped w-plane contours"
@@ -197,7 +197,7 @@ fn hover_frame_input(pos: egui::Pos2) -> egui::RawInput {
 }
 
 fn run_tool_frame(ctx: &egui::Context, tool: &mut ComplexMappingTool, raw: egui::RawInput) {
-    let _ = ctx.run(raw, |c| {
+    let _ = gui_framework::headless::run(ctx, raw, |c| {
         egui_plot::clear_last_plot_datasets(ctx);
         tool.show(c);
     });
@@ -308,27 +308,25 @@ fn assert_contour_batch_shapes(
 ) {
     use egui_plot::PlotItem as _;
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            let mut z_shapes = Vec::new();
-            z_batch.shapes(ui, lin_tf, &mut z_shapes);
-            assert_eq!(z_shapes.len(), 5);
-            assert!(z_shapes
-                .iter()
-                .all(|s| matches!(s, egui::Shape::LineSegment { .. })));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let mut z_shapes = Vec::new();
+        z_batch.shapes(ui, lin_tf, &mut z_shapes);
+        assert_eq!(z_shapes.len(), 5);
+        assert!(z_shapes
+            .iter()
+            .all(|s| matches!(s, egui::Shape::LineSegment { .. })));
 
-            let mut w_log_shapes = Vec::new();
-            w_batch.shapes(ui, log_tf, &mut w_log_shapes);
-            assert!(!w_log_shapes.is_empty());
-            for shape in &w_log_shapes {
-                if let egui::Shape::Path(path_shape) = shape {
-                    assert!(path_shape
-                        .points
-                        .iter()
-                        .all(|p| p.x.is_finite() && p.y.is_finite()));
-                }
+        let mut w_log_shapes = Vec::new();
+        w_batch.shapes(ui, log_tf, &mut w_log_shapes);
+        assert!(!w_log_shapes.is_empty());
+        for shape in &w_log_shapes {
+            if let egui::Shape::Path(path_shape) = shape {
+                assert!(path_shape
+                    .points
+                    .iter()
+                    .all(|p| p.x.is_finite() && p.y.is_finite()));
             }
-        });
+        }
     });
 }
 
@@ -387,7 +385,7 @@ fn dispatch_framework_export(
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw.clone(), |c| {
+    let _ = gui_framework::headless::run(ctx, raw.clone(), |c| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = fmt != crate::framework::ExportFormat::Csv;
         fw.queue_export(fmt);
@@ -404,7 +402,7 @@ fn dispatch_framework_export(
             }
             #[cfg(not(target_arch = "wasm32"))]
             std::thread::sleep(std::time::Duration::from_millis(10));
-            let _ = ctx.run(raw.clone(), |c| fw.show(c, "cm_export_fw"));
+            let _ = gui_framework::headless::run(ctx, raw.clone(), |c| fw.show(c, "cm_export_fw"));
         }
     }
     assert!(

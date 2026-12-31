@@ -241,7 +241,7 @@ fn sync_live_aoa_slider(
     aoa: f64,
     cmds: &mut Vec<SimCommand>,
 ) {
-    let aoa_id = ui.id().with("lbm_last_aoa");
+    let aoa_id = ui.scope_id().with("lbm_last_aoa");
     if raw_code < 1.0 || !aoa.is_finite() {
         ui.ctx().data_mut(|d| {
             d.remove_temp::<f64>(aoa_id);
@@ -270,7 +270,7 @@ pub(crate) fn draw_lbm_brush_panel(
     let mut cmds = Vec::new();
     let hc =
         crate::app::ThemeMode::from_visuals(ui.visuals()) == crate::app::ThemeMode::HighContrast;
-    let hc_id = ui.id().with("lbm_last_hc");
+    let hc_id = ui.scope_id().with("lbm_last_hc");
     if ui.ctx().data_mut(|d| d.get_temp::<bool>(hc_id)) != Some(hc) {
         ui.ctx().data_mut(|d| d.insert_temp(hc_id, hc));
         cmds.push(SimCommand::Custom(format!("HighContrast:{}", u8::from(hc))));
@@ -323,7 +323,7 @@ fn draw_lbm_stamp_buttons(
                     .insert("naca_profile".to_string(), f64::from(code));
             }
             ui.ctx()
-                .data_mut(|d| d.insert_temp(ui.id().with("lbm_last_aoa"), aoa));
+                .data_mut(|d| d.insert_temp(ui.scope_id().with("lbm_last_aoa"), aoa));
             let mut temp = LatticeBoltzmannD2Q9::<BgkCollision>::new(LBM_WIDTH, LBM_HEIGHT, 0.56);
             stamp_airfoil_on_solver(&mut temp, code, aoa);
             sculpt_state

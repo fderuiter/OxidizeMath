@@ -36,7 +36,7 @@ fn wasm_volumetric_studio_quantum_turing_and_implicit_cad_solid_and_splat_export
     ] {
         tool.config.render_mode = mode;
         tool.refresh_zero_alloc();
-        let _ = ctx.run(raw_input.clone(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, raw_input.clone(), |ctx| tool.show(ctx));
     }
 
     for preset in [

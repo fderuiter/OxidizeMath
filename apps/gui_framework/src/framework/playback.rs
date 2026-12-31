@@ -468,7 +468,7 @@ impl<'a> PlaybackTransport<'a> {
                 d.insert_temp(
                     base_id.with("play_button_info"),
                     egui::WidgetInfo::selected(
-                        egui::WidgetType::Button,
+                        egui::Role::Button,
                         ui_enabled && self.can_toggle,
                         next_playing,
                         next_label,

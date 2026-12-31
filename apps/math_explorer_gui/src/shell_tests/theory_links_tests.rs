@@ -292,16 +292,15 @@ fn run_portal_frame(
     screen_rect: Option<egui::Rect>,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(
+    gui_framework::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect,
             events,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                crate::framework::theory_portal::show_theory_portal(framework, ui, "portal_verify");
-            });
+        |ui| {
+            crate::framework::theory_portal::show_theory_portal(framework, ui, "portal_verify");
         },
     )
 }

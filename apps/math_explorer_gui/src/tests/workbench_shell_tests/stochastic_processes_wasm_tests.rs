@@ -46,15 +46,15 @@ fn wasm_stochastic_processes_tab_hydrates_renders_and_exports_all_workbenches() 
         "HmmOuWorkbenchTool",
     ] {
         assert!(tab.select_tool_by_name(tool_id));
-        let _ = ctx.run(wasm_input(), |c| {
-            egui::CentralPanel::default().show(c, |ui| tab.show_inside(ui, &mut frame));
+        let _ = gui_framework::headless::run_central(&ctx, wasm_input(), |ui| {
+            tab.show_inside(ui, &mut frame)
         });
 
         let fw = tab.framework_mut().expect("framework");
         fw.export.options.width = 320;
         fw.export.options.height = 220;
         for fmt in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
-            let _ = ctx.run(wasm_input(), |c| {
+            let _ = gui_framework::headless::run(&ctx, wasm_input(), |c| {
                 egui_plot::clear_last_plot_datasets(&ctx);
                 fw.export.show_modal = true;
                 fw.queue_export(fmt);

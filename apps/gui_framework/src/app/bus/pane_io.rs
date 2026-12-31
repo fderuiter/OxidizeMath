@@ -21,7 +21,7 @@ impl WorkspaceBus {
     ) {
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(FRAME_BUS_CONTEXT_ID),
+                egui::Id::unique(FRAME_BUS_CONTEXT_ID),
                 FrameBusContext {
                     bus: self.clone(),
                     pipeline_dag,
@@ -37,14 +37,14 @@ impl WorkspaceBus {
     /// Installs this workspace bus into `ctx` for standalone unit tests or link-topology toggles.
     pub fn install_in_context(&self, ctx: &egui::Context, link_topology: bool) {
         let prior = ctx.data_mut(|d| {
-            let prev = d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID));
+            let prev = d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID));
             let dag = prev
                 .as_ref()
                 .map(|p| p.pipeline_dag.clone())
                 .unwrap_or_default();
             let pane_count = prev.as_ref().map_or(1, |p| p.pane_count);
             d.insert_temp(
-                egui::Id::new(FRAME_BUS_CONTEXT_ID),
+                egui::Id::unique(FRAME_BUS_CONTEXT_ID),
                 FrameBusContext {
                     bus: self.clone(),
                     pipeline_dag: dag,
@@ -67,7 +67,7 @@ impl WorkspaceBus {
     #[must_use]
     pub fn from_context(ctx: &egui::Context) -> Option<Self> {
         ctx.data(|d| {
-            d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID))
+            d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID))
                 .map(|f| f.bus)
         })
     }
@@ -76,7 +76,7 @@ impl WorkspaceBus {
     #[must_use]
     pub fn from_context_or_insert(ctx: &egui::Context) -> Self {
         ctx.data_mut(|d| {
-            let id = egui::Id::new(FRAME_BUS_CONTEXT_ID);
+            let id = egui::Id::unique(FRAME_BUS_CONTEXT_ID);
             if let Some(existing) = d.get_temp::<FrameBusContext>(id) {
                 existing.bus
             } else {
@@ -101,7 +101,7 @@ impl WorkspaceBus {
     #[must_use]
     pub fn is_link_topology_enabled(ctx: &egui::Context) -> bool {
         ctx.data(|d| {
-            d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID))
+            d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID))
                 .is_some_and(|f| f.link_topology)
         })
     }
@@ -137,7 +137,7 @@ pub fn project_frame_bus_context_parts(
         pane_count,
     };
     let prior = ctx.data_mut(|d| {
-        let id = egui::Id::new(FRAME_BUS_CONTEXT_ID);
+        let id = egui::Id::unique(FRAME_BUS_CONTEXT_ID);
         let prev = d.get_temp::<FrameBusContext>(id);
         d.insert_temp(id, frame_ctx);
         prev
@@ -153,7 +153,7 @@ pub fn project_frame_bus_context_parts(
 /// when a mid-frame revision advance requires earlier-rendered panes to refresh.
 pub fn commit_frame_bus_context_parts(bus: &WorkspaceBus, ctx: &egui::Context) {
     let frame_ctx =
-        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID)));
+        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID)));
     let Some(frame_ctx) = frame_ctx else {
         return;
     };
@@ -210,7 +210,7 @@ pub fn publish_epidemic_trace(
 }
 
 fn active_pane_index(ctx: &egui::Context) -> Option<usize> {
-    ctx.data(|d| d.get_temp::<usize>(egui::Id::new(CURRENT_RENDERING_PANE_KEY)))
+    ctx.data(|d| d.get_temp::<usize>(egui::Id::unique(CURRENT_RENDERING_PANE_KEY)))
 }
 
 fn record_pane_output(
@@ -221,7 +221,7 @@ fn record_pane_output(
         return;
     };
     let Some(frame_ctx) =
-        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID)))
+        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID)))
     else {
         return;
     };
@@ -269,7 +269,7 @@ pub fn publish_pane_scalar_field(ctx: &egui::Context, payload: ScalarField2DPayl
 pub fn poll_pane_graph(ctx: &egui::Context) -> Option<Arc<SharedGraphSnapshot>> {
     let pane_idx = active_pane_index(ctx)?;
     let frame_ctx =
-        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID)))?;
+        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID)))?;
     let link = frame_ctx.pipeline_dag.upstream_for(pane_idx)?;
     (link.kind == DataflowStreamKind::GraphTopology)
         .then(|| frame_ctx.bus.latest_pane_graph(link.from_pane))
@@ -280,7 +280,7 @@ pub fn poll_pane_graph(ctx: &egui::Context) -> Option<Arc<SharedGraphSnapshot>> 
 pub fn poll_pane_landmarks(ctx: &egui::Context) -> Option<Arc<SharedPointCloud3D>> {
     let pane_idx = active_pane_index(ctx)?;
     let frame_ctx =
-        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID)))?;
+        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID)))?;
     let link = frame_ctx.pipeline_dag.upstream_for(pane_idx)?;
     (link.kind == DataflowStreamKind::Landmarks3D)
         .then(|| frame_ctx.bus.latest_pane_landmarks(link.from_pane))
@@ -291,7 +291,7 @@ pub fn poll_pane_landmarks(ctx: &egui::Context) -> Option<Arc<SharedPointCloud3D
 pub fn poll_pane_scalar_field(ctx: &egui::Context) -> Option<Arc<ScalarField2DPayload>> {
     let pane_idx = active_pane_index(ctx)?;
     let frame_ctx =
-        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::new(FRAME_BUS_CONTEXT_ID)))?;
+        ctx.data(|d| d.get_temp::<FrameBusContext>(egui::Id::unique(FRAME_BUS_CONTEXT_ID)))?;
     let link = frame_ctx.pipeline_dag.upstream_for(pane_idx)?;
     (link.kind == DataflowStreamKind::ScalarField2D)
         .then(|| frame_ctx.bus.latest_pane_field(link.from_pane))

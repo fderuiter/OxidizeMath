@@ -69,11 +69,13 @@ fn wasm_quad_grid_and_split_multi_pane_graph_bus_propagation() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw.clone(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, raw.clone(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert!(app.buses.workspace_bus.graph_revision() >= 1);
 
     // Second frame delivers Pane 3's published graph to Panes 0..2 and settles
-    let _ = ctx.run(raw, |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, raw, |c| c.root_ui(|ui| app.ui(ui, &mut frame)));
     assert!(app.buses.workspace_bus.latest_graph().is_some());
 }
 
@@ -92,17 +94,15 @@ fn wasm_cross_domain_consumers_and_opt_out_isolation() {
     let mut ising = IsingModelTool::default();
     let mut replicator = ReplicatorDynamicsTool::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            editor.show_inside(ui);
-            metrics.show_inside(ui);
-            algo.show_inside(ui);
-            net_prop.show_inside(ui);
-            sir.show_inside(ui);
-            hh_viz.show_inside(ui);
-            ising.show_inside(ui);
-            replicator.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        editor.show_inside(ui);
+        metrics.show_inside(ui);
+        algo.show_inside(ui);
+        net_prop.show_inside(ui);
+        sir.show_inside(ui);
+        hh_viz.show_inside(ui);
+        ising.show_inside(ui);
+        replicator.show_inside(ui);
     });
 
     assert_eq!(metrics.node_count(), 4);
@@ -129,11 +129,9 @@ fn wasm_cross_domain_consumers_and_opt_out_isolation() {
         vec![(0, 1, 1.0), (1, 2, 1.0)],
     );
     let _ = publish_shared_graph(&ctx, next_graph);
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            metrics.show_inside(ui);
-            algo.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        metrics.show_inside(ui);
+        algo.show_inside(ui);
     });
     assert_eq!(metrics.node_count(), 4);
     assert_eq!(algo.visit_count(), 3);

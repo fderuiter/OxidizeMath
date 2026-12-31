@@ -55,7 +55,7 @@ impl<'a> CounterfactualTransport<'a> {
     pub fn show(self, ui: &mut egui::Ui) -> Option<BranchControlAction> {
         let touch = ui
             .ctx()
-            .data(|d| d.get_temp::<InputMode>(egui::Id::new("INPUT_MODE")))
+            .data(|d| d.get_temp::<InputMode>(egui::Id::unique("INPUT_MODE")))
             == Some(InputMode::Touch);
         let btn_min = if touch {
             egui::vec2(44.0, 44.0)

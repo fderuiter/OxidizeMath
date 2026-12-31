@@ -241,7 +241,7 @@ impl RewardPlotsTool {
     }
 
     fn draw_plot(&self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading(format!(
                 "Episodic Return & Bellman Convergence ({})",
                 self.solver_mode.label()

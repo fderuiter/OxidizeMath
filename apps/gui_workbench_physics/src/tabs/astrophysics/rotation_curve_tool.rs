@@ -240,7 +240,7 @@ impl InteractiveTool for RotationCurveExplorer {
             );
         });
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Dwarf-Galaxy Rotation Curve Decomposition");
             ui.label("Compare Keplerian baryonic falloff against cored (Burkert) and cuspy (NFW) dark-matter halos.");
             self.sync_rotation_callouts();

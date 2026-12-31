@@ -112,7 +112,7 @@ impl TwoLayerMLP {
 
     /// Constructs a two-layer MLP initialized deterministically using `rng`.
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new_with_rng<R: math_rng::RngCore + ?Sized>(
+    pub fn new_with_rng<R: math_rng::Rng + ?Sized>(
         input_dim: usize,
         hidden_dim: usize,
         output_dim: usize,

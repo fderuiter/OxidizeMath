@@ -459,7 +459,7 @@ fn test_radical_inverse_and_two_sum_torus_open_interval_boundaries() {
 
 #[test]
 fn test_native_and_wasm32_bit_exact_stream_and_qmc_digest() {
-    use crate::{RngCore, sample_bounded_usize, sample_open};
+    use crate::{Rng, sample_bounded_usize, sample_open};
 
     let base = OxidizeRng::new(BASE_SEED);
     let mut s1 = base.split_stream(1);

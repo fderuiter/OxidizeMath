@@ -129,20 +129,22 @@ fn test_latex_empty_string() {
 #[test]
 fn test_generate_latex_2d_box_layout_screenshot() {
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_math_label(
-                ui,
-                r"\frac{a}{b} + \sqrt{x^2+1}",
-                TextStyle::Heading,
-                Color32::WHITE,
-            );
-            render_math_label(
-                ui,
-                r"\beta=0.20, \gamma=0.10, N=1000",
-                TextStyle::Body,
-                Color32::WHITE,
-            );
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                render_math_label(
+                    ui,
+                    r"\frac{a}{b} + \sqrt{x^2+1}",
+                    TextStyle::Heading,
+                    Color32::WHITE,
+                );
+                render_math_label(
+                    ui,
+                    r"\beta=0.20, \gamma=0.10, N=1000",
+                    TextStyle::Body,
+                    Color32::WHITE,
+                );
+            })
         });
     });
 
@@ -218,9 +220,11 @@ fn test_node_budget_and_utf8_fallback_truncation() {
     assert_eq!(job.text.chars().count(), MAX_FALLBACK_CHARS);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_math_label(ui, &multibyte, TextStyle::Body, Color32::WHITE);
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                render_math_label(ui, &multibyte, TextStyle::Body, Color32::WHITE);
+            })
         });
     });
 }
@@ -250,9 +254,11 @@ fn test_direct_math_box_traversal_and_layout_caps() {
         deep_box = MathBox::Sqrt(Box::new(deep_box));
     }
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            render_math_box_ui(ui, &deep_box);
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                render_math_box_ui(ui, &deep_box);
+            })
         });
     });
 }
@@ -345,15 +351,17 @@ fn test_prose_with_inline_math_fallbacks_and_caps() {
     assert_eq!(capped_bytes.text.chars().count(), MAX_FALLBACK_CHARS);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let job = parse_prose_with_inline_math(
-                r"Spin $H = -\vec{\mu}\cdot\vec{B}$ in $\mathbb{R}^3$.",
-                TextStyle::Body,
-                ui,
-                Color32::WHITE,
-            );
-            assert!(job.text.contains("ℝ3") && job.text.contains("μ\u{20D7}"));
+    let _ = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let job = parse_prose_with_inline_math(
+                    r"Spin $H = -\vec{\mu}\cdot\vec{B}$ in $\mathbb{R}^3$.",
+                    TextStyle::Body,
+                    ui,
+                    Color32::WHITE,
+                );
+                assert!(job.text.contains("ℝ3") && job.text.contains("μ\u{20D7}"));
+            })
         });
     });
 }

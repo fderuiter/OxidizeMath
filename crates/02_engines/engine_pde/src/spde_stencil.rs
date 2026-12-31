@@ -11,7 +11,7 @@ use helpers::{
 };
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::{ByteArena, SolverWorkspace};
-use rand_core::RngCore;
+use rand_core::Rng;
 /// Explicit Euler-Maruyama finite-difference SPDE stepper evolving
 /// $\partial_t u = \mathcal{N}(u, \nabla_h u, \nabla_h^2 u) + \xi$ across Periodic, Neumann, and Dirichlet
 /// boundaries with additive or staggered-face conserved-flux noise.
@@ -72,7 +72,7 @@ impl ExplicitSpdeStencilStepper {
     ) -> Result<(), PdeError>
     where
         F: FnMut(usize, f64, f64, f64) -> f64,
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
     {
         let n = u.len();
         check_non_neg("dt", dt)?;
@@ -123,7 +123,7 @@ impl ExplicitSpdeStencilStepper {
         rng: &mut R,
     ) where
         F: FnMut(usize, f64, f64, f64) -> f64,
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
     {
         self.try_step_1d(u, dt, deterministic_rhs, workspace, rng)
             .expect("ExplicitSpdeStencilStepper::step_1d failed");
@@ -143,7 +143,7 @@ impl ExplicitSpdeStencilStepper {
     ) -> Result<(), PdeError>
     where
         F: FnMut(usize, usize, f64, (f64, f64), f64) -> f64,
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
     {
         let total = width * height;
         if u.len() < total {
@@ -211,7 +211,7 @@ impl ExplicitSpdeStencilStepper {
         rng: &mut R,
     ) where
         F: FnMut(usize, usize, f64, (f64, f64), f64) -> f64,
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
     {
         self.try_step_2d(u, width, height, dt, deterministic_rhs, workspace, rng)
             .expect("ExplicitSpdeStencilStepper::step_2d failed");
@@ -220,7 +220,7 @@ impl ExplicitSpdeStencilStepper {
     /// $\partial_t \phi = M \left[\nabla^2(\phi^3 - \phi) - \kappa \nabla^4 \phi\right] + \nabla \cdot \vec{\eta}$.
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn try_step_cahn_hilliard_2d<R: RngCore + ?Sized>(
+    pub fn try_step_cahn_hilliard_2d<R: Rng + ?Sized>(
         &self,
         phi: &mut [f64],
         width: usize,
@@ -292,7 +292,7 @@ impl ExplicitSpdeStencilStepper {
     /// Advances the 2D conserved Cahn-Hilliard SPDE via finite differences; prefer [`Self::try_step_cahn_hilliard_2d`].
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn step_cahn_hilliard_2d<R: RngCore + ?Sized>(
+    pub fn step_cahn_hilliard_2d<R: Rng + ?Sized>(
         &self,
         phi: &mut [f64],
         width: usize,
@@ -374,7 +374,7 @@ impl SplitStepSpdeStencilStepper {
     ) -> Result<(), PdeError>
     where
         F: FnMut(f64) -> f64,
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
     {
         let total = width * height;
         if u.len() < total {
@@ -443,7 +443,7 @@ impl SplitStepSpdeStencilStepper {
         rng: &mut R,
     ) where
         F: FnMut(f64) -> f64,
-        R: RngCore + ?Sized,
+        R: Rng + ?Sized,
     {
         self.try_step_reaction_diffusion_2d(
             u,

@@ -5,7 +5,7 @@ use crate::error::{DiffeqError, carve_scalars};
 use crate::system::{SdeSystem, StochasticCalculus, ito_drift_scratch_len};
 use math_commons::math_kernel::types::{Scalar, sample_standard_normal_pair};
 use math_memory::{ByteArena, SolverWorkspace};
-use rand_core::RngCore;
+use rand_core::Rng;
 use stages::{
     accumulate_sriw1_diffusion, carve_sriw1_work, eval_sriw1_drift_stages, validate_sriw1_inputs,
 };
@@ -26,7 +26,7 @@ impl<T: Scalar> CorrelatedWienerIncrement<T> {
     /// Samples a correlated pair $(\Delta W, \Delta Z)$ for step size `dt` from `rng`.
     #[inline]
     #[verified_engine::verified]
-    pub fn sample<R: RngCore + ?Sized>(dt: T, rng: &mut R) -> Self {
+    pub fn sample<R: Rng + ?Sized>(dt: T, rng: &mut R) -> Self {
         debug_assert!(dt >= T::ZERO);
         let (z1, z2) = sample_standard_normal_pair::<T, R>(rng);
         let sqrt_dt = dt.sqrt();
@@ -84,7 +84,7 @@ impl Sriw1Solver {
     /// Returns [`DiffeqError`] if `dt < 0` or non-finite, `state` is undersized, or `workspace`
     /// lacks [`Self::scratch_len`] elements.
     #[verified_engine::verified]
-    pub fn try_step<T: Scalar, S: SdeSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn try_step<T: Scalar, S: SdeSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         t: T,
@@ -128,7 +128,7 @@ impl Sriw1Solver {
     /// # Panics
     /// Panics if `dt < 0`, `state` is undersized, or `workspace` is too small; prefer [`Self::try_step`].
     #[verified_engine::verified]
-    pub fn step<T: Scalar, S: SdeSystem<T> + ?Sized, R: RngCore + ?Sized>(
+    pub fn step<T: Scalar, S: SdeSystem<T> + ?Sized, R: Rng + ?Sized>(
         &self,
         system: &S,
         t: T,

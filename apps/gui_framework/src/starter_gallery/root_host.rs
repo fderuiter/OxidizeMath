@@ -115,7 +115,7 @@ fn load_active_gallery_tab(
 ) -> (egui::Id, egui::Id, StarterGalleryTab) {
     let (starter_count, story_count, challenge_count) = total_counts;
     let tab_key = modal_id.with("gallery_active_tab");
-    let legacy_key = egui::Id::new((id_source, "starter_gallery_active_tab"));
+    let legacy_key = egui::Id::unique((id_source, "starter_gallery_active_tab"));
     let default_tab = if starter_count == 0 && challenge_count > 0 {
         StarterGalleryTab::Challenges
     } else if starter_count == 0 && story_count > 0 {
@@ -315,7 +315,7 @@ fn show_starter_gallery_inner(
     challenges: &[ChallengeCard],
     is_open: &mut bool,
 ) -> Option<GallerySelection> {
-    let modal_id = egui::Id::new(format!("{id_source}_starter_gallery_overlay"));
+    let modal_id = egui::Id::unique(format!("{id_source}_starter_gallery_overlay"));
     let was_open = *is_open;
     if !was_open {
         super::filter_ui::clear_gallery_filter_state(ctx, modal_id);
@@ -335,10 +335,10 @@ fn show_starter_gallery_inner(
         metrics: &m,
     };
     let mut selected = None;
-    let frame = egui::Frame::window(&ctx.style())
+    let frame = egui::Frame::window(&ctx.global_style())
         .inner_margin(16)
         .corner_radius(12.0)
-        .shadow(ctx.style().visuals.window_shadow);
+        .shadow(ctx.global_style().visuals.window_shadow);
 
     crate::ModalLifecycle::new(modal_id)
         .accessible_name("Starter Template Gallery")
@@ -394,7 +394,7 @@ pub fn show_starter_gallery_overlay(
 /// Returns whether a root-level `StarterGallery` hoisting scope is currently active on `ctx`.
 pub fn is_root_starter_gallery_scope_active(ctx: &egui::Context) -> bool {
     ctx.data(|d| {
-        d.get_temp::<bool>(egui::Id::new(DEFER_STARTER_GALLERY_TO_ROOT_KEY))
+        d.get_temp::<bool>(egui::Id::unique(DEFER_STARTER_GALLERY_TO_ROOT_KEY))
             .unwrap_or(false)
     })
 }
@@ -402,8 +402,8 @@ pub fn is_root_starter_gallery_scope_active(ctx: &egui::Context) -> bool {
 /// Enables root-level hoisting of `StarterGallery` modals rendered during pane updates.
 pub fn begin_root_starter_gallery_scope(ctx: &egui::Context) {
     ctx.data_mut(|d| {
-        d.insert_temp(egui::Id::new(DEFER_STARTER_GALLERY_TO_ROOT_KEY), true);
-        d.remove::<Vec<DeferredStarterGalleryRequest>>(egui::Id::new(
+        d.insert_temp(egui::Id::unique(DEFER_STARTER_GALLERY_TO_ROOT_KEY), true);
+        d.remove::<Vec<DeferredStarterGalleryRequest>>(egui::Id::unique(
             DEFERRED_STARTER_GALLERY_QUEUE_KEY,
         ));
     });
@@ -419,9 +419,9 @@ pub fn try_defer_starter_gallery(
 ) -> bool {
     ctx.data_mut(|d| {
         let defer = d
-            .get_temp::<bool>(egui::Id::new(DEFER_STARTER_GALLERY_TO_ROOT_KEY))
+            .get_temp::<bool>(egui::Id::unique(DEFER_STARTER_GALLERY_TO_ROOT_KEY))
             .unwrap_or(false);
-        let Some(pane_idx) = d.get_temp::<usize>(egui::Id::new(
+        let Some(pane_idx) = d.get_temp::<usize>(egui::Id::unique(
             crate::app::viewport::focus::CURRENT_RENDERING_PANE_KEY,
         )) else {
             return false;
@@ -429,7 +429,7 @@ pub fn try_defer_starter_gallery(
         if !defer {
             return false;
         }
-        let key = egui::Id::new(DEFERRED_STARTER_GALLERY_QUEUE_KEY);
+        let key = egui::Id::unique(DEFERRED_STARTER_GALLERY_QUEUE_KEY);
         let mut queue = d
             .get_temp::<Vec<DeferredStarterGalleryRequest>>(key)
             .unwrap_or_default();
@@ -451,8 +451,8 @@ pub fn flush_deferred_starter_galleries(
     mut on_selection: impl FnMut(&egui::Context, usize, &str, bool, Option<GallerySelection>),
 ) {
     let requests = ctx.data_mut(|d| {
-        d.remove::<bool>(egui::Id::new(DEFER_STARTER_GALLERY_TO_ROOT_KEY));
-        let key = egui::Id::new(DEFERRED_STARTER_GALLERY_QUEUE_KEY);
+        d.remove::<bool>(egui::Id::unique(DEFER_STARTER_GALLERY_TO_ROOT_KEY));
+        let key = egui::Id::unique(DEFERRED_STARTER_GALLERY_QUEUE_KEY);
         let q = d.get_temp::<Vec<DeferredStarterGalleryRequest>>(key);
         d.remove::<Vec<DeferredStarterGalleryRequest>>(key);
         q.unwrap_or_default()

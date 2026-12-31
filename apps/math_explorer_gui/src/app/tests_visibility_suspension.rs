@@ -240,10 +240,8 @@ fn multi_pane_layouts_and_swap_panes_keep_only_visible_panes_active() {
 
 #[cfg(feature = "physics")]
 fn render_tab_frame(ctx: &egui::Context, tab: &mut dyn ExplorerTab, domain: &str) {
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            tab.framework_mut().unwrap().show_inside(ui, domain);
-        });
+    let _ = gui_framework::headless::run_central(ctx, egui::RawInput::default(), |ui| {
+        tab.framework_mut().unwrap().show_inside(ui, domain);
     });
 }
 

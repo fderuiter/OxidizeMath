@@ -22,7 +22,7 @@ pub fn show_tool_inside(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui) {
         ui.ctx().request_repaint();
     }
 
-    PaneSidePanel::left("closed_loop_control_panel")
+    PaneSidePanel::left(egui::Id::unique("closed_loop_control_panel"))
         .default_width(305.0)
         .show_inside_with_collapsed(
             ui,
@@ -37,7 +37,7 @@ pub fn show_tool_inside(tool: &mut ClosedLoopControlTool, ui: &mut egui::Ui) {
             },
         );
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         render_central_workspace(tool, ui);
     });
     tool.last_frame_ms = frame_start.elapsed().as_secs_f64() * 1.0e3;

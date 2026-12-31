@@ -279,7 +279,7 @@ impl QTableInspectorTool {
     }
 
     pub(super) fn draw_heatmap(&mut self, parent_ui: &mut egui::Ui, cell_size: f32) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading(format!("Q-Value & Bellman Heatmap ({})", self.view.label()));
             if self.episodes_trained == 0 && !matches!(self.view, HeatmapView::BellmanVStar) {
                 render_empty_plot_guidance(

@@ -84,14 +84,14 @@ runs:
 
     - name: Cache pinned tool directory
       id: tool-cache
-      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ci-tools/${{ steps.tool-meta.outputs.cache-slug }}
         key: ${{ runner.os }}-${{ runner.arch }}-ci-tool-${{ steps.tool-meta.outputs.cache-slug }}
 
     - name: Install cargo-binstall on cache miss
       if: steps.tool-cache.outputs.cache-hit != 'true'
-      uses: cargo-bins/cargo-binstall@5885714d0a40a14b2535c6ffc051fd8e49aa9665 # v1.27.0
+      uses: cargo-bins/cargo-binstall@7798e8ee46eeeed4ee36147331e6e758adb40222 # v1.31.0
       with:
         version: "1.17.9"
 

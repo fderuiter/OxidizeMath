@@ -1,17 +1,17 @@
 use super::types::FavoritismInputs;
 use engine_linalg::{DenseMatrix, DenseVector};
-use math_rng::{RngCore, sample_closed_open};
+use math_rng::{Rng, sample_closed_open};
 use pure_math::pure_math::analysis::integration::Integrator;
 
 const EPSILON: f64 = math_commons::registry::TOLERANCE_STANDARD;
 
 /// Context provided to scoring strategies during evaluation.
 ///
-/// We use `dyn RngCore` to be object-safe regarding the RNG, but we must stay generic
+/// We use `dyn Rng` to be object-safe regarding the RNG, but we must stay generic
 /// over `I` because `Integrator` is not object-safe.
 pub struct ScoringContext<'a, I: Integrator + ?Sized> {
     /// Mutable pseudo-random generator used for stochastic mood perturbations.
-    pub rng: &'a mut dyn RngCore,
+    pub rng: &'a mut dyn Rng,
     /// Numerical quadrature backend evaluating proximity and sibling-effort integrals.
     pub integrator: &'a I,
     /// Singularity-guarded baseline distance $x_0$ (`|x_0| >= TOLERANCE_STANDARD`).
@@ -23,7 +23,7 @@ pub struct ScoringContext<'a, I: Integrator + ?Sized> {
 impl<'a, I: Integrator + ?Sized> ScoringContext<'a, I> {
     /// Constructs a sanitized evaluation context clamping near-zero distances and negative times.
     #[verified_engine::verified]
-    pub fn new(inputs: &FavoritismInputs, rng: &'a mut dyn RngCore, integrator: &'a I) -> Self {
+    pub fn new(inputs: &FavoritismInputs, rng: &'a mut dyn Rng, integrator: &'a I) -> Self {
         let safe_x0 = if inputs.time.x_0.abs() < EPSILON {
             EPSILON
         } else {
@@ -85,12 +85,7 @@ impl<I: Integrator + ?Sized> Default for UnifiedFavoritismModel<I> {
 impl<I: Integrator + ?Sized> UnifiedFavoritismModel<I> {
     /// Calculates the favoritism score using the composed strategies.
     #[verified_engine::verified]
-    pub fn calculate(
-        &self,
-        inputs: &FavoritismInputs,
-        rng: &mut dyn RngCore,
-        integrator: &I,
-    ) -> f64 {
+    pub fn calculate(&self, inputs: &FavoritismInputs, rng: &mut dyn Rng, integrator: &I) -> f64 {
         let mut ctx = ScoringContext::new(inputs, rng, integrator);
 
         let mut numerator = 1.0;
@@ -224,11 +219,11 @@ pub struct StochasticStrategy;
 impl<I: Integrator + ?Sized> ScoringStrategy<I> for StochasticStrategy {
     #[verified_engine::verified]
     fn calculate(&self, _inputs: &FavoritismInputs, ctx: &mut ScoringContext<I>) -> f64 {
-        // Rng is implemented for &mut dyn RngCore, so we can call gen_range
+        // Rng is implemented for &mut dyn Rng, so we can call gen_range
         // However, gen_range is in the Rng trait which is not object safe?
         // Wait, gen_range is a default method on Rng.
-        // If we have `dyn RngCore`, we can wrap it in something that implements `Rng`?
-        // Actually, `dyn RngCore` implements `Rng`.
+        // If we have `dyn Rng`, we can wrap it in something that implements `Rng`?
+        // Actually, `dyn Rng` implements `Rng`.
         0.9 + 0.2 * sample_closed_open::<f64, _>(ctx.rng)
     }
 }

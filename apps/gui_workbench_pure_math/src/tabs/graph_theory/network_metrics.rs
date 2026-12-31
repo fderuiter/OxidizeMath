@@ -309,7 +309,7 @@ impl NetworkMetricsTool {
     }
 
     fn render_canvas(&self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let (response, painter) =
                 ui.allocate_painter(ui.available_size(), egui::Sense::focusable_noninteractive());
             let label = "Network Metrics Visualization";
@@ -331,7 +331,10 @@ impl NetworkMetricsTool {
             crate::accessibility::paint_canvas_focus_ring(ui, &response);
 
             let to_screen = eframe::egui::emath::RectTransform::from_to(
-                eframe::egui::Rect::from_min_size(Pos2::ZERO, response.rect.size()),
+                eframe::egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    response.rect.size().max(egui::Vec2::splat(1.0)),
+                ),
                 response.rect,
             );
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());

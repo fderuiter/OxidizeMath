@@ -110,15 +110,13 @@ fn render_canvas_with_visuals(
 ) -> (egui::FullOutput, egui::Color32, egui::Stroke) {
     let ctx = egui::Context::default();
     ctx.set_visuals(visuals);
-    let text_color = ctx.style().visuals.text_color();
-    let window_stroke = ctx.style().visuals.window_stroke();
+    let text_color = ctx.global_style().visuals.text_color();
+    let window_stroke = ctx.global_style().visuals.window_stroke();
 
-    let output = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let (response, painter) =
-                ui.allocate_painter(egui::vec2(400.0, 400.0), egui::Sense::hover());
-            tool.draw(ui, &response, &painter);
-        });
+    let output = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let (response, painter) =
+            ui.allocate_painter(egui::vec2(400.0, 400.0), egui::Sense::hover());
+        tool.draw(ui, &response, &painter);
     });
 
     (output, text_color, window_stroke)
@@ -206,8 +204,8 @@ pub(super) fn dispatch_key(tool: &mut GraphEditorTool, key: egui::Key, modifiers
         screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, viewport)),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| {
-        egui::Area::new(egui::Id::new("test_graph_canvas"))
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
+        egui::Area::new(egui::Id::unique("test_graph_canvas"))
             .fixed_pos(Pos2::ZERO)
             .show(ctx, |ui| {
                 let (response, _painter) =
@@ -422,7 +420,7 @@ pub(super) fn run_tool_frame(
         events,
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(ctx, raw, |ctx| tool.show(ctx));
 }
 
 #[test]

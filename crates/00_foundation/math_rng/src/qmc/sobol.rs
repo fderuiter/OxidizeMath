@@ -6,7 +6,7 @@ use super::error::QmcError;
 use super::sobol_data::{MAX_SOBOL_DIM, SOBOL_BITS, sobol_direction_53};
 use crate::scalar::{RngScalar, fill_cranley_patterson_shifts};
 use crate::scramble::dyadic_53_to_shifted_open;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Zero-allocation 64D Sobol generator borrowing caller-supplied `state` and `shifts` slices.
 #[derive(Debug)]
@@ -135,7 +135,7 @@ impl<'a> SobolView<'a> {
 
     /// Draws fresh Cranley-Patterson shifts in `[0, 1)` (and refreshes any active scramble seed) across all axes and resets the sequence index to `0`.
     #[inline]
-    pub fn apply_cranley_patterson_shift<R: RngCore + ?Sized>(&mut self, rng: &mut R) {
+    pub fn apply_cranley_patterson_shift<R: Rng + ?Sized>(&mut self, rng: &mut R) {
         if self.scramble_seed.is_some() {
             self.scramble_seed = Some(rng.next_u64());
         }
@@ -321,7 +321,7 @@ impl SobolSequence {
 
     /// Draws fresh Cranley-Patterson shifts in `[0, 1)` (and refreshes any active scramble seed) and resets the sequence index to `0`.
     #[inline]
-    pub fn apply_cranley_patterson_shift<R: RngCore + ?Sized>(&mut self, rng: &mut R) {
+    pub fn apply_cranley_patterson_shift<R: Rng + ?Sized>(&mut self, rng: &mut R) {
         if self.scramble_seed.is_some() {
             self.scramble_seed = Some(rng.next_u64());
         }

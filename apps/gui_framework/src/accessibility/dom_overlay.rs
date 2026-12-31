@@ -2,6 +2,8 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(any(target_arch = "wasm32", test))]
+use super::tree_adapter::root_tree_request;
+#[cfg(any(target_arch = "wasm32", test))]
 use eframe::egui;
 #[cfg(any(target_arch = "wasm32", test))]
 use eframe::egui::accesskit::{Action, ActionData, ActionRequest, Node, NodeId, Role, Toggled};
@@ -64,21 +66,13 @@ pub fn drain_accesskit_actions() -> Vec<ActionRequest> {
 /// Queues `Action::Focus` for `node_id`.
 #[cfg(any(target_arch = "wasm32", test))]
 pub fn queue_focus_action(node_id: NodeId) {
-    enqueue_accesskit_action(ActionRequest {
-        action: Action::Focus,
-        target: node_id,
-        data: None,
-    });
+    enqueue_accesskit_action(root_tree_request(Action::Focus, node_id, None));
 }
 
 /// Queues `Action::Click` for `node_id`.
 #[cfg(any(target_arch = "wasm32", test))]
 pub fn queue_click_action(node_id: NodeId) {
-    enqueue_accesskit_action(ActionRequest {
-        action: Action::Click,
-        target: node_id,
-        data: None,
-    });
+    enqueue_accesskit_action(root_tree_request(Action::Click, node_id, None));
 }
 
 /// Queues `Action::SetValue` with a numeric value for slider/spinbutton controls.
@@ -87,21 +81,21 @@ pub fn queue_numeric_value_action(node_id: NodeId, value: f64) {
     if !value.is_finite() {
         return;
     }
-    enqueue_accesskit_action(ActionRequest {
-        action: Action::SetValue,
-        target: node_id,
-        data: Some(ActionData::NumericValue(value)),
-    });
+    enqueue_accesskit_action(root_tree_request(
+        Action::SetValue,
+        node_id,
+        Some(ActionData::NumericValue(value)),
+    ));
 }
 
 /// Queues `Action::SetValue` with a text value for text inputs.
 #[cfg(any(target_arch = "wasm32", test))]
 pub fn queue_text_value_action(node_id: NodeId, value: String) {
-    enqueue_accesskit_action(ActionRequest {
-        action: Action::SetValue,
-        target: node_id,
-        data: Some(ActionData::Value(value.into_boxed_str())),
-    });
+    enqueue_accesskit_action(root_tree_request(
+        Action::SetValue,
+        node_id,
+        Some(ActionData::Value(value.into_boxed_str())),
+    ));
 }
 
 #[cfg(any(target_arch = "wasm32", test))]
@@ -152,16 +146,11 @@ fn project_bounds_css(node: &Node, pixels_per_point: f32) -> Option<[f64; 4]> {
 fn project_node(
     node_id: NodeId,
     node: &Node,
+    update: &egui::accesskit::TreeUpdate,
     pixels_per_point: f32,
 ) -> Option<MirroredControlSpec> {
     let (tag, input_type, aria_role) = map_role_to_html(node.role())?;
-    let label = node
-        .label()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .or_else(|| node.value().map(str::trim).filter(|s| !s.is_empty()))
-        .unwrap_or("")
-        .to_string();
+    let label = super::tree_adapter::accessible_name(node, update);
 
     let focusable = node.supports_action(Action::Focus);
     let interactive =
@@ -205,7 +194,7 @@ pub fn project_accesskit_update(
         if *node_id == root_id {
             continue;
         }
-        if let Some(spec) = project_node(*node_id, node, pixels_per_point) {
+        if let Some(spec) = project_node(*node_id, node, update, pixels_per_point) {
             specs.push(spec);
         }
     }
@@ -226,13 +215,13 @@ impl egui::Plugin for AccessKitDomOverlayPlugin {
         "accesskit_dom_overlay"
     }
 
-    fn input_hook(&mut self, input: &mut egui::RawInput) {
+    fn input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
         for req in drain_accesskit_actions() {
             input.events.push(egui::Event::AccessKitActionRequest(req));
         }
     }
 
-    fn output_hook(&mut self, output: &mut egui::FullOutput) {
+    fn output_hook(&mut self, _ctx: &egui::Context, output: &mut egui::FullOutput) {
         #[cfg(target_arch = "wasm32")]
         if let Some(update) = output.platform_output.accesskit_update.as_ref() {
             self.last_signature = super::dom_overlay_wasm::sync_dom_overlay(

@@ -49,7 +49,7 @@ fn write_valid_fixture(root: &TempTestDir) {
     .unwrap();
     fs::write(
         root.join(".github/workflows/ci-wasm.yml"),
-        "name: WASM\non: workflow_call\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0\n        with:\n          python-version: \"3.12\"\n      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38\n        with:\n          node-version: \"22\"\n",
+        "name: WASM\non: workflow_call\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0\n        with:\n          python-version: \"3.12\"\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce\n        with:\n          node-version: \"22\"\n",
     )
     .unwrap();
 }
@@ -85,7 +85,7 @@ fn test_toolchain_eol_passes_valid_workspace_and_rejects_eol_versions() {
     write_valid_fixture(&temp);
     fs::write(
         temp.join(".github/workflows/ci-wasm.yml"),
-        "name: WASM\non: workflow_call\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38\n        with:\n          node-version: \"20\"\n",
+        "name: WASM\non: workflow_call\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce\n        with:\n          node-version: \"20\"\n",
     )
     .unwrap();
     let errs = check_toolchain_eol_on_date(&temp, &policy, today).unwrap_err();

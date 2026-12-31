@@ -8,7 +8,7 @@ use core::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 use libm::{exp, log, sqrt};
 use math_commons::math_kernel::types::sample_standard_normal;
 use math_commons::special_functions::{erfc, erfc_inv};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Univariate Normal (Gaussian) distribution $\mathcal{N}(\mu, \sigma^2)$.
 ///
@@ -94,7 +94,7 @@ impl Quantile<f64> for Normal {
 }
 
 impl SeededSampler<f64> for Normal {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         self.mean + self.std_dev * sample_standard_normal::<f64, R>(rng)
     }
 }
@@ -187,7 +187,7 @@ impl Quantile<f64> for LogNormal {
 }
 
 impl SeededSampler<f64> for LogNormal {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         exp(self.inner.sample_with_rng(rng))
     }
 }

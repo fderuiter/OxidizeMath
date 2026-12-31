@@ -248,7 +248,7 @@ fn callout_frame_rect(
     label: &str,
 ) -> egui::Rect {
     let ctx = plot_ui.ctx();
-    let font_id = egui::TextStyle::Small.resolve(&ctx.style());
+    let font_id = egui::TextStyle::Small.resolve(&ctx.global_style());
     let galley = ctx.fonts_mut(|f| f.layout_no_wrap(label.to_owned(), font_id, Color32::WHITE));
     let target_pos = plot_ui.screen_from_plot(PlotPoint::new(target[0], target[1]));
     let padding = Vec2::new(6.0, 4.0);
@@ -331,7 +331,7 @@ fn draw_fixed_point_callouts(tool: &mut AttractorPlotter, plot_ui: &mut egui_plo
     ];
     update_fixed_callout_drag(tool, plot_ui, &rects);
 
-    let visuals = plot_ui.ctx().style().visuals.clone();
+    let visuals = plot_ui.ctx().global_style().visuals.clone();
     let palette = crate::app::SemanticPalette::from_visuals(&visuals);
     let bg_fill = Color32::from_rgba_unmultiplied(
         visuals.window_fill().r(),
@@ -401,7 +401,7 @@ pub(super) fn draw_central_panel(
     _ctx: &egui::Context,
 ) {
     super::divergence_plot::draw_divergence_panel(tool, parent_ui);
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         if let Some(ref snap) = tool.branch_engine.active_snapshot {
             render_divergence_strip(ui, "Attractor Plotter", snap);
         }

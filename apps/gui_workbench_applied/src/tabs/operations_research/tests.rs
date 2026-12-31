@@ -65,7 +65,8 @@ fn test_or_workbench_renders_headless_without_panic() {
     for view in OrView::ALL {
         tool.state.view = view;
         tool.recompute_active_view();
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run_central(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -73,10 +74,8 @@ fn test_or_workbench_renders_headless_without_panic() {
                 )),
                 ..Default::default()
             },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    tool.show_inside(ui);
-                });
+            |ui| {
+                tool.show_inside(ui);
             },
         );
     }

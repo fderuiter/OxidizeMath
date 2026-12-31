@@ -19,7 +19,8 @@ fn test_all_views_render_and_populate_plot_exports() {
         tool.config.view = view;
         tool.recompute();
         egui_plot::clear_last_plot_datasets(&ctx);
-        let out = ctx.run(
+        let out = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()

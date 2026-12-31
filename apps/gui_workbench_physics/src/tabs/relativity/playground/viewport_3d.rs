@@ -13,7 +13,7 @@ use egui_plot::{Line, LineStyle, PlotPoints, Points};
 use super::{GeodesicInteractionMode, GeodesicPlaygroundTool, ViewportViewMode};
 
 pub(super) fn draw_central_workspace(tool: &mut GeodesicPlaygroundTool, parent_ui: &mut egui::Ui) {
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         if tool.atlas.is_visible() {
             ui.columns(2, |cols| {
                 render_active_viewport(tool, &mut cols[0]);
@@ -78,7 +78,7 @@ pub(super) fn render_3d_viewport_inside(tool: &mut GeodesicPlaygroundTool, ui: &
         tool.revision = tool.revision.wrapping_add(1);
     }
     crate::accessibility::lock_canvas_arrow_keys(ui, &response);
-    let can_key = response.has_focus() || (response.hovered() && !ctx.wants_keyboard_input());
+    let can_key = response.has_focus() || (response.hovered() && !ctx.egui_wants_keyboard_input());
     let _ = tool.handle_keyboard_slingshot(&ctx, can_key);
     response.accessible_theory_hover(tool);
 }

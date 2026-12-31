@@ -55,7 +55,7 @@ impl InteractiveTool for FactorizationTool {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Large Number Factorization and Primality Testing");
             ui.label("Enter an integer to test for primality and find its prime factors.");
             ui.add_space(10.0);

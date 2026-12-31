@@ -22,7 +22,7 @@ impl BiochemicalDynamicsTool {
             }
         }
         self.draw_side_panel(ui);
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.draw_summary_strip(ui);
             ui.add_space(4.0);
             self.draw_plots(ui);

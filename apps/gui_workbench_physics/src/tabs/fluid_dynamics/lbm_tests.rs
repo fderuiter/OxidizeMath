@@ -58,7 +58,7 @@ fn test_lbm_unified_persists_airfoil_across_save_load_reset_and_url() {
     let img = restored.export_raster_image().expect("LBM raster image");
     // Image row y = 50 - 1 - 25 = 24 at x = 45 must be obstacle color:
     assert_eq!(
-        img.pixels[24 * 100 + 45],
+        img.pixels()[24 * 100 + 45],
         crate::app::palette::DARK_PALETTE.graph_edge
     );
 

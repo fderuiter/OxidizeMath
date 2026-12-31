@@ -1,5 +1,5 @@
 pub use distribution::RandDistribution;
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 use pure_math::pure_math::analysis::roots::{AnalysisError, Bisection, RootFinder};
 use pure_math::pure_math::statistics::monte_carlo::{
     MonteCarloError, MonteCarloEstimate, two_sided_normal_z,

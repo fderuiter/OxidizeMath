@@ -7,7 +7,7 @@ use crate::traits::{ContinuousDistribution, LogDensity, Quantile, SeededSampler}
 use libm::{expm1, log, log1p, pow};
 use math_commons::math_kernel::types::sample_open_unit;
 use math_commons::special_functions::gamma_function;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Continuous Uniform distribution $\mathcal{U}(a, b)$ on $[a, b]$.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,7 +68,7 @@ impl Quantile<f64> for Uniform {
 }
 
 impl SeededSampler<f64> for Uniform {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         self.min + sample_open_unit::<f64, R>(rng) * (self.max - self.min)
     }
 }
@@ -170,7 +170,7 @@ impl Quantile<f64> for Weibull {
 }
 
 impl SeededSampler<f64> for Weibull {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         let u = sample_open_unit::<f64, R>(rng);
         self.scale * pow(-log(u), 1.0 / self.shape)
     }

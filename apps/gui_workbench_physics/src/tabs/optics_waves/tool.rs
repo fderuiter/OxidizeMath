@@ -395,11 +395,7 @@ impl crate::framework::ToolExporter for OpticsWaveTool {
     fn export_raster_image(&self) -> Option<ColorImage> {
         if let Some((w, h, ref px)) = self.stepped_pixels {
             if w > 0 && h > 0 && px.len() == w * h {
-                return Some(ColorImage {
-                    size: [w, h],
-                    pixels: px.clone(),
-                    ..Default::default()
-                });
+                return Some(ColorImage::new([w, h], px.clone()));
             }
         }
         if let Some(ref frame) = self.latest_frame {
@@ -421,21 +417,16 @@ impl crate::framework::ToolExporter for OpticsWaveTool {
             }
         }
         if self.pixels.len() == self.grid_size * self.grid_size && !self.pixels.is_empty() {
-            return Some(ColorImage {
-                size: [self.grid_size, self.grid_size],
-                pixels: self.pixels.clone(),
-                ..Default::default()
-            });
+            return Some(ColorImage::new(
+                [self.grid_size, self.grid_size],
+                self.pixels.clone(),
+            ));
         }
         let mut preview = OpticsWaveRunner::new(Arc::clone(&self.params), self.grid_size);
         preview.step();
         let snap = preview.get_snapshot();
         let px = snap.pixels.read().unwrap_or_else(|e| e.into_inner());
-        Some(ColorImage {
-            size: [snap.width, snap.height],
-            pixels: px.clone(),
-            ..Default::default()
-        })
+        Some(ColorImage::new([snap.width, snap.height], px.clone()))
     }
 }
 

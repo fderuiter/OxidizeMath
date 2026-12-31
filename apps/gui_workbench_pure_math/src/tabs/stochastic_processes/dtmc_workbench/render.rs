@@ -21,7 +21,7 @@ impl DtmcTensorWorkbenchTool {
                 self.render_controls_panel(panel_ui);
             });
 
-        egui::CentralPanel::default().show_inside(ui, |central_ui| {
+        egui::CentralPanel::default().show(ui, |central_ui| {
             self.render_plots_area(central_ui);
         });
     }

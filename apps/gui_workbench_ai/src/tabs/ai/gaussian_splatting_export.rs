@@ -150,11 +150,7 @@ impl GaussianSplattingTool {
             &mut raster_ws,
             &mut pixels,
         );
-        egui::ColorImage {
-            size: [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE],
-            source_size: egui::vec2(SPLAT_GRID_SIZE as f32, SPLAT_GRID_SIZE as f32),
-            pixels,
-        }
+        egui::ColorImage::new([SPLAT_GRID_SIZE, SPLAT_GRID_SIZE], pixels)
     }
 
     /// Encodes the current lensed radiance field and vector caustic overlays to PNG bytes.
@@ -197,11 +193,7 @@ impl GaussianSplattingTool {
             &mut raster_ws,
             &mut pixels,
         );
-        let raster = egui::ColorImage {
-            size: [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE],
-            source_size: egui::vec2(SPLAT_GRID_SIZE as f32, SPLAT_GRID_SIZE as f32),
-            pixels,
-        };
+        let raster = egui::ColorImage::new([SPLAT_GRID_SIZE, SPLAT_GRID_SIZE], pixels);
 
         let palette = crate::app::SemanticPalette::from_visuals(&egui::Visuals::dark());
         let mut prims = Vec::new();

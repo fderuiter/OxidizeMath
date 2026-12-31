@@ -117,7 +117,9 @@ fn verify_tool_exports_in_framework(
         crate::accessibility::clear_test_announcements();
         fw.queue_export(fmt);
         fw.export.queue.push_target(fmt, ExportTarget::Clipboard);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| fw.show(ctx, "code_q_test"));
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            fw.show(ctx, "code_q_test")
+        });
 
         let expected_file = format!("{expected_stem}.{}", fmt.extension());
         let written = std::fs::read_to_string(temp_dir.join(&expected_file)).unwrap();
@@ -334,7 +336,7 @@ fn test_nonfinite_parameters_and_unsupported_tools_are_guarded() {
     fw.active_tool = Some(Box::new(bad_ode));
     crate::accessibility::clear_test_announcements();
     fw.queue_export(ExportFormat::Python);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         fw.show(ctx, "syntax_guard")
     });
     assert_eq!(fw.export.status_severity, ExportStatusSeverity::Error);
@@ -356,12 +358,14 @@ fn test_code_export_modal_open_tab_switch_and_escape_close() {
         screen_rect,
         ..Default::default()
     };
-    let _ = ctx.run(raw(), |ctx| fw.show(ctx, "modal_code_test"));
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| fw.show(ctx, "modal_code_test"));
     assert!(!fw.export.show_code_export_modal);
 
     fw.export.show_code_export_modal = true;
     fw.export.code_export_tab = CodeExportTab::Rust;
-    let out_open = ctx.run(raw(), |ctx| fw.show(ctx, "modal_code_test"));
+    // A new window is measured invisibly on its first frame
+    let _ = gui_framework::headless::run(&ctx, raw(), |ctx| fw.show(ctx, "modal_code_test"));
+    let out_open = gui_framework::headless::run(&ctx, raw(), |ctx| fw.show(ctx, "modal_code_test"));
     assert!(fw.export.show_code_export_modal);
     let ak = out_open.platform_output.accesskit_update.as_ref().unwrap();
     assert!(ak
@@ -376,7 +380,8 @@ fn test_code_export_modal_open_tab_switch_and_escape_close() {
         repeat: false,
         modifiers: egui::Modifiers::NONE,
     };
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             events: vec![esc],
             ..raw()
@@ -398,15 +403,14 @@ fn test_math_input_with_params_inline_copy_buttons() {
         egui::Pos2::ZERO,
         egui::vec2(800.0, 300.0),
     ));
-    let out = ctx.run(
+    let out = gui_framework::headless::run_central(
+        &ctx,
         egui::RawInput {
             screen_rect,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                bar.ui_with_params(ui, &params);
-            });
+        |ui| {
+            bar.ui_with_params(ui, &params);
         },
     );
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
@@ -423,7 +427,8 @@ fn test_math_input_with_params_inline_copy_buttons() {
     crate::accessibility::clear_test_announcements();
     let mut copied_py = String::new();
     for pressed in [true, false] {
-        let step_out = ctx.run(
+        let step_out = gui_framework::headless::run_central(
+            &ctx,
             egui::RawInput {
                 screen_rect,
                 events: vec![
@@ -437,10 +442,8 @@ fn test_math_input_with_params_inline_copy_buttons() {
                 ],
                 ..Default::default()
             },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    bar.ui_with_params(ui, &params);
-                });
+            |ui| {
+                bar.ui_with_params(ui, &params);
             },
         );
         for cmd in &step_out.platform_output.commands {

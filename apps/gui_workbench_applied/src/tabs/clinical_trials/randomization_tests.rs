@@ -131,10 +131,8 @@ mod wasm_tests {
                 )),
                 ..Default::default()
             };
-            let _ = ctx.run(raw_input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    tool.show_inside(ui);
-                });
+            let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+                tool.show_inside(ui);
             });
             let json = format_schedule_json(
                 tool.randomization_type.label(),

@@ -259,7 +259,7 @@ impl InteractiveTool for WinRatioStressTesterTool {
         let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_stress_side_panel");
         crate::framework::PaneSidePanel::left(panel_id)
             .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_view(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.render_central_view(ui));
     }
     fn capabilities(&self) -> crate::framework::ToolCapabilities<'_> {
         crate::framework::ToolCapabilities {

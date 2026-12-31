@@ -66,7 +66,7 @@ mod tests {
         assert_eq!(framework.export.queue.len(), 1);
 
         // Run framework frame loop
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_csv");
         });
 
@@ -118,7 +118,7 @@ mod tests {
         assert_eq!(framework.export.queue.len(), 1);
 
         // Run framework frame loop
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_json");
         });
 
@@ -164,7 +164,7 @@ mod tests {
 
         // Run frame to populate tool rendering
         framework.queue_export(ExportFormat::Csv);
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_coords");
         });
 
@@ -226,7 +226,7 @@ mod tests {
         assert_eq!(framework.export.queue.len(), 2);
 
         // Run framework frame loop
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_rapid");
         });
 
@@ -255,7 +255,7 @@ mod tests {
         // In frame 1, queue an export (simulating user button click in action bar)
         framework.queue_export(ExportFormat::Csv);
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_ode_export");
         });
 
@@ -300,7 +300,7 @@ mod tests {
         // 2. Deferred export via end-of-frame queue (the new behavior):
         framework.queue_export(ExportFormat::Csv);
         let ctx = eframe::egui::Context::default();
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_deferred_contrast");
         });
 
@@ -394,7 +394,7 @@ mod tests {
         assert_eq!(framework.export.queue.len(), 1);
 
         let ctx = eframe::egui::Context::default();
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_clipboard_dispatch");
         });
 

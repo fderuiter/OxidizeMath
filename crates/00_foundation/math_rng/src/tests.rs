@@ -2,9 +2,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use crate::{
-    BASE_SEED, OxidizeRng, RngCore, SeedableRng, fill_cranley_patterson_shifts, sample_bounded_u64,
-    sample_bounded_usize, sample_closed_open, sample_open, sample_standard_normal,
-    sample_standard_normal_f64, sample_symmetric_open,
+    BASE_SEED, OxidizeRng, Rng, SeedableRng, TryRng, fill_cranley_patterson_shifts,
+    sample_bounded_u64, sample_bounded_usize, sample_closed_open, sample_open,
+    sample_standard_normal, sample_standard_normal_f64, sample_symmetric_open,
 };
 use verified_engine::engine::VerifiedEngine;
 
@@ -139,44 +139,40 @@ fn test_unbiased_bounded_index_and_standard_normal_moments() {
 
 struct ConstWordRng(u64);
 
-impl RngCore for ConstWordRng {
-    fn next_u32(&mut self) -> u32 {
-        self.0 as u32
+impl TryRng for ConstWordRng {
+    type Error = core::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(self.0 as u32)
     }
 
-    fn next_u64(&mut self) -> u64 {
-        self.0
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        Ok(self.0)
     }
 
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         dest.fill(0);
-    }
-
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        self.fill_bytes(dest);
         Ok(())
     }
 }
 
 struct Counter24Rng(u32);
 
-impl RngCore for Counter24Rng {
-    fn next_u32(&mut self) -> u32 {
-        self.next_u64() as u32
+impl TryRng for Counter24Rng {
+    type Error = core::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(self.next_u64() as u32)
     }
 
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         let cur = self.0;
         self.0 = self.0.wrapping_add(1);
-        (cur as u64) << 40
+        Ok((cur as u64) << 40)
     }
 
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         dest.fill(0);
-    }
-
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        self.fill_bytes(dest);
         Ok(())
     }
 }
@@ -443,25 +439,24 @@ fn test_rng_and_qmc_errors_visit_diagnostic_fields_with_zero_allocations() {
 }
 
 struct SliceWordRng<'a>(&'a [u64], usize);
-impl RngCore for SliceWordRng<'_> {
-    fn next_u32(&mut self) -> u32 {
-        self.next_u64() as u32
+impl TryRng for SliceWordRng<'_> {
+    type Error = core::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(self.next_u64() as u32)
     }
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         let v = self.0[self.1 % self.0.len()];
         self.1 += 1;
-        v
+        Ok(v)
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         dest.fill(0);
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        self.fill_bytes(dest);
         Ok(())
     }
 }
 
-fn eager_lemire_u64<R: RngCore + ?Sized>(rng: &mut R, upper: u64) -> u64 {
+fn eager_lemire_u64<R: Rng + ?Sized>(rng: &mut R, upper: u64) -> u64 {
     if upper == 1 {
         return 0;
     }

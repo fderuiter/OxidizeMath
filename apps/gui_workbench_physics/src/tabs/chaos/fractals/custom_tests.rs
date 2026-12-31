@@ -83,7 +83,7 @@ fn test_custom_fractal_progressive_worker() {
     let expected = render_fractal_color_image_with_formula(&req, Some(&job));
     assert_eq!(
         *runner.get_snapshot().pixels.read().unwrap(),
-        expected.pixels
+        expected.pixels()
     );
 }
 

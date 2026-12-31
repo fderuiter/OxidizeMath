@@ -20,7 +20,7 @@ use crate::app::{palette::DARK_PALETTE, SemanticPalette};
 
 impl AbelianSandpileStudio {
     pub(super) fn draw_central_workspace(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading("Abelian Sandpile Crystal & 1/f Avalanche Scaling");
             let avail = ui.available_size();
             if avail.x > 620.0 {
@@ -275,11 +275,7 @@ impl AbelianSandpileStudio {
             self.state.colormap,
             &mut pixels,
         );
-        ColorImage {
-            size: [n, n],
-            pixels,
-            ..Default::default()
-        }
+        ColorImage::new([n, n], pixels)
     }
 
     pub(super) fn build_export_primitives(&self) -> Vec<ExportPrimitive> {

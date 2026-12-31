@@ -4,7 +4,7 @@
 //! Lewis-Shedler thinning trajectories driven by `OxidizeRng`.
 
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
+use rand::RngExt;
 use thiserror::Error;
 
 /// Errors returned by Poisson process constructors and simulators.
@@ -102,7 +102,7 @@ impl HomogeneousPoisson {
     #[must_use]
     #[verified_engine::verified]
     pub fn sample_interarrival(&self, rng: &mut OxidizeRng) -> f64 {
-        let u = rng.r#gen::<f64>().max(f64::MIN_POSITIVE);
+        let u = rng.random::<f64>().max(f64::MIN_POSITIVE);
         -u.ln() / self.rate
     }
 
@@ -392,10 +392,10 @@ impl InhomogeneousPoisson {
         let mut t = 0.0_f64;
         let mut accepted = 0_usize;
         while t < horizon {
-            let u1 = rng.r#gen::<f64>().max(f64::MIN_POSITIVE);
+            let u1 = rng.random::<f64>().max(f64::MIN_POSITIVE);
             t += -u1.ln() / lambda_bar;
             if t <= horizon {
-                let u2: f64 = rng.r#gen();
+                let u2: f64 = rng.random();
                 if u2 * lambda_bar <= self.profile.rate_at(t) {
                     if accepted < out_times.len() {
                         out_times[accepted] = t;

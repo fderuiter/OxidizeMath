@@ -40,7 +40,7 @@ impl InteractiveTool for Co2ProjectionsTool {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Global CO2 Concentration Projections");
             ui.horizontal(|ui| {
                 ui.add(
@@ -199,7 +199,8 @@ mod tests {
 
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let out = ctx.run(
+        let out = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,

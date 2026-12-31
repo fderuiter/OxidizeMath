@@ -238,7 +238,7 @@ impl FractalViewer {
         }
 
         if response.hovered() && multi_touch.is_none() {
-            let scroll_delta = ui.input(|i| i.raw_scroll_delta.y);
+            let scroll_delta = ui.input(|i| i.smooth_scroll_delta().y);
             if scroll_delta != 0.0 && scroll_delta.is_finite() {
                 let zoom_factor = if scroll_delta > 0.0 { 1.1 } else { 0.9 };
                 self.zoom = (self.zoom * zoom_factor).clamp(ZOOM_MIN, ZOOM_MAX);
@@ -416,7 +416,7 @@ impl FractalViewer {
         max_texture_side: usize,
     ) {
         self.focused_canvas = None;
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if self.atlas.is_visible() {
                 if ui.available_width() >= 620.0 {
                     ui.columns(2, |cols| {

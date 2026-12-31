@@ -70,7 +70,7 @@ pub(super) fn resolve_tool_primitives_with_fallback(
 
 pub(super) fn valid_raster_image(tool: &dyn InteractiveTool) -> Option<egui::ColorImage> {
     tool.export_raster_image()
-        .filter(|img| img.width() > 0 && img.height() > 0 && !img.pixels.is_empty())
+        .filter(|img| img.width() > 0 && img.height() > 0 && !img.pixels().is_empty())
 }
 
 pub(super) fn resolve_gif_canvas_dimensions(

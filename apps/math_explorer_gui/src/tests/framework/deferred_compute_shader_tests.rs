@@ -42,7 +42,7 @@ fn assert_compute_wgsl_clipboard_export(
     captured_clip: &Arc<Mutex<Vec<String>>>,
     file_wgsl: &str,
 ) {
-    let _ = ctx.run(raw_input.clone(), |ctx| {
+    let _ = gui_framework::headless::run(ctx, raw_input.clone(), |ctx| {
         fw.queue_shader_clipboard_export(ExportFormat::WgslCompute);
         fw.show(ctx, "compute_wgsl_clip_audit");
     });
@@ -107,7 +107,7 @@ fn verify_compute_shader_tool_export(
     }));
     fw.active_tool = Some(tool);
 
-    let _ = ctx.run(raw_input.clone(), |ctx| {
+    let _ = gui_framework::headless::run(ctx, raw_input.clone(), |ctx| {
         fw.queue_export(ExportFormat::WgslCompute);
         fw.show(ctx, "compute_wgsl_file_audit");
     });

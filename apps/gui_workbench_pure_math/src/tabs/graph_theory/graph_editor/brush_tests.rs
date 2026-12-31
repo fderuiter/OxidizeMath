@@ -19,7 +19,7 @@ fn test_signed_edge_brushes_hub_stamp_and_sever_stroke_publish_to_bus() {
     assert_eq!(tool.edges.len(), 4);
     assert!(tool.edges.iter().all(|&(_, _, w)| (w - 2.5).abs() < 1e-9));
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     let g1 = read_shared_graph(&ctx).expect("hub stamp published to WorkspaceBus");
     assert_eq!(g1.node_count(), 5);
     assert_eq!(g1.edges.len(), 4);
@@ -28,7 +28,7 @@ fn test_signed_edge_brushes_hub_stamp_and_sever_stroke_publish_to_bus() {
     tool.mode = EditorMode::InhibitoryBrush;
     tool.brush_weight = 1.75;
     assert!(tool.upsert_signed_edge(1, 2, tool.active_signed_weight()));
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     let g2 = read_shared_graph(&ctx).expect("inhibitory edge published");
     assert!(g2.revision > g1.revision);
     assert!(g2.edges.iter().any(|&(_, _, w)| (w + 1.75).abs() < 1e-9));
@@ -37,14 +37,14 @@ fn test_signed_edge_brushes_hub_stamp_and_sever_stroke_publish_to_bus() {
     let severed =
         tool.sever_edges_along_segment(Pos2::new(235.0, 120.0), Pos2::new(235.0, 280.0), true);
     assert!(severed >= 1);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     let g3 = read_shared_graph(&ctx).expect("sever stroke published");
     assert!(g3.revision > g2.revision);
     assert_eq!(g3.edges.len(), tool.edges.len());
 
     // 4. Undo restores severed edges and advances bus revision
     tool.undo();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     let g4 = read_shared_graph(&ctx).expect("undo published");
     assert!(g4.revision > g3.revision);
     assert_eq!(g4.edges.len(), 5);

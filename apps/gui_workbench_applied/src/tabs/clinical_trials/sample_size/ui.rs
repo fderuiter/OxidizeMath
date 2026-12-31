@@ -30,7 +30,7 @@ pub fn show_sample_size_inside(tool: &mut SampleSizeCalculatorTool, ui: &mut egu
         );
     });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_power_curve_plot(tool, ui);
             ui.add_space(8.0);

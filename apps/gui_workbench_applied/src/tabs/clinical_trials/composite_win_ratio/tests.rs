@@ -128,10 +128,8 @@ fn test_zero_alloc_hot_path_and_headless_ui_and_reports() {
     ] {
         tool.plot_mode = mode;
         assert!(!tool.export_datasets().is_empty());
-        let _ = ctx.run(raw.clone(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, raw.clone(), |ui| {
+            tool.show_inside(ui);
         });
     }
 

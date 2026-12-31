@@ -13,8 +13,8 @@ fn wasm_knot_braid_studio_render_reidemeister_and_export_roundtrip() {
         .expect("wasm chiral trefoil load");
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui)
     });
     assert!(tool.has_finite_parameters());
     assert_eq!(tool.model.is_chiral, Some(true));

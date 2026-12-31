@@ -26,7 +26,7 @@ impl CompactRasterGrid {
     pub(in crate::framework) fn from_color_image(img: egui::ColorImage) -> Self {
         let width = img.width();
         let height = img.height();
-        let pixels = img.pixels.iter().map(egui::Color32::to_array).collect();
+        let pixels = img.pixels().iter().map(egui::Color32::to_array).collect();
         drop(img);
         Self {
             width,

@@ -59,7 +59,7 @@ fn test_native_passes_mount_persistent_polite_status_and_assertive_alert_nodes()
     ctx.enable_accesskit();
     clear_test_announcements();
 
-    let out = ctx.run(screen_input(), |ctx| {
+    let out = crate::headless::run(&ctx, screen_input(), |ctx| {
         sync_context_live_messages(ctx, true);
         announce_live_status(ctx, "Simulation ready");
         announce_live_assertive_status(ctx, "NaN divergence detected");
@@ -102,23 +102,21 @@ fn test_dom_overlay_projects_standard_widgets_and_custom_canvases() {
     let mut slider_val = 4.5_f64;
     let mut checked = false;
 
-    let out = ctx.run(screen_input(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = ui.button("Play Simulation");
-            let _ = ui.add(egui::Slider::new(&mut slider_val, 0.0..=10.0).text("Barrier"));
-            let _ = ui.checkbox(&mut checked, "Show Grid");
-            let (_, resp) = ui.allocate_exact_size(
-                egui::vec2(240.0, 160.0),
-                egui::Sense::focusable_noninteractive(),
-            );
-            register_canvas_accessibility(
-                ui,
-                &resp,
-                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
-                "Quantum Wavepacket Canvas",
-                Some("t = 0.00 fs"),
-            );
-        });
+    let out = crate::headless::run_central(&ctx, screen_input(), |ui| {
+        let _ = ui.button("Play Simulation");
+        let _ = ui.add(egui::Slider::new(&mut slider_val, 0.0..=10.0).text("Barrier"));
+        let _ = ui.checkbox(&mut checked, "Show Grid");
+        let (_, resp) = ui.allocate_exact_size(
+            egui::vec2(240.0, 160.0),
+            egui::Sense::focusable_noninteractive(),
+        );
+        register_canvas_accessibility(
+            ui,
+            &resp,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
+            "Quantum Wavepacket Canvas",
+            Some("t = 0.00 fs"),
+        );
     });
 
     let ak = out
@@ -165,6 +163,7 @@ fn test_dom_overlay_projects_dialog_and_alert_dialog_roles() {
             (egui::accesskit::NodeId(101), alert_dialog),
         ],
         tree: None,
+        tree_id: egui::accesskit::TreeId::ROOT,
         focus: egui::accesskit::NodeId(100),
     };
     let dialog_specs = project_accesskit_update(&dialog_update, 1.0);
@@ -183,13 +182,11 @@ fn test_dom_overlay_plugin_queues_focus_click_and_value_actions() {
     let mut clicks = 0usize;
     let mut slider_val = 2.0_f64;
 
-    let out0 = ctx.run(screen_input(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            if ui.button("Step Solver").clicked() {
-                clicks += 1;
-            }
-            let _ = ui.add(egui::Slider::new(&mut slider_val, 0.0..=10.0).text("Gain"));
-        });
+    let out0 = crate::headless::run_central(&ctx, screen_input(), |ui| {
+        if ui.button("Step Solver").clicked() {
+            clicks += 1;
+        }
+        let _ = ui.add(egui::Slider::new(&mut slider_val, 0.0..=10.0).text("Gain"));
     });
     let ak0 = out0.platform_output.accesskit_update.as_ref().unwrap();
     let specs = project_accesskit_update(ak0, out0.pixels_per_point);
@@ -206,13 +203,11 @@ fn test_dom_overlay_plugin_queues_focus_click_and_value_actions() {
     queue_click_action(btn_spec.node_id);
     queue_numeric_value_action(slider_spec.node_id, 7.5);
 
-    let out1 = ctx.run(screen_input(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            if ui.button("Step Solver").clicked() {
-                clicks += 1;
-            }
-            let _ = ui.add(egui::Slider::new(&mut slider_val, 0.0..=10.0).text("Gain"));
-        });
+    let out1 = crate::headless::run_central(&ctx, screen_input(), |ui| {
+        if ui.button("Step Solver").clicked() {
+            clicks += 1;
+        }
+        let _ = ui.add(egui::Slider::new(&mut slider_val, 0.0..=10.0).text("Gain"));
     });
 
     assert_eq!(clicks, 1, "Queued DOM click must activate egui button");

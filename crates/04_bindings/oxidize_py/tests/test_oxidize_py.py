@@ -211,6 +211,7 @@ def test_calibrators_survival_win_ratio_portfolio_and_validation_metadata() -> N
     assert surv["arm_count"] == 2
     assert surv["total_subjects"] == 4
     assert surv["single_arm_n"] == 4
+    assert surv["arms"] == {"Treatment": 2, "Control": 2}
 
     wr_csv = (
         "arm,fatal_time,fatal_event,nonfatal_time,nonfatal_event\n"
@@ -235,6 +236,11 @@ def test_calibrators_survival_win_ratio_portfolio_and_validation_metadata() -> N
     assert port["observations"] == 4
     assert port["asset_count"] == 2
     assert port["assets"] == ["SPY", "TLT"]
+    assert isinstance(port["mu"], list) and len(port["mu"]) == 2
+    assert isinstance(port["sigma"], list) and len(port["sigma"]) == 2
+    assert isinstance(port["marginal_u"], list) and len(port["marginal_u"]) == 2
+    assert isinstance(port["corr_upper"], list) and len(port["corr_upper"]) == 1
+    assert isinstance(port["mean_rho"], float) and math.isfinite(port["mean_rho"])
 
     for bad_freq in (0.0, -12.0, float("nan"), float("inf")):
         with pytest.raises(oxidize_py.DomainValidationError) as exc_info:
@@ -251,6 +257,24 @@ def test_calibrators_survival_win_ratio_portfolio_and_validation_metadata() -> N
     assert bat_exc.value.error_type == "DomainValidationError"
     assert bat_exc.value.severity == "ERROR"
     assert bat_exc.value.metadata.get("code") == "BAT-CSV"
+
+    bat_valid_csv = "cycles,soh\n0,1.0\n250,0.94\n500,0.89\n1000,0.82\n1500,0.76\n"
+    for bad_dod in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(oxidize_py.DomainValidationError) as dod_exc:
+            oxidize_py.calibrate_battery_csv(bat_valid_csv, dod_percent=bad_dod)
+        assert dod_exc.value.error_type == "DomainValidationError"
+        assert dod_exc.value.severity == "ERROR"
+        assert dod_exc.value.metadata.get("code") == "BAT-DOD"
+
+    wav_bytes = oxidize_py.synthesize_sine_wav(440.0, samples=128, sample_rate=44100)
+    assert wav_bytes[:4] == b"RIFF"
+    assert wav_bytes[8:12] == b"WAVE"
+    for bad_wav_freq in (0.0, -440.0, float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(oxidize_py.DomainValidationError) as wav_exc:
+            oxidize_py.synthesize_sine_wav(bad_wav_freq, samples=128, sample_rate=44100)
+        assert wav_exc.value.error_type == "DomainValidationError"
+        assert wav_exc.value.severity == "ERROR"
+        assert wav_exc.value.metadata.get("code") == "AUD-FREQ"
 
 
 def test_csr_graph_boundary_overflow_and_vertex_cap() -> None:

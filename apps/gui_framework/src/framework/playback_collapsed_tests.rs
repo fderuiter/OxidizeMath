@@ -21,10 +21,15 @@ fn key_input(key: egui::Key) -> egui::RawInput {
     }
 }
 
+fn ready_transport(meta: TimelineMetadata) -> PlaybackTransport<'static> {
+    PlaybackTransport::from_worker_state("col_sim", "Col Sim", SimWorkerState::Ready)
+        .timeline(Some(meta))
+}
+
 #[test]
 fn test_collapsed_side_panel_delivers_shortcuts_commands_and_compare_sync() {
     let ctx = egui::Context::default();
-    let panel_id = egui::Id::new("collapsed_playback_panel");
+    let panel_id = egui::Id::unique("collapsed_playback_panel");
     PaneSidePanel::set_collapsed(&ctx, panel_id, true);
     let meta = TimelineMetadata {
         current_step: 24,
@@ -34,23 +39,14 @@ fn test_collapsed_side_panel_delivers_shortcuts_commands_and_compare_sync() {
     };
     let run_collapsed = |input: egui::RawInput| -> Option<PlaybackAction> {
         let mut act = None;
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let make = || {
-                    PlaybackTransport::from_worker_state(
-                        "col_sim",
-                        "Col Sim",
-                        SimWorkerState::Ready,
-                    )
-                    .timeline(Some(meta))
-                };
-                PaneSidePanel::left(panel_id).show_inside_with_collapsed(
-                    ui,
-                    &mut act,
-                    |a, ui| *a = make().show(ui),
-                    |a, ui| *a = make().poll_headless(ui),
-                );
-            });
+        let _ = crate::headless::run_central(&ctx, input, |ui| {
+            let make = || ready_transport(meta);
+            PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+                ui,
+                &mut act,
+                |a, ui| *a = make().show(ui),
+                |a, ui| *a = make().poll_headless(ui),
+            );
         });
         act
     };
@@ -87,33 +83,30 @@ fn test_collapsed_side_panel_delivers_shortcuts_commands_and_compare_sync() {
 
 fn assert_compare_sync_broadcast_to_collapsed_panel(ctx: &egui::Context, panel_id: egui::Id) {
     clear_test_announcements();
-    let exp_id = egui::Id::new("expanded_sibling_panel");
+    let exp_id = egui::Id::unique("expanded_sibling_panel");
     PaneSidePanel::set_collapsed(ctx, exp_id, false);
     ctx.data_mut(|d| {
         let s: &mut PlaybackSyncFrameState =
-            d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
+            d.get_temp_mut_or_default(egui::Id::unique(SYNC_PLAYBACK_STATE_KEY));
         s.enabled = true;
         s.frame_seq = 10;
     });
     let (mut exp_act, mut col_act) = (None, None);
-    let _ = ctx.run(key_input(egui::Key::Period), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            PaneSidePanel::left(exp_id).show_inside_with_collapsed(
-                ui,
-                &mut exp_act,
-                |a, ui| *a = PlaybackTransport::in_thread("sync_sim", "Sync Sim", false).show(ui),
-                |_, _| {},
-            );
-            PaneSidePanel::right(panel_id).show_inside_with_collapsed(
-                ui,
-                &mut col_act,
-                |_, _| {},
-                |a, ui| {
-                    *a = PlaybackTransport::in_thread("sync_sim", "Sync Sim", false)
-                        .poll_headless(ui)
-                },
-            );
-        });
+    let _ = crate::headless::run_central(ctx, key_input(egui::Key::Period), |ui| {
+        PaneSidePanel::left(exp_id).show_inside_with_collapsed(
+            ui,
+            &mut exp_act,
+            |a, ui| *a = PlaybackTransport::in_thread("sync_sim", "Sync Sim", false).show(ui),
+            |_, _| {},
+        );
+        PaneSidePanel::right(panel_id).show_inside_with_collapsed(
+            ui,
+            &mut col_act,
+            |_, _| {},
+            |a, ui| {
+                *a = PlaybackTransport::in_thread("sync_sim", "Sync Sim", false).poll_headless(ui)
+            },
+        );
     });
     assert_eq!(
         (exp_act, col_act, all_announcements().len()),
@@ -124,25 +117,21 @@ fn assert_compare_sync_broadcast_to_collapsed_panel(ctx: &egui::Context, panel_i
 #[test]
 fn test_toggling_side_panel_under_reduced_motion_does_not_repause() {
     let ctx = egui::Context::default();
-    let panel_id = egui::Id::new("rm_toggle_panel");
+    let panel_id = egui::Id::unique("rm_toggle_panel");
     theme::publish_input_and_motion_preferences(&ctx, true, MotionPreference::Reduced);
     let run_frame = |collapsed: bool| -> Option<PlaybackAction> {
         PaneSidePanel::set_collapsed(&ctx, panel_id, collapsed);
         let mut act = None;
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                PaneSidePanel::left(panel_id).show_inside_with_collapsed(
-                    ui,
-                    &mut act,
-                    |a, ui| {
-                        *a = PlaybackTransport::in_thread("rm_tog", "Toggle Sim", true).show(ui)
-                    },
-                    |a, ui| {
-                        *a = PlaybackTransport::in_thread("rm_tog", "Toggle Sim", true)
-                            .poll_headless(ui)
-                    },
-                );
-            });
+        let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            PaneSidePanel::left(panel_id).show_inside_with_collapsed(
+                ui,
+                &mut act,
+                |a, ui| *a = PlaybackTransport::in_thread("rm_tog", "Toggle Sim", true).show(ui),
+                |a, ui| {
+                    *a =
+                        PlaybackTransport::in_thread("rm_tog", "Toggle Sim", true).poll_headless(ui)
+                },
+            );
         });
         act
     };

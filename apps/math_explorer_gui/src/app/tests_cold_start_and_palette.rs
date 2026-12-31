@@ -204,6 +204,9 @@ impl eframe::Storage for MemoryTestStorage {
     fn set_string(&mut self, key: &str, value: String) {
         self.kv.insert(key.to_string(), value);
     }
+    fn remove_string(&mut self, key: &str) {
+        self.kv.remove(key);
+    }
     fn flush(&mut self) {}
 }
 
@@ -215,7 +218,7 @@ fn run_ui_frame(
 ) -> egui::FullOutput {
     use eframe::App as _;
     let t = ctx.data_mut(|d| {
-        let id = egui::Id::new("cold_start_test_clock");
+        let id = egui::Id::unique("cold_start_test_clock");
         let next = d.get_temp::<f64>(id).unwrap_or(0.0) + 0.1;
         d.insert_temp(id, next);
         next
@@ -229,7 +232,7 @@ fn run_ui_frame(
         events,
         ..Default::default()
     };
-    ctx.run(raw, |ctx| app.update(ctx, frame))
+    gui_framework::headless::run(ctx, raw, |ctx| ctx.root_ui(|ui| app.ui(ui, frame)))
 }
 
 #[derive(Default)]
@@ -364,7 +367,7 @@ fn test_explore_catalog_button_and_shortcut_on_standalone_traceability_tab() {
         .expect("Explore Catalog button in top bar");
     ak.step(&ctx, &mut app, &mut frame, click_at(explore_pos));
     assert!(app.show_starter_gallery);
-    let live_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let live_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(live_msg.as_deref(), Some("Starter template gallery opened"));
 
     let cmd = if cfg!(target_os = "macos") {
@@ -382,7 +385,7 @@ fn test_explore_catalog_button_and_shortcut_on_standalone_traceability_tab() {
         key_event(egui::Key::G, shift_cmd),
     );
     assert!(!app.show_starter_gallery);
-    let closed_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let closed_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(
         closed_msg.as_deref(),
         Some("Starter template gallery closed")
@@ -438,7 +441,7 @@ fn test_per_tab_starter_gallery_prefilters_domain_and_expands_all_domains_with_a
     let all_dom_pos = ak.find_center("All Domains").expect("All Domains pill");
     ak.step(&ctx, &mut app, &mut frame, click_at(all_dom_pos));
     let live_msg = ctx
-        .data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")))
+        .data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")))
         .unwrap_or_default();
     assert!(
         live_msg.contains("starter templates shown across all domains"),

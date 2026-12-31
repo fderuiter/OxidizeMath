@@ -55,7 +55,6 @@ impl ViewportLayout {
     }
 
     /// Returns descriptive pane label prefixes with trailing colons for zero-allocation menu buttons.
-    #[cfg(any(not(target_os = "macos"), test))]
     pub fn pane_label_prefixes(&self) -> &'static [&'static str] {
         match self {
             Self::Single => &["Main Viewport:"],
@@ -79,13 +78,13 @@ pub mod focus {
 pub mod sash {
     use eframe::egui;
     pub fn split_sash_id() -> egui::Id {
-        egui::Id::new("viewport_split_sash")
+        egui::Id::unique("viewport_split_sash")
     }
     pub fn quad_vertical_sash_id() -> egui::Id {
-        egui::Id::new("viewport_quad_vertical_sash")
+        egui::Id::unique("viewport_quad_vertical_sash")
     }
     pub fn quad_horizontal_sash_id() -> egui::Id {
-        egui::Id::new("viewport_quad_horizontal_sash")
+        egui::Id::unique("viewport_quad_horizontal_sash")
     }
 
     pub fn is_any_sash_id(id: egui::Id) -> bool {
@@ -166,8 +165,10 @@ pub mod compare_sync {
             || egui::Popup::is_any_open(ctx)
             || plot_workbench::active_top_modal_layer(ctx).is_some()
             || ctx.data(|d| {
-                d.get_temp::<bool>(egui::Id::new(super::focus::SHELL_MODAL_OR_SASH_FOCUSED_KEY))
-                    .unwrap_or(false)
+                d.get_temp::<bool>(egui::Id::unique(
+                    super::focus::SHELL_MODAL_OR_SASH_FOCUSED_KEY,
+                ))
+                .unwrap_or(false)
             });
         if shell_or_modal {
             return None;
@@ -196,7 +197,7 @@ pub mod compare_sync {
         egui_plot::set_ambient_plot_link_config(ctx, egui_plot::AmbientPlotLinkConfig::default());
         ctx.data_mut(|d| {
             let state: &mut PlaybackSyncFrameState =
-                d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
+                d.get_temp_mut_or_default(egui::Id::unique(SYNC_PLAYBACK_STATE_KEY));
             state.frame_seq = state.frame_seq.wrapping_add(1);
             state.enabled = false;
             state.pending_key = None;
@@ -211,7 +212,7 @@ pub mod compare_sync {
     ) -> Option<(PlaybackAction, egui::Key)> {
         let (key, action) = ctx.data_mut(|d| {
             let state: &mut PlaybackSyncFrameState =
-                d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
+                d.get_temp_mut_or_default(egui::Id::unique(SYNC_PLAYBACK_STATE_KEY));
             if !state.enabled {
                 return None;
             }
@@ -258,7 +259,7 @@ pub mod compare_sync {
     ) -> bool {
         ctx.data_mut(|d| {
             let state: &mut PlaybackSyncFrameState =
-                d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
+                d.get_temp_mut_or_default(egui::Id::unique(SYNC_PLAYBACK_STATE_KEY));
             if !state.enabled {
                 return true;
             }
@@ -282,7 +283,7 @@ pub mod compare_sync {
     ) -> Option<(PlaybackAction, bool)> {
         let (action, should_announce, maybe_key) = ctx.data_mut(|d| {
             let state: &mut PlaybackSyncFrameState =
-                d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
+                d.get_temp_mut_or_default(egui::Id::unique(SYNC_PLAYBACK_STATE_KEY));
             if !state.enabled {
                 return None;
             }

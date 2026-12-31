@@ -178,10 +178,8 @@ fn test_recovery_banners_expose_accesskit_alert_role_and_context() {
     ctx.enable_accesskit();
     let report = DiagnosticReport::new(1.25, 42, "velocity_x", "Velocity diverged to NaN.");
 
-    let out_guard = ctx.run(test_screen_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = render_state_guard_banner(ui, Some(&report), true);
-        });
+    let out_guard = crate::headless::run_central(&ctx, test_screen_input(Vec::new()), |ui| {
+        let _ = render_state_guard_banner(ui, Some(&report), true);
     });
     let (role, live, atomic, label) =
         find_alert_node(&out_guard, "Solver Divergence Warning").expect("state guard alert node");
@@ -191,10 +189,8 @@ fn test_recovery_banners_expose_accesskit_alert_role_and_context() {
     assert!(label.contains("velocity_x"));
     assert!(label.contains("42"));
 
-    let out_recovery = ctx.run(test_screen_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = render_recovery_banner(ui, Some(&report));
-        });
+    let out_recovery = crate::headless::run_central(&ctx, test_screen_input(Vec::new()), |ui| {
+        let _ = render_recovery_banner(ui, Some(&report));
     });
     let (role, live, atomic, label) =
         find_alert_node(&out_recovery, "Solver Divergence Warning").expect("recovery alert node");
@@ -216,7 +212,7 @@ fn test_framework_divergence_dedup_report_change_and_passive_recovery() {
     }));
     let mut fw = make_mock_framework(Arc::clone(&shared));
 
-    let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+    let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
     assert!(crate::accessibility::all_announcements().is_empty());
 
     // Healthy -> diverged emits exactly one assertive announcement (no muted audio polite duplicate).
@@ -226,7 +222,7 @@ fn test_framework_divergence_dedup_report_change_and_passive_recovery() {
         "pressure",
         "Pressure exploded to Inf.",
     ));
-    let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+    let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
     assert!(fw.is_diverged());
     let msgs = crate::accessibility::all_announcements();
     assert_eq!(msgs.len(), 1);
@@ -235,8 +231,8 @@ fn test_framework_divergence_dedup_report_change_and_passive_recovery() {
     assert!(msgs[0].0.contains("17"));
 
     // Steady-state diverged frames emit zero duplicates.
-    let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
-    let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+    let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+    let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
     assert_eq!(crate::accessibility::all_announcements().len(), 1);
 
     // Changing DiagnosticReport to a worker fault emits a new assertive alert distinguishing worker fault.
@@ -246,7 +242,7 @@ fn test_framework_divergence_dedup_report_change_and_passive_recovery() {
         "worker",
         "Background simulation worker faulted or disconnected.",
     ));
-    let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+    let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
     let msgs = crate::accessibility::all_announcements();
     assert_eq!(msgs.len(), 2);
     assert_eq!(msgs[1].1, "assertive");
@@ -254,7 +250,7 @@ fn test_framework_divergence_dedup_report_change_and_passive_recovery() {
 
     // Passive recovery via valid edit emits one polite recovery confirmation.
     shared.lock().unwrap().report = None;
-    let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+    let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
     assert!(!fw.is_diverged());
     let msgs = crate::accessibility::all_announcements();
     assert_eq!(msgs.len(), 3);
@@ -280,18 +276,18 @@ fn test_framework_banner_recovery_actions_announce_politely() {
             recovered_count: 0,
         }));
         let mut fw = make_mock_framework(Arc::clone(&shared));
-        let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+        let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
 
         shared.lock().unwrap().report =
             Some(DiagnosticReport::new(0.5, 5, "phi", "Diverged phi field."));
-        let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
-        let _ = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
-        let out = ctx.run(test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+        let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+        let _ = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
+        let out = crate::headless::run(&ctx, test_screen_input(Vec::new()), |c| fw.show(c, "test"));
         let center = find_button_center(&out, button_label)
             .unwrap_or_else(|| panic!("expected button {button_label}"));
 
         crate::accessibility::clear_test_announcements();
-        let _ = ctx.run(test_screen_input(click_events(center)), |c| {
+        let _ = crate::headless::run(&ctx, test_screen_input(click_events(center)), |c| {
             fw.show(c, "test");
         });
         assert!(!fw.is_diverged(), "action {button_label} should recover");

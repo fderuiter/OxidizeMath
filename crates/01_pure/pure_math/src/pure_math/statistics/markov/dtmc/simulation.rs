@@ -3,7 +3,7 @@
 use super::{MarkovChain, Result};
 use crate::error::MarkovError;
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
+use rand::RngExt;
 
 impl MarkovChain<f64> {
     /// Advances a single state transition using `OxidizeRng` without heap allocations.
@@ -15,7 +15,7 @@ impl MarkovChain<f64> {
             return current_state;
         }
 
-        let u: f64 = rng.r#gen();
+        let u: f64 = rng.random();
         let mut cumulative = 0.0_f64;
         let mut fallback = current_state;
         for j in 0..n {

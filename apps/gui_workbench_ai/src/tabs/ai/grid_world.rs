@@ -354,7 +354,7 @@ impl InteractiveTool for GridWorldTool {
             ctx.request_repaint();
         }
         let input_mode = ctx.data(|d| {
-            d.get_temp(egui::Id::new("INPUT_MODE"))
+            d.get_temp(egui::Id::unique("INPUT_MODE"))
                 .unwrap_or(InputMode::Mouse)
         });
         self.draw_side_panel(parent_ui);

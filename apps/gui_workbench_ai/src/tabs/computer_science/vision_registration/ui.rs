@@ -43,7 +43,7 @@ impl VisionRegistrationTool {
 
     pub(super) fn render_workspace(&mut self, parent_ui: &mut egui::Ui, out: VisionOutput) {
         let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.colored_label(palette.info, egui::RichText::new(&out.headline).strong());
             egui::Grid::new("cs_vision_table")
                 .striped(true)

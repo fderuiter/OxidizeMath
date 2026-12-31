@@ -407,11 +407,7 @@ impl MorphogenesisTool {
             }
             if let Ok(px) = snapshot.pixels.try_read() {
                 if px.len() == num_pixels && !self.is_forked() {
-                    return Some(ColorImage {
-                        size: [self.width, self.height],
-                        pixels: px.clone(),
-                        ..Default::default()
-                    });
+                    return Some(ColorImage::new([self.width, self.height], px.clone()));
                 }
             }
             return None;
@@ -426,7 +422,7 @@ impl MorphogenesisTool {
         }
         let theme = self
             .last_theme_mode
-            .unwrap_or_else(|| ThemeMode::from_visuals(&ctx.style().visuals));
+            .unwrap_or_else(|| ThemeMode::from_visuals(&ctx.global_style().visuals));
         let mode = self.heatmap_mode();
         let num_pixels = self.width * self.height;
         let Some(image) = self.render_snapshot_image(theme, mode) else {
@@ -435,7 +431,7 @@ impl MorphogenesisTool {
         if self.pixels.len() != num_pixels {
             self.pixels.resize(num_pixels, egui::Color32::BLACK);
         }
-        self.pixels.copy_from_slice(&image.pixels);
+        self.pixels.copy_from_slice(image.pixels());
 
         let texture_opts = egui::TextureOptions::NEAREST;
         if let Some(texture) = &mut self.texture {

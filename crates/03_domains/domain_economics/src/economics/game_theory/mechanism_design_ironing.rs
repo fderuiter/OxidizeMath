@@ -6,7 +6,7 @@
 
 use super::distribution::{Continuous, ContinuousCDF, Distribution, DistributionError};
 use super::{RandDistribution, ValuationDistribution};
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 
 /// Two-component continuous mixture distribution $F(v) = w F_1(v) + (1 - w) F_2(v)$,
 /// commonly used to construct irregular (non-monotone virtual valuation) bimodal benchmarks.

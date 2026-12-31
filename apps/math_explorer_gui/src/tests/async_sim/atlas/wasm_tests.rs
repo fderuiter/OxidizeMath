@@ -145,15 +145,13 @@ fn wasm_atlas_high_contrast_wcag_and_aria_live_teleport() {
     ctrl.set_visible(true);
     let ctx = egui::Context::default();
     let evals = Arc::new(AtomicUsize::new(0));
-    let _ = ctx.run(egui::RawInput::default(), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| {
-            let e_ref = Arc::clone(&evals);
-            let _ = ctrl.show_panel(ui, "wasm_atlas", 0.2, 0.8, 1, |_| {
-                Arc::new(WasmTestCartographer {
-                    evals: e_ref,
-                    cancel_gen: None,
-                })
-            });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let e_ref = Arc::clone(&evals);
+        let _ = ctrl.show_panel(ui, "wasm_atlas", 0.2, 0.8, 1, |_| {
+            Arc::new(WasmTestCartographer {
+                evals: e_ref,
+                cancel_gen: None,
+            })
         });
     });
     let ev = ctrl.teleport_to(None, 0.75, 0.35).expect("wasm teleport");
@@ -237,10 +235,8 @@ fn wasm_framework_hosted_atlases_gray_scott_lenia_and_parrondo() {
     assert!(fw.select_tool_by_name("Lenia Studio"));
     fw.set_parameter_atlas_visible(true);
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |egui_ctx| {
-        egui::CentralPanel::default().show(egui_ctx, |ui| {
-            fw.show_inside(ui, "wasm_lenia_fw");
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        fw.show_inside(ui, "wasm_lenia_fw");
     });
     let json = fw.active_tool.as_ref().unwrap().save_state().unwrap();
     crate::url_state::URL_JSON_BOUNDS

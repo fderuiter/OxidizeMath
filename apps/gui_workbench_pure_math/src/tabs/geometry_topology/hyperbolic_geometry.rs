@@ -324,7 +324,7 @@ impl InteractiveTool for HyperbolicGeometryTool {
                     self.render_controls_panel(ui);
                 });
             });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.render_canvases(ui);
         });
     }

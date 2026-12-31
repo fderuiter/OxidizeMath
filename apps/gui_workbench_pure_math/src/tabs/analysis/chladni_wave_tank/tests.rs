@@ -64,8 +64,8 @@ fn collect_focusable_canvas_nodes(
     ctx: &Context,
     tool: &mut ChladniWaveTankTool,
 ) -> Vec<egui::accesskit::NodeId> {
-    let _ = ctx.run(raw_frame(), |ctx| tool.show(ctx));
-    let out = ctx.run(raw_frame(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(ctx, raw_frame(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(ctx, raw_frame(), |ctx| tool.show(ctx));
     let ak = out
         .platform_output
         .accesskit_update
@@ -98,7 +98,7 @@ fn test_chladni_accesskit_focus_arrow_navigation_enter_pulse_and_unlocked_tab() 
     // Step Tab until focus lands on the canvas
     let mut focused_on_canvas = false;
     for _ in 0..80 {
-        let step_out = ctx.run(raw_key(Key::Tab), |ctx| tool.show(ctx));
+        let step_out = gui_framework::headless::run(&ctx, raw_key(Key::Tab), |ctx| tool.show(ctx));
         if step_out
             .platform_output
             .accesskit_update
@@ -113,8 +113,8 @@ fn test_chladni_accesskit_focus_arrow_navigation_enter_pulse_and_unlocked_tab() 
     // ArrowRight + ArrowUp move harmonic driver coordinates
     let orig_x = tool.state.driver_x;
     let orig_y = tool.state.driver_y;
-    let _ = ctx.run(raw_key(Key::ArrowRight), |ctx| tool.show(ctx));
-    let _ = ctx.run(raw_key(Key::ArrowUp), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::ArrowRight), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::ArrowUp), |ctx| tool.show(ctx));
     assert!(tool.state.driver_x > orig_x);
     assert!(tool.state.driver_y > orig_y);
 
@@ -127,7 +127,7 @@ fn test_chladni_accesskit_focus_arrow_navigation_enter_pulse_and_unlocked_tab() 
             .fold(0.0_f64, |m, v| m.max(v.abs())),
         0.0
     );
-    let _ = ctx.run(raw_key(Key::Enter), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::Enter), |ctx| tool.show(ctx));
     let max_after = tool
         .solver
         .displacement()
@@ -136,7 +136,7 @@ fn test_chladni_accesskit_focus_arrow_navigation_enter_pulse_and_unlocked_tab() 
     assert!(max_after > 0.1, "Enter must inject non-zero Gaussian pulse");
 
     // Pressing Tab once more must exit the canvas (never trapping Tab)
-    let next_tab = ctx.run(raw_key(Key::Tab), |ctx| tool.show(ctx));
+    let next_tab = gui_framework::headless::run(&ctx, raw_key(Key::Tab), |ctx| tool.show(ctx));
     if let Some(upd) = next_tab.platform_output.accesskit_update {
         assert!(
             !canvas_nodes.contains(&upd.focus),
@@ -197,7 +197,8 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
             )
             .expect("apply_starter_card must succeed");
 
-        let _ = ctx.run(raw_frame(), |ctx| framework.show(ctx, "analysis"));
+        let _ =
+            gui_framework::headless::run(&ctx, raw_frame(), |ctx| framework.show(ctx, "analysis"));
         if let Some(tool) = framework.active_tool.as_deref() {
             assert_export_primitives_in_bounds(tool, expected_title);
         }
@@ -208,7 +209,9 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
             ExportFormat::Json,
         ] {
             framework.queue_export(fmt);
-            let _ = ctx.run(raw_frame(), |ctx| framework.show(ctx, "analysis"));
+            let _ = gui_framework::headless::run(&ctx, raw_frame(), |ctx| {
+                framework.show(ctx, "analysis")
+            });
             let filename = framework
                 .export
                 .queue
@@ -267,8 +270,8 @@ fn test_chladni_sonification_panel_mallet_strike_and_mute_hooks() {
 
     let ctx = Context::default();
     ctx.enable_accesskit();
-    let _ = ctx.run(raw_frame(), |ctx| tool.show(ctx));
-    let out = ctx.run(raw_frame(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_frame(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw_frame(), |ctx| tool.show(ctx));
     let ak = out.platform_output.accesskit_update.unwrap();
     assert!(
         ak.nodes

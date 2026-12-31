@@ -34,7 +34,7 @@ pub fn active_top_modal_layer(ctx: &Context) -> Option<LayerId> {
         }
     }
     ctx.data(|d| {
-        d.get_temp::<Vec<LayerId>>(Id::new(OPEN_MODAL_LAYERS_KEY))
+        d.get_temp::<Vec<LayerId>>(Id::unique(OPEN_MODAL_LAYERS_KEY))
             .and_then(|layers| layers.last().copied())
     })
 }
@@ -183,7 +183,9 @@ impl ModalLifecycle {
         let dialog_label = self.resolve_dialog_label();
         ensure_modal_isolation_plugin(ctx);
 
-        let frame = self.frame.unwrap_or_else(|| Frame::window(&ctx.style()));
+        let frame = self
+            .frame
+            .unwrap_or_else(|| Frame::window(&ctx.global_style()));
         let frame_margin = frame.total_margin();
         let viewport = ctx.content_rect();
         let max_inner_w = (viewport.width() - frame_margin.sum().x - 16.0).max(120.0);
@@ -396,7 +398,7 @@ impl ModalLifecycle {
         ctx.data_mut(|d| {
             d.insert_temp(state_id, state);
             let mut layers = d
-                .get_temp::<Vec<LayerId>>(Id::new(OPEN_MODAL_LAYERS_KEY))
+                .get_temp::<Vec<LayerId>>(Id::unique(OPEN_MODAL_LAYERS_KEY))
                 .unwrap_or_default();
             if just_opened {
                 layers.retain(|&l| l != layer);
@@ -404,7 +406,7 @@ impl ModalLifecycle {
             } else if !layers.contains(&layer) {
                 layers.push(layer);
             }
-            d.insert_temp(Id::new(OPEN_MODAL_LAYERS_KEY), layers);
+            d.insert_temp(Id::unique(OPEN_MODAL_LAYERS_KEY), layers);
         });
         (just_opened, initial_focus_applied, prior_focus)
     }
@@ -428,9 +430,10 @@ impl ModalLifecycle {
         let layer = LayerId::new(Order::Foreground, modal_id);
         let pass_nr = ctx.cumulative_pass_nr();
         let mut state = ctx.data_mut(|d| {
-            if let Some(mut layers) = d.get_temp::<Vec<LayerId>>(Id::new(OPEN_MODAL_LAYERS_KEY)) {
+            if let Some(mut layers) = d.get_temp::<Vec<LayerId>>(Id::unique(OPEN_MODAL_LAYERS_KEY))
+            {
                 layers.retain(|&l| l != layer);
-                d.insert_temp(Id::new(OPEN_MODAL_LAYERS_KEY), layers);
+                d.insert_temp(Id::unique(OPEN_MODAL_LAYERS_KEY), layers);
             }
             d.get_temp::<ModalLifecycleState>(state_id)
                 .unwrap_or_default()

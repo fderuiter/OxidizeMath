@@ -9,7 +9,7 @@ use core::f64::consts::EULER_GAMMA;
 use libm::{exp, expm1, log, log1p, pow};
 use math_commons::math_kernel::types::sample_open_unit;
 use math_commons::special_functions::gamma_function;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Generalized Pareto Distribution (`GPD`) with scale $\sigma > 0$ and shape $\xi$.
 ///
@@ -131,7 +131,7 @@ impl Quantile<f64> for Gpd {
 }
 
 impl SeededSampler<f64> for Gpd {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         let u = sample_open_unit::<f64, R>(rng);
         if self.xi.abs() < 1e-8 {
             -self.sigma * log(u)
@@ -267,7 +267,7 @@ impl Quantile<f64> for Gev {
 }
 
 impl SeededSampler<f64> for Gev {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         let u = sample_open_unit::<f64, R>(rng);
         let yp = -log(u);
         if self.xi.abs() < 1e-8 {

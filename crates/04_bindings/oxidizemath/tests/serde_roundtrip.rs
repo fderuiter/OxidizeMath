@@ -130,7 +130,7 @@ fn facade_pure_math_and_external_reexports_roundtrip_json() {
     use oxidizemath::engine_graph::PageRankReport;
     use oxidizemath::math_types::{Float, Integer, Rational};
     use oxidizemath::num_complex::Complex64;
-    use oxidizemath::rand::distributions::Uniform;
+    use oxidizemath::rand::distr::Uniform;
 
     #[cfg(feature = "nalgebra")]
     {
@@ -176,7 +176,7 @@ fn facade_pure_math_and_external_reexports_roundtrip_json() {
         rat
     );
 
-    let dist = Uniform::new(-1.0_f64, 1.0_f64);
+    let dist = Uniform::new(-1.0_f64, 1.0_f64).expect("valid uniform bounds");
     assert_eq!(
         serde_json::from_str::<Uniform<f64>>(&serde_json::to_string(&dist).unwrap()).unwrap(),
         dist
@@ -186,7 +186,7 @@ fn facade_pure_math_and_external_reexports_roundtrip_json() {
 #[cfg(all(feature = "serde", feature = "pure_math"))]
 #[test]
 fn facade_rng_roundtrips_json() {
-    use oxidizemath::rng::{OxidizeRng, QmcError, RngCore};
+    use oxidizemath::rng::{OxidizeRng, QmcError, Rng};
 
     let mut rng = OxidizeRng::new(777).with_stream(3);
     let _ = rng.next_u64();

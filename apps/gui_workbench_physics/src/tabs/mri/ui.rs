@@ -384,7 +384,7 @@ impl MriTool {
     }
 
     fn draw_central_panel(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("Magnetization Vector Evolution");
             if let Some(ref snap) = self.branch_engine.active_snapshot {
                 render_divergence_strip(ui, "MRI Bloch Relaxation", snap);
@@ -448,9 +448,11 @@ impl MriTool {
 
     #[cfg(test)]
     pub(crate) fn show_ui(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
-            .show(ctx, |ui| self.show_ui_inside(ui));
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(root_ui, |ui| self.show_ui_inside(ui))
+        });
     }
 
     pub(crate) fn show_ui_inside(&mut self, ui: &mut egui::Ui) {

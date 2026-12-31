@@ -277,7 +277,7 @@ fn dark_visuals() -> egui::Visuals {
     let mut visuals = egui::Visuals::dark();
     let fg = Color32::from_rgb(224, 228, 235);
     let border = egui::Stroke::new(1.0_f32, DARK_PALETTE.graph_edge);
-    visuals.code_bg_color = Color32::from_rgb(48, 52, 60);
+    visuals.code.bg_color = Color32::from_rgb(48, 52, 60);
     visuals.weak_text_color = Some(DARK_PALETTE.muted_text);
     visuals.hyperlink_color = DARK_PALETTE.info;
     visuals.warn_fg_color = DARK_PALETTE.warning;
@@ -296,7 +296,7 @@ fn light_visuals() -> egui::Visuals {
     let mut visuals = egui::Visuals::light();
     let fg = Color32::from_rgb(27, 27, 27);
     let border = egui::Stroke::new(1.0_f32, LIGHT_PALETTE.graph_edge);
-    visuals.code_bg_color = Color32::from_rgb(230, 230, 230);
+    visuals.code.bg_color = Color32::from_rgb(230, 230, 230);
     visuals.weak_text_color = Some(LIGHT_PALETTE.muted_text);
     visuals.hyperlink_color = LIGHT_PALETTE.info;
     visuals.warn_fg_color = LIGHT_PALETTE.warning;
@@ -317,7 +317,7 @@ fn high_contrast_dark_visuals() -> egui::Visuals {
     visuals.extreme_bg_color = Color32::BLACK;
     visuals.panel_fill = Color32::BLACK;
     visuals.window_fill = Color32::BLACK;
-    visuals.code_bg_color = Color32::from_rgb(28, 28, 28);
+    visuals.code.bg_color = Color32::from_rgb(28, 28, 28);
     visuals.weak_text_color = Some(HIGH_CONTRAST_PALETTE.muted_text);
     visuals.hyperlink_color = HIGH_CONTRAST_PALETTE.info;
     visuals.warn_fg_color = HIGH_CONTRAST_PALETTE.warning;
@@ -341,7 +341,7 @@ fn high_contrast_light_visuals() -> egui::Visuals {
     visuals.extreme_bg_color = Color32::WHITE;
     visuals.panel_fill = Color32::WHITE;
     visuals.window_fill = Color32::WHITE;
-    visuals.code_bg_color = Color32::from_rgb(240, 240, 240);
+    visuals.code.bg_color = Color32::from_rgb(240, 240, 240);
     visuals.weak_text_color = Some(HIGH_CONTRAST_LIGHT_PALETTE.muted_text);
     visuals.hyperlink_color = HIGH_CONTRAST_LIGHT_PALETTE.info;
     visuals.warn_fg_color = HIGH_CONTRAST_LIGHT_PALETTE.warning;

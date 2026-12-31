@@ -115,7 +115,7 @@ fn assert_visuals_contrast(mode: ThemeMode) {
         ("window", v.window_fill),
         ("extreme", v.extreme_bg_color),
         ("surface", p.surface_fill),
-        ("code", v.code_bg_color),
+        ("code", v.code.bg_color),
     ];
     for (name, fg) in [
         ("weak_text", v.weak_text_color()),
@@ -210,7 +210,7 @@ fn test_q_table_and_tokenization_cell_labels_meet_wcag_aa() {
         ctx.set_visuals(visuals);
         let mut q_tool = crate::tabs::ai::q_table_inspector::QTableInspectorTool::default();
         let mut tok_tool = crate::tabs::ai::tokenization::TokenizationTool::default();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             q_tool.show(ctx);
             tok_tool.show(ctx);
         });
@@ -342,6 +342,13 @@ fn test_no_unguarded_hardcoded_color32_regressions() {
 }
 
 #[cfg(all(feature = "pure_math", feature = "physics", feature = "biology"))]
+fn assert_visible_on_black(pixels: &[egui::Color32]) {
+    assert!(pixels
+        .iter()
+        .all(|&c| contrast_ratio(c, egui::Color32::BLACK) >= 3.0));
+}
+
+#[cfg(all(feature = "pure_math", feature = "physics", feature = "biology"))]
 #[test]
 fn test_high_contrast_rasters_and_progress_bars_meet_wcag() {
     for mode in ALL_THEMES {
@@ -392,7 +399,7 @@ fn test_high_contrast_rasters_and_progress_bars_meet_wcag() {
 
     let dose = crate::tabs::medical::dose::DoseCalculationTool::default()
         .compute_dose_image_for_contrast(true);
-    assert!(dose.pixels.iter().all(|&c| contrast_ratio(c, black) >= 3.0));
+    assert_visible_on_black(dose.pixels());
 
     let morpho = crate::tabs::morphogenesis::MorphogenesisTool::plot_concentration_with_contrast(
         &[0.0, 0.25, 0.5, 0.75, 1.0],
@@ -400,10 +407,7 @@ fn test_high_contrast_rasters_and_progress_bars_meet_wcag() {
         1,
         true,
     );
-    assert!(morpho
-        .pixels
-        .iter()
-        .all(|&c| contrast_ratio(c, black) >= 3.0));
+    assert_visible_on_black(morpho.pixels());
 
     for iter in 0..50_u32 {
         let c = crate::tabs::chaos::fractals::map_iter_to_color32(iter, 50, true);
@@ -454,11 +458,11 @@ fn test_creation_context_startup_theme_and_saved_override() {
         system_theme: Some(egui::Theme::Light),
         ..Default::default()
     };
-    let _ = ctx.run(raw_in, |_| {});
+    let _ = gui_framework::headless::run(&ctx, raw_in, |_| {});
 
     let cold_app = MathExplorerApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
     assert_eq!(cold_app.theme, ThemeMode::Light);
-    assert_eq!(ctx.style().visuals, ThemeMode::Light.visuals());
+    assert_eq!(ctx.global_style().visuals, ThemeMode::Light.visuals());
 
     let mut storage = super::tests::TestStorage::default();
     let mut saved = MathExplorerApp {
@@ -472,7 +476,10 @@ fn test_creation_context_startup_theme_and_saved_override() {
         MathExplorerApp::new(&cc_warm).theme,
         ThemeMode::HighContrast
     );
-    assert_eq!(ctx.style().visuals, ThemeMode::HighContrast.visuals());
+    assert_eq!(
+        ctx.global_style().visuals,
+        ThemeMode::HighContrast.visuals()
+    );
 
     storage.set_string(eframe::APP_KEY, "{ broken json".to_string());
     let mut cc_corrupt = eframe::CreationContext::_new_kittest(ctx.clone());

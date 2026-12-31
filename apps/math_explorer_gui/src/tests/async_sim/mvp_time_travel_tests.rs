@@ -45,8 +45,8 @@ fn wait_for_tool_step<T: InteractiveTool>(
     check: impl Fn(&T) -> bool,
 ) {
     for _ in 0..400 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        let _ = gui_framework::headless::run_central(ctx, egui::RawInput::default(), |ui| {
+            tool.show_inside(ui)
         });
         if check(tool) {
             return;
@@ -198,9 +198,7 @@ fn test_preset_save_state_and_ctrl_z_remain_parameter_only_after_scrubbing() {
         ..Default::default()
     };
     let ctx = egui::Context::default();
-    let _ = ctx.run(ctrl_z, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| morpho.show_inside(ui));
-    });
+    let _ = gui_framework::headless::run_central(&ctx, ctrl_z, |ui| morpho.show_inside(ui));
     assert_eq!(
         morpho.worker.timeline_metadata().unwrap().current_step,
         18,
@@ -224,9 +222,11 @@ fn test_attractor_running_checkpoint_substeps_stream_live_tda_landmarks() {
     attractor.worker.send_command(SimCommand::Start).unwrap();
 
     let render_pane = |tool: &mut AttractorPlotter| {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            ctx.data_mut(|d| d.insert_temp(egui::Id::new(CURRENT_RENDERING_PANE_KEY), 0usize));
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(CURRENT_RENDERING_PANE_KEY), 0usize));
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| tool.show_inside(ui))
+            });
         });
     };
 

@@ -16,7 +16,7 @@ pub fn draw_workbench_plot(
     eval: &WorkbenchEvaluation,
 ) {
     let palette = SemanticPalette::from_visuals(ui.visuals());
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.strong(cfg.view.label());
             ui.separator();

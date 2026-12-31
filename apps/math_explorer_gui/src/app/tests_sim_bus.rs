@@ -17,12 +17,13 @@ use eframe::App;
 pub(super) fn run_app_frame(ctx: &egui::Context, app: &mut MathExplorerApp) {
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(1440.0, 900.0));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     );
 }
 

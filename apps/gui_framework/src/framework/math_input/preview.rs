@@ -29,7 +29,7 @@ pub(super) fn render_presets(
     }
     let mut selected_preset = None;
     ui.horizontal(|ui| {
-        let combo = egui::ComboBox::from_id_salt(ui.id().with("math_presets"))
+        let combo = egui::ComboBox::from_id_salt(ui.scope_id().with("math_presets"))
             .selected_text("Select Preset...");
         let _ = crate::accessibility::labeled_controls::labeled_combo_box(
             ui,

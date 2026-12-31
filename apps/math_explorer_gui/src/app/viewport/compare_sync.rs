@@ -20,7 +20,7 @@ pub(crate) fn publish_multi_pane_sync_context(app: &MathExplorerApp, ctx: &egui:
         .flatten();
     ctx.data_mut(|d| {
         let state: &mut PlaybackSyncFrameState =
-            d.get_temp_mut_or_default(egui::Id::new(SYNC_PLAYBACK_STATE_KEY));
+            d.get_temp_mut_or_default(egui::Id::unique(SYNC_PLAYBACK_STATE_KEY));
         state.frame_seq = state.frame_seq.wrapping_add(1);
         state.enabled = cfg.sync_playback;
         state.pending_key = pending_key;

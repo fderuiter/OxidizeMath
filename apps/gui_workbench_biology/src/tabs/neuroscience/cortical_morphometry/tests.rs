@@ -122,7 +122,8 @@ fn test_singular_collinear_glm_renders_warning_banner_without_panic() {
     };
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,

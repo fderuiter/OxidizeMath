@@ -29,6 +29,8 @@ pub mod fit_export;
 pub mod fit_overlay;
 /// Streaming animated GIF encoder and animation inspection helpers.
 pub mod gif_stream;
+/// Headless `egui` pass execution for offscreen probes, exporters, and tests.
+pub mod headless;
 mod hooks_impl;
 /// LaTeX mathematical layout, prose inline-math rendering, and screen-reader speech formatting.
 pub mod latex;

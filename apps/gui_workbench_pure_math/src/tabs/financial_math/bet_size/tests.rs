@@ -146,10 +146,8 @@ fn headless_egui_renders_all_five_modes_without_panic() {
     for mode in BetSizingMode::ALL {
         tool.mode = mode;
         tool.recalculate();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            tool.show_inside(ui);
         });
     }
 }
@@ -280,10 +278,8 @@ fn test_bet_size_verified_solvency_clv_and_headless_render() {
     assert!(tool.sample_size_95.is_some());
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            tool.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        tool.show_inside(ui);
     });
 }
 

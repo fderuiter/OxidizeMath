@@ -17,7 +17,7 @@ pub(crate) struct ScopedAudioUiBridge {
 }
 
 pub(crate) fn scoped_audio_bridge_id() -> egui::Id {
-    egui::Id::new("SCOPED_FRAMEWORK_AUDIO_BRIDGE")
+    egui::Id::unique("SCOPED_FRAMEWORK_AUDIO_BRIDGE")
 }
 
 pub(super) fn render_audio_controls(
@@ -102,7 +102,7 @@ fn render_mute_toggle(
     } else {
         format!("Mute {tool_name} sonification audio")
     };
-    let info = egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, !muted, &a11y);
+    let info = egui::WidgetInfo::selected(egui::Role::Button, enabled, !muted, &a11y);
     let resp = ui.add_enabled(enabled, egui::Button::new(label).min_size(min_size));
     resp.widget_info({
         let info = info.clone();

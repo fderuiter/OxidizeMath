@@ -10,16 +10,14 @@ use eframe::egui;
 fn test_animated_slider_state_toggle() {
     let ctx = egui::Context::default();
     let mut val = 5.0;
-    let id = egui::Id::new("test_toggle_slider");
+    let id = egui::Id::unique("test_toggle_slider");
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Toggle")
-                    .id_salt("test_toggle_slider"),
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Toggle")
+                .id_salt("test_toggle_slider"),
+        );
     });
 
     let state_init: AnimatedSliderState = ctx
@@ -39,14 +37,12 @@ fn test_animated_slider_state_toggle() {
         )
     });
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Toggle")
-                    .id_salt("test_toggle_slider"),
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Toggle")
+                .id_salt("test_toggle_slider"),
+        );
     });
 
     let state_after: AnimatedSliderState = ctx
@@ -58,7 +54,7 @@ fn test_animated_slider_state_toggle() {
 #[test]
 fn test_animated_slider_ping_pong_reversal_and_clamping() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("test_ping_pong");
+    let id = egui::Id::unique("test_ping_pong");
 
     // Start near max boundary: val = 9.8, max = 10.0
     let mut val = 9.8;
@@ -80,15 +76,13 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input.clone(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Ping Pong")
-                    .id_salt("test_ping_pong")
-                    .speed(10.0), // speed = 10 units/s -> delta = 1.0
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, raw_input.clone(), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Ping Pong")
+                .id_salt("test_ping_pong")
+                .speed(10.0), // speed = 10 units/s -> delta = 1.0
+        );
     });
 
     // 9.8 + 1.0 = 10.8, which exceeds max 10.0. Value must clamp to 10.0 and direction reverse to -1.0
@@ -98,15 +92,13 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
     assert_eq!(state_at_max.direction, -1.0);
 
     // Next frame with reversed direction: delta = -1.0 (since dt is clamped to 0.1 max)
-    let _ = ctx.run(raw_input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Ping Pong")
-                    .id_salt("test_ping_pong")
-                    .speed(10.0),
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Ping Pong")
+                .id_salt("test_ping_pong")
+                .speed(10.0),
+        );
     });
 
     // 10.0 - (10.0 * 0.1) = 9.0
@@ -114,15 +106,13 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
 
     // Set value close to min: val = 0.05
     val = 0.05;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Ping Pong")
-                    .id_salt("test_ping_pong")
-                    .speed(10.0),
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Ping Pong")
+                .id_salt("test_ping_pong")
+                .speed(10.0),
+        );
     });
 
     // Value must clamp to min 0.0 and direction reverse back to +1.0
@@ -135,7 +125,7 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
 #[test]
 fn test_animated_slider_focus_loss_pause() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("test_focus_loss");
+    let id = egui::Id::unique("test_focus_loss");
     let mut val = 5.0;
 
     ctx.data_mut(|d| {
@@ -150,14 +140,12 @@ fn test_animated_slider_focus_loss_pause() {
     });
 
     // First frame: playing is true
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Focus")
-                    .id_salt("test_focus_loss"),
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Focus")
+                .id_salt("test_focus_loss"),
+        );
     });
 
     let state_before: AnimatedSliderState =
@@ -178,7 +166,7 @@ fn test_animated_slider_custom_speed_and_step() {
 #[test]
 fn test_animated_slider_zero_range_no_division() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("zero_range_slider");
+    let id = egui::Id::unique("zero_range_slider");
     let mut val = 5.0;
 
     ctx.data_mut(|d| {
@@ -192,15 +180,13 @@ fn test_animated_slider_zero_range_no_division() {
         )
     });
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui.add(
-                AnimatedSlider::new(&mut val, 5.0..=5.0)
-                    .text("Zero Range")
-                    .id_salt("zero_range_slider"),
-            );
-            assert!(!resp.changed());
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let resp = ui.add(
+            AnimatedSlider::new(&mut val, 5.0..=5.0)
+                .text("Zero Range")
+                .id_salt("zero_range_slider"),
+        );
+        assert!(!resp.changed());
     });
 
     assert_eq!(val, 5.0);
@@ -209,7 +195,7 @@ fn test_animated_slider_zero_range_no_division() {
 #[test]
 fn test_animated_slider_manual_drag_pause() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("test_drag_pause");
+    let id = egui::Id::unique("test_drag_pause");
     let mut val = 5.0;
 
     ctx.data_mut(|d| {
@@ -234,14 +220,12 @@ fn test_animated_slider_manual_drag_pause() {
         ..Default::default()
     };
 
-    let _ = ctx.run(raw_input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(
-                AnimatedSlider::new(&mut val, 0.0..=10.0)
-                    .text("Test Drag")
-                    .id_salt("test_drag_pause"),
-            );
-        });
+    let _ = gui_framework::headless::run_central(&ctx, raw_input, |ui| {
+        ui.add(
+            AnimatedSlider::new(&mut val, 0.0..=10.0)
+                .text("Test Drag")
+                .id_salt("test_drag_pause"),
+        );
     });
 
     let state: AnimatedSliderState = ctx.data_mut(|d| d.get_temp(id)).expect("State must exist");
@@ -261,7 +245,7 @@ fn test_ode_animated_slider_sweep() {
     let initial_y = tool.y_series.clone();
 
     let ctx = egui::Context::default();
-    let id = egui::Id::new("ode_param_k_exp");
+    let id = egui::Id::unique("ode_param_k_exp");
     ctx.data_mut(|d| {
         d.insert_temp(
             id,
@@ -277,7 +261,7 @@ fn test_ode_animated_slider_sweep() {
         predicted_dt: 0.1,
         ..Default::default()
     };
-    let _ = ctx.run(raw_input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input, |ctx| {
         tool.show(ctx);
     });
 
@@ -298,20 +282,19 @@ fn run_slider_events(
     id_salt: &'static str,
     events: Vec<egui::Event>,
 ) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        ctx,
         egui::RawInput {
             events,
             screen_rect: TEST_SCREEN,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.add(
-                    AnimatedSlider::new(val, 0.0..=10.0)
-                        .text(label)
-                        .id_salt(id_salt),
-                );
-            });
+        |ui| {
+            ui.add(
+                AnimatedSlider::new(val, 0.0..=10.0)
+                    .text(label)
+                    .id_salt(id_salt),
+            );
         },
     );
 }
@@ -341,16 +324,15 @@ fn run_hover_frame(ctx: &egui::Context, pos: egui::Pos2, key: Option<egui::Key>)
         });
     }
     let mut id = egui::Id::NULL;
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run_central(
+        ctx,
         egui::RawInput {
             events,
             screen_rect: TEST_SCREEN,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                id = ui.label("Widget").accessible_hover_text("Tooltip text").id;
-            });
+        |ui| {
+            id = ui.label("Widget").accessible_hover_text("Tooltip text").id;
         },
     );
     id
@@ -360,7 +342,7 @@ fn check_info(ctx: &egui::Context, id: egui::Id, sel: bool, lbl: &str) {
     let info: egui::WidgetInfo = ctx
         .data(|d| d.get_temp(id.with("play_button_info")))
         .unwrap();
-    assert_eq!(info.typ, egui::WidgetType::Button);
+    assert_eq!(info.role, egui::Role::Button);
     assert_eq!(info.selected, Some(sel));
     assert_eq!(info.label.as_deref(), Some(lbl));
     assert!(info.description().contains(lbl));
@@ -380,14 +362,14 @@ fn set_state(ctx: &egui::Context, id: egui::Id, playing: bool) {
 }
 
 fn check_aria(ctx: &egui::Context, expected: &str) {
-    let msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
+    let msg = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("aria_live_message")));
     assert_eq!(msg.as_deref(), Some(expected));
 }
 
 #[test]
 fn test_animated_slider_widget_info_descriptors() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("test_widget_info_slider");
+    let id = egui::Id::unique("test_widget_info_slider");
     let mut val = 3.0;
 
     for (lbl, play, exp) in [
@@ -431,7 +413,7 @@ fn test_animated_slider_escape_key_dismissal() {
 #[test]
 fn test_animated_slider_playback_announcements() {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("test_announcements");
+    let id = egui::Id::unique("test_announcements");
     let mut val = 4.0;
 
     run_slider_events(&ctx, &mut val, "Frequency", "test_announcements", vec![]);

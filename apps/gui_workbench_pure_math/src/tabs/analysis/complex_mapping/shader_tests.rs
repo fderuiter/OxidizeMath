@@ -16,8 +16,8 @@ fn test_domain_coloring_high_contrast_and_shader_exports() {
     tool.math_input.set_expression("sin(z^3) - 1/z");
 
     let img = tool.render_domain_coloring_image(32);
-    assert_eq!(img.size, [32, 32]);
-    for px in &img.pixels {
+    assert_eq!(img.resolution(), [32, 32]);
+    for px in img.pixels() {
         let ratio = crate::app::contrast_ratio(*px, egui::Color32::BLACK);
         assert!(
             ratio >= 3.0,
@@ -73,7 +73,9 @@ fn test_complex_mapping_url_bookmark_and_export_queue_roundtrip() {
 
     let ctx = egui::Context::default();
     fw.queue_export(ExportFormat::Glsl);
-    let _ = ctx.run(egui::RawInput::default(), |c| fw.show(c, "test_cm_glsl"));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        fw.show(c, "test_cm_glsl")
+    });
     let fname = fw
         .export
         .queue

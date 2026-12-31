@@ -282,7 +282,7 @@ fn assert_transient_syntax_resilience(tool: VolumetricFieldStudioTool, valid_mes
         )),
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| {
+    let _ = gui_framework::headless::run(&ctx, input, |ctx| {
         fw.show(ctx, "quantum");
     });
     assert!(!fw.recovery.is_diverged);
@@ -307,7 +307,7 @@ fn test_viewport_render_modes_splat_ply_and_turing_perturbation_pulse() {
             )),
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
+        let _ = gui_framework::headless::run(&ctx, input, |ctx| {
             tool.show(ctx);
         });
         assert!(tool.engine.projected_facets.iter().all(|f| {
@@ -394,15 +394,13 @@ fn test_volumetric_studio_reuses_arc_color_image_buffers_on_splat_upload() {
 
     let ptr0 = std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[0]);
     let ptr1 = std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[1]);
-    let pix0 = tool.splat_image_pair.buffers[0].pixels.as_ptr();
-    let pix1 = tool.splat_image_pair.buffers[1].pixels.as_ptr();
+    let pix0 = tool.splat_image_pair.buffers[0].pixels().as_ptr();
+    let pix1 = tool.splat_image_pair.buffers[1].pixels().as_ptr();
 
     for _ in 0..4 {
         tool.splat_dirty = true;
-        let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
-            egui::CentralPanel::default().show(sub_ctx, |ui| {
-                tool.draw_viewport(ui);
-            });
+        let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            tool.draw_viewport(ui);
         });
         assert!(!tool.splat_dirty);
         assert!(tool.splat_texture.is_some());
@@ -416,6 +414,6 @@ fn test_volumetric_studio_reuses_arc_color_image_buffers_on_splat_upload() {
         std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[1]),
         ptr1
     );
-    assert_eq!(tool.splat_image_pair.buffers[0].pixels.as_ptr(), pix0);
-    assert_eq!(tool.splat_image_pair.buffers[1].pixels.as_ptr(), pix1);
+    assert_eq!(tool.splat_image_pair.buffers[0].pixels().as_ptr(), pix0);
+    assert_eq!(tool.splat_image_pair.buffers[1].pixels().as_ptr(), pix1);
 }

@@ -38,7 +38,7 @@ impl InteractiveTool for OdeSolverTool {
         });
         self.sync_series_cache();
 
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.render_plot_canvas(ui, &mut changed);
         });
     }

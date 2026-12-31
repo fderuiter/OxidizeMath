@@ -289,7 +289,7 @@ impl InteractiveTool for EllipticCurvePlayground {
                         .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text("Toggle Theory Context Portal");
                     if help_btn.clicked() {
-                        let key = egui::Id::new("SHOW_THEORY_PORTAL");
+                        let key = egui::Id::unique("SHOW_THEORY_PORTAL");
                         let next = !ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
                         crate::framework::record_theory_portal_toggle(ui.ctx(), help_btn.id, next);
                     }
@@ -299,7 +299,7 @@ impl InteractiveTool for EllipticCurvePlayground {
             },
             |this, ui| this.run_transport(ui, false),
         );
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.render_nt_atlas_split(ui);
             let model = TorusCanvasModel {
                 p: self.p,

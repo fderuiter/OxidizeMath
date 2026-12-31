@@ -289,7 +289,7 @@ pub(super) fn inspect_evidence_ident(
         || ident == "ChaCha8Rng"
     {
         *has_seeded_rng = true;
-    } else if ident == "thread_rng" {
+    } else if ident == "thread_rng" || ident == "make_rng" || ident == "SysRng" {
         *has_unseeded_rng = true;
     }
 }

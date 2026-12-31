@@ -18,7 +18,7 @@
         "signature": "impl OgataThinningSolver { pub const fn scratch_len (_ : usize) -> usize }"
       },
       {
-        "signature": "impl OgataThinningSolver { pub fn try_simulate_into < R : RngCore + ? Sized > (_ : & HawkesParams < '_ > , _ : f64 , _ : & mut R , _ : & mut [f64] , _ : & mut [HawkesEvent] ,) -> Result < usize , DiffeqError > }"
+        "signature": "impl OgataThinningSolver { pub fn try_simulate_into < R : Rng + ? Sized > (_ : & HawkesParams < '_ > , _ : f64 , _ : & mut R , _ : & mut [f64] , _ : & mut [HawkesEvent] ,) -> Result < usize , DiffeqError > }"
       },
       {
         "signature": "pub struct HawkesEvent"

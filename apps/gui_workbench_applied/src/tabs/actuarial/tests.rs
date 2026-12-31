@@ -132,9 +132,11 @@ fn test_actuarial_all_four_plots_expose_accesskit_labels() {
         tool.state.view = view;
         let ctx = eframe::egui::Context::default();
         ctx.enable_accesskit();
-        let out = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-            eframe::egui::CentralPanel::default().show(ctx, |ui| {
-                tool.show_inside(ui);
+        let out = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                    tool.show_inside(ui);
+                })
             });
         });
         let ak = out

@@ -17,10 +17,8 @@ fn run_headless_tab_frame(tab: &mut PopulationStructureTab) -> egui::FullOutput 
         )),
         ..Default::default()
     };
-    ctx.run(raw, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            tab.framework.show_inside(ui, "cannibalism");
-        });
+    gui_framework::headless::run_central(&ctx, raw, |ui| {
+        tab.framework.show_inside(ui, "cannibalism");
     })
 }
 
@@ -133,7 +131,7 @@ fn test_playback_stepping_and_high_contrast_lexis_wcag_guard() {
         let lum = 0.2126 * ch(px.r()) + 0.7152 * ch(px.g()) + 0.0722 * ch(px.b());
         (lum + 0.05) / 0.05
     };
-    for &px in &hc_img.pixels {
+    for &px in hc_img.pixels() {
         let ratio = contrast_on_black(px);
         assert!(
             ratio >= 3.0,
@@ -144,7 +142,7 @@ fn test_playback_stepping_and_high_contrast_lexis_wcag_guard() {
     tool.lexis_columns.clear();
     tool.lexis_columns.push_back(vec![0.0; 64]);
     let zero_img = tool.compute_lexis_image(false);
-    assert_eq!(zero_img.pixels.len(), 64);
+    assert_eq!(zero_img.pixels().len(), 64);
 }
 
 #[test]
@@ -180,7 +178,7 @@ fn test_csv_json_png_and_svg_exports_across_dashboard_and_lexis_modes() {
                 )),
                 ..Default::default()
             };
-            let _ = ctx.run(raw, |ctx| {
+            let _ = gui_framework::headless::run(&ctx, raw, |ctx| {
                 tab.framework.export.show_modal = true;
                 tab.framework.queue_export(fmt);
                 tab.framework.show(ctx, "cannibalism_export_test");
@@ -231,7 +229,7 @@ fn test_cannibalism_visual_artifacts_screenshot_generation() {
             tool.step_simulation();
         }
         let ctx = egui::Context::default();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             tab.framework.export.show_modal = true;
             tab.framework.queue_export(ExportFormat::Png);
             tab.framework.show(ctx, "cannibalism_screenshot_gen");

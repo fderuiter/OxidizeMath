@@ -220,8 +220,12 @@ async fn wasm_text_agent_ime_composition_and_paste_do_not_duplicate() {
 
     assert_eq!(input.value(), "");
     let ime_events = drain_events(&runner);
-    assert!(ime_events.contains(&egui::Event::Ime(egui::ImeEvent::Enabled)));
-    assert!(ime_events.contains(&egui::Event::Ime(egui::ImeEvent::Preedit("ni".into()))));
+    assert!(
+        ime_events.contains(&egui::Event::Ime(egui::ImeEvent::Preedit {
+            text: "ni".into(),
+            active_range_chars: None,
+        }))
+    );
     assert!(ime_events.contains(&egui::Event::Ime(egui::ImeEvent::Commit("你".into()))));
     assert!(
         !ime_events.iter().any(|e| matches!(e, egui::Event::Text(_))),

@@ -217,7 +217,7 @@ impl FraunhoferDiffractionTool {
     }
 
     pub(super) fn draw_central_workspace(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.heading("Fraunhofer Far-Field Diffraction Screen & Cross-Section");
             if ui.available_width() > 640.0 {
                 ui.columns(2, |cols| {

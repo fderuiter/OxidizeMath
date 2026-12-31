@@ -57,8 +57,8 @@ fn wasm_relativity_tab_lensing_slingshot_audio_and_shader_exports() {
     assert!(tab.select_tool_by_name("GeodesicPlaygroundTool"));
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(wasm_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tab.show_inside(ui, &mut frame));
+    let _ = gui_framework::headless::run_central(&ctx, wasm_input(Vec::new()), |ui| {
+        tab.show_inside(ui, &mut frame)
     });
 
     let mut inspector = ChristoffelInspectorTool::default();
@@ -77,7 +77,7 @@ fn wasm_relativity_tab_lensing_slingshot_audio_and_shader_exports() {
         ExportFormat::GlslWebGl2,
         ExportFormat::GlslShadertoy,
     ] {
-        let _ = ctx.run(wasm_input(Vec::new()), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, wasm_input(Vec::new()), |ctx| {
             egui_plot::clear_last_plot_datasets(ctx);
             fw.export.show_modal = true;
             fw.queue_export(fmt);
@@ -112,8 +112,8 @@ fn wasm_relativity_ast_sandbox_atlas_convergence_teleport_and_challenges() {
 
     let ctx = egui::Context::default();
     for _ in 0..80 {
-        let _ = ctx.run(wasm_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+        let _ = gui_framework::headless::run_central(&ctx, wasm_input(Vec::new()), |ui| {
+            tool.show_inside(ui)
         });
         if tool.atlas.is_converged() {
             break;

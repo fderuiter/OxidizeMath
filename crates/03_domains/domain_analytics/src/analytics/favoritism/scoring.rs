@@ -1,6 +1,6 @@
 use super::strategies::UnifiedFavoritismModel;
 use super::types::FavoritismInputs;
-use math_rng::RngCore as Rng;
+use math_rng::Rng;
 use pure_math::pure_math::analysis::integration::{ClenshawCurtis, Integrator};
 
 /// Calculates the favoritism score based on the provided inputs.

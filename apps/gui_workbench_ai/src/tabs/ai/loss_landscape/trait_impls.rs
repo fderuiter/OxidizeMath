@@ -19,7 +19,7 @@ impl InteractiveTool for LossLandscapeTool {
             parent_ui.ctx().request_repaint();
         }
         self.draw_controls(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             if !self.has_finite_parameters() {
                 return;
             }

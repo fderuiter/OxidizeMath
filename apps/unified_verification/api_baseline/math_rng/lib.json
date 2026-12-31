@@ -45,10 +45,16 @@
         "signature": "pub use rand_core :: CryptoRng"
       },
       {
-        "signature": "pub use rand_core :: RngCore"
+        "signature": "pub use rand_core :: Rng"
       },
       {
         "signature": "pub use rand_core :: SeedableRng"
+      },
+      {
+        "signature": "pub use rand_core :: TryCryptoRng"
+      },
+      {
+        "signature": "pub use rand_core :: TryRng"
       },
       {
         "signature": "pub use rng :: BASE_SEED"

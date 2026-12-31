@@ -178,7 +178,7 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     use oxidizemath::prelude::{Integer as PreludeInteger, Mesh as PreludeMesh, OxidizeRng};
     use oxidizemath::pure_math::graph_theory::graph::DiGraph;
     use oxidizemath::pure_math::statistics::markov::ToPrimitive;
-    use oxidizemath::rand::RngCore;
+    use oxidizemath::rand::Rng;
 
     assert_eq!(Integer::from(42), PreludeInteger::from(IBig::from(42)));
     assert_eq!(42_i64.to_usize(), Some(42));
@@ -194,7 +194,7 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     assert_eq!(lap.num_vertices(), 1);
     let prelude_mesh: PreludeMesh = mesh;
     assert_eq!(prelude_mesh.vertices.len(), 1);
-    let _sample = RngCore::next_u32(&mut OxidizeRng::new(7));
+    let _sample = Rng::next_u32(&mut OxidizeRng::new(7));
 
     #[cfg(feature = "nalgebra")]
     {

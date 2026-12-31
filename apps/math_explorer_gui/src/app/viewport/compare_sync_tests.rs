@@ -38,23 +38,25 @@ fn test_multi_pane_sync_playback_propagates_step_back_and_keyframe_keys_in_locks
 
     let mut p0_action = None;
     let mut p1_action = None;
-    let _ = ctx.run(key_press_input(egui::Key::Comma), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, key_press_input(egui::Key::Comma), |ctx| {
         publish_multi_pane_sync_context(&app, ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            p0_action = PlaybackTransport::from_worker_state(
-                "pane0_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-            p1_action = PlaybackTransport::from_worker_state(
-                "pane1_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                p0_action = PlaybackTransport::from_worker_state(
+                    "pane0_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+                p1_action = PlaybackTransport::from_worker_state(
+                    "pane1_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+            })
         });
     });
     assert_eq!(p0_action, Some(PlaybackAction::StepBack));
@@ -62,23 +64,25 @@ fn test_multi_pane_sync_playback_propagates_step_back_and_keyframe_keys_in_locks
 
     let mut p0_kf = None;
     let mut p1_kf = None;
-    let _ = ctx.run(key_press_input(egui::Key::OpenBracket), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, key_press_input(egui::Key::OpenBracket), |ctx| {
         publish_multi_pane_sync_context(&app, ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            p0_kf = PlaybackTransport::from_worker_state(
-                "pane0_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-            p1_kf = PlaybackTransport::from_worker_state(
-                "pane1_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                p0_kf = PlaybackTransport::from_worker_state(
+                    "pane0_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+                p1_kf = PlaybackTransport::from_worker_state(
+                    "pane1_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+            })
         });
     });
     assert_eq!(p0_kf, Some(PlaybackAction::ScrubTo(32)));
@@ -93,23 +97,25 @@ fn test_multi_pane_sync_playback_broadcasts_scrub_to_across_panes() {
     let meta = sample_timeline_meta();
 
     let mut p1_scrub = None;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         publish_multi_pane_sync_context(&app, ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let p0_id = ui.make_persistent_id("pane0_attr");
-            assert!(emit_playback_broadcast(
-                ctx,
-                p0_id,
-                PlaybackAction::ScrubTo(18),
-                None,
-            ));
-            p1_scrub = PlaybackTransport::from_worker_state(
-                "pane1_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let p0_id = ui.make_persistent_id("pane0_attr");
+                assert!(emit_playback_broadcast(
+                    ctx,
+                    p0_id,
+                    PlaybackAction::ScrubTo(18),
+                    None,
+                ));
+                p1_scrub = PlaybackTransport::from_worker_state(
+                    "pane1_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+            })
         });
     });
     assert_eq!(p1_scrub, Some(PlaybackAction::ScrubTo(18)));
@@ -164,49 +170,51 @@ fn test_text_edit_and_shell_modal_suppress_step_back_and_keyframe_sync_keys() {
     let mut text = String::from("x + y");
 
     // Frame 1: focus a single-line formula TextEdit
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui.text_edit_singleline(&mut text);
-            resp.request_focus();
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let resp = ui.text_edit_singleline(&mut text);
+        resp.request_focus();
     });
 
     // Frame 2: pressing Comma while TextEdit has focus must not trigger StepBack
     let mut text_focused_action = None;
-    let _ = ctx.run(key_press_input(egui::Key::Comma), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, key_press_input(egui::Key::Comma), |ctx| {
         publish_multi_pane_sync_context(&app, ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = ui.text_edit_singleline(&mut text);
-            text_focused_action = PlaybackTransport::from_worker_state(
-                "pane0_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let _ = ui.text_edit_singleline(&mut text);
+                text_focused_action = PlaybackTransport::from_worker_state(
+                    "pane0_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+            })
         });
     });
     assert_eq!(text_focused_action, None);
 
     // Frame 3: clear focus, set shell modal flag, and verify OpenBracket is also suppressed
     let mut modal_suppressed_action = None;
-    let _ = ctx.run(key_press_input(egui::Key::OpenBracket), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, key_press_input(egui::Key::OpenBracket), |ctx| {
         ctx.memory_mut(|m| m.surrender_focus(egui::Id::NULL));
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(super::super::focus::SHELL_MODAL_OR_SASH_FOCUSED_KEY),
+                egui::Id::unique(super::super::focus::SHELL_MODAL_OR_SASH_FOCUSED_KEY),
                 true,
             );
         });
         publish_multi_pane_sync_context(&app, ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
-            modal_suppressed_action = PlaybackTransport::from_worker_state(
-                "pane0_attr",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                modal_suppressed_action = PlaybackTransport::from_worker_state(
+                    "pane0_attr",
+                    "Attractor Plotter",
+                    SimWorkerState::Ready,
+                )
+                .timeline(Some(meta))
+                .show(ui);
+            })
         });
     });
     assert_eq!(modal_suppressed_action, None);

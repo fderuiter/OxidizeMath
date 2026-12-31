@@ -244,11 +244,11 @@ fn hydrate_single_pane_params(
     if let Some(egui_ctx) = ctx {
         egui_ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(super::viewport::focus::PENDING_PANE_FOCUS_KEY),
+                egui::Id::unique(super::viewport::focus::PENDING_PANE_FOCUS_KEY),
                 0_usize,
             );
             d.insert_temp(
-                egui::Id::new(super::viewport::focus::ACTIVE_FOCUSED_PANE_KEY),
+                egui::Id::unique(super::viewport::focus::ACTIVE_FOCUSED_PANE_KEY),
                 0_usize,
             );
         });
@@ -359,11 +359,11 @@ fn apply_workspace_layout_and_focus(
         let target_focus = app.focused_pane;
         egui_ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(super::viewport::focus::PENDING_PANE_FOCUS_KEY),
+                egui::Id::unique(super::viewport::focus::PENDING_PANE_FOCUS_KEY),
                 target_focus,
             );
             d.insert_temp(
-                egui::Id::new(super::viewport::focus::ACTIVE_FOCUSED_PANE_KEY),
+                egui::Id::unique(super::viewport::focus::ACTIVE_FOCUSED_PANE_KEY),
                 target_focus,
             );
         });

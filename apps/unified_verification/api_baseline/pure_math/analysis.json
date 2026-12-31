@@ -83,7 +83,7 @@
         "signature": "pub trait DoubleBufferedEvolutionEngine < State : DoubleBufferedState , AuxState > : EvolutionEngine < State , AuxState >"
       },
       {
-        "signature": "pub trait DoubleBufferedEvolutionEngine < State : DoubleBufferedState , AuxState > { fn step_buffered < R : RngCore + ? Sized > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
+        "signature": "pub trait DoubleBufferedEvolutionEngine < State : DoubleBufferedState , AuxState > { fn step_buffered < R : Rng + ? Sized > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
       },
       {
         "signature": "pub trait DoubleBufferedState"
@@ -95,10 +95,10 @@
         "signature": "pub trait EvolutionEngine < State , AuxState >"
       },
       {
-        "signature": "pub trait EvolutionEngine < State , AuxState > { fn evolve < R : RngCore + ? Sized , const ITERS : usize > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
+        "signature": "pub trait EvolutionEngine < State , AuxState > { fn evolve < R : Rng + ? Sized , const ITERS : usize > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
       },
       {
-        "signature": "pub trait EvolutionEngine < State , AuxState > { fn step < R : RngCore + ? Sized > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
+        "signature": "pub trait EvolutionEngine < State , AuxState > { fn step < R : Rng + ? Sized > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
       }
     ],
     "pure_math:src/pure_math/analysis/evolutionary/mod.rs": [
@@ -283,7 +283,7 @@
         "signature": "impl LangevinBaoab2D { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
       },
       {
-        "signature": "impl LangevinBaoab2D { pub fn step_with_kinetic < R , G , K > (& self , _ : & mut PhasePoint2D , _ : & mut G , _ : & mut K , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > where R : RngCore + ? Sized , G : FnMut (Vector2 < f64 >) -> Vector2 < f64 > , K : FnMut (f64) -> f64 , }"
+        "signature": "impl LangevinBaoab2D { pub fn step_with_kinetic < R , G , K > (& self , _ : & mut PhasePoint2D , _ : & mut G , _ : & mut K , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > where R : Rng + ? Sized , G : FnMut (Vector2 < f64 >) -> Vector2 < f64 > , K : FnMut (f64) -> f64 , }"
       },
       {
         "signature": "impl PhasePoint2D { pub fn at_rest (_ : Vector2 < f64 >) -> Self }"

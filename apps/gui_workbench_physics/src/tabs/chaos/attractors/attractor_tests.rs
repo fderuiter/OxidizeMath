@@ -17,7 +17,7 @@ fn test_attractor_divergence_detection() {
     plotter.system.state.vec.x = f64::NAN;
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| plotter.show(ctx));
 
     assert!(plotter.diverged() && plotter.is_paused());
     match plotter.execution_state {
@@ -65,7 +65,7 @@ fn test_attractor_transition_validation_non_finite_rejection() {
     plotter.system.state.vec.x = f64::NAN;
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| plotter.show(ctx));
 
     assert!(plotter.diverged() && plotter.is_paused());
 
@@ -173,10 +173,10 @@ fn test_attractor_annotations_toggle_and_fixed_points() {
 
     // Test UI rendering runs cleanly with annotations enabled and disabled
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| plotter.show(ctx));
 
     plotter.show_annotations = false;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| plotter.show(ctx));
 }
 
 #[test]
@@ -264,7 +264,7 @@ fn test_attractor_execution_state_roundtrip_all_variants() {
 
     // Verify divergence warning banner renders cleanly without crashing
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| restored.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| restored.show(ctx));
 }
 
 #[test]
@@ -379,7 +379,7 @@ fn test_attractor_poisoned_lock_recovery() {
     }
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         plotter.show(ctx);
     });
 }
@@ -439,14 +439,16 @@ fn test_attractor_fixed_callout_drag_leaves_camera_unchanged() {
         egui::Pos2::ZERO,
         egui::vec2(1000.0, 700.0),
     ));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: screen,
             ..Default::default()
         },
         |ctx| plotter.show(ctx),
     );
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: screen,
             ..Default::default()
@@ -472,13 +474,13 @@ fn test_attractor_fixed_callout_drag_leaves_camera_unchanged() {
         ],
         ..Default::default()
     };
-    let _ = ctx.run(press, |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, press, |ctx| plotter.show(ctx));
     let drag = egui::RawInput {
         screen_rect: screen,
         events: vec![egui::Event::PointerMoved(end)],
         ..Default::default()
     };
-    let _ = ctx.run(drag, |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, drag, |ctx| plotter.show(ctx));
     let release = egui::RawInput {
         screen_rect: screen,
         events: vec![egui::Event::PointerButton {
@@ -489,7 +491,7 @@ fn test_attractor_fixed_callout_drag_leaves_camera_unchanged() {
         }],
         ..Default::default()
     };
-    let _ = ctx.run(release, |ctx| plotter.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, release, |ctx| plotter.show(ctx));
 
     assert_ne!(plotter.fixed_callout_offsets[0], initial_offset);
     assert_eq!((plotter.camera.pitch, plotter.camera.yaw), initial_pose);

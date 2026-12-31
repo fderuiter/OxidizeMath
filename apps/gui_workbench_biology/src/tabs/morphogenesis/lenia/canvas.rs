@@ -38,11 +38,10 @@ impl LeniaTool {
         if !self.texture_dirty && self.texture.is_some() {
             return;
         }
-        let image = ColorImage {
-            size: [self.engine.width(), self.engine.height()],
-            pixels: self.pixels.clone(),
-            ..Default::default()
-        };
+        let image = ColorImage::new(
+            [self.engine.width(), self.engine.height()],
+            self.pixels.clone(),
+        );
         let opts = egui::TextureOptions::NEAREST;
         if let Some(tex) = &mut self.texture {
             tex.set(image, opts);

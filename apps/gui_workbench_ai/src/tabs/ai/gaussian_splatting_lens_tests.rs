@@ -85,7 +85,7 @@ fn test_photon_sphere_shadow_einstein_clamp_and_beaming_extremes() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |sub| tool.show(sub));
+    let _ = gui_framework::headless::run(&ctx, raw, |sub| tool.show(sub));
 
     assert!(
         tool.projected_splats.iter().all(|g| {
@@ -130,7 +130,7 @@ fn test_interactive_lens_drag_caustic_overlays_url_and_exports() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |sub| tool.show(sub));
+    let _ = gui_framework::headless::run(&ctx, raw, |sub| tool.show(sub));
 
     let rn = tool
         .lens_telemetry

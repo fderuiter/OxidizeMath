@@ -78,7 +78,7 @@ mod tests {
         let mut empty_framework = SimulationFramework::new("non_existent_domain_xyz");
 
         // Ensure calling show within ctx.run on empty framework does not panic
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             empty_framework.show(ctx, "test_empty_domain");
         });
         assert!(empty_framework.active_tool.is_none());
@@ -93,7 +93,7 @@ mod tests {
         framework.active_tool = None;
         framework.set_selected_tool_index(None);
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_quick_start");
         });
 
@@ -130,19 +130,19 @@ mod tests {
         assert!(!framework.show_theory_portal);
 
         // Frame 1
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_framework");
         });
         assert_eq!(
-            ctx.data(|d| d.get_temp::<bool>(eframe::egui::Id::new("SHOW_THEORY_PORTAL"))),
+            ctx.data(|d| d.get_temp::<bool>(eframe::egui::Id::unique("SHOW_THEORY_PORTAL"))),
             Some(false)
         );
 
         // Mutate context temp data (simulating help button click)
-        ctx.data_mut(|d| d.insert_temp(eframe::egui::Id::new("SHOW_THEORY_PORTAL"), true));
+        ctx.data_mut(|d| d.insert_temp(eframe::egui::Id::unique("SHOW_THEORY_PORTAL"), true));
 
         // Frame 2: framework syncs from context temp data
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_framework");
         });
         assert!(framework.show_theory_portal);
@@ -155,7 +155,7 @@ mod tests {
 
         assert!(!framework.export.show_modal);
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_export_ui");
         });
 
@@ -167,7 +167,7 @@ mod tests {
         }
 
         framework.export.show_modal = true;
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_export_ui");
         });
         assert!(framework.export.show_modal);
@@ -244,34 +244,38 @@ mod tests {
     #[test]
     fn test_plot_grid_settings_modal_framework_integration() {
         let ctx = eframe::egui::Context::default();
-        let plot_id = eframe::egui::Id::new("framework_test_plot_id");
+        let plot_id = eframe::egui::Id::unique("framework_test_plot_id");
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-            eframe::egui::CentralPanel::default().show(ctx, |ui| {
-                egui_plot::Plot::new(plot_id)
-                    .id(plot_id)
-                    .show(ui, |plot_ui| {
-                        plot_ui.line(egui_plot::Line::new(
-                            "Signal",
-                            vec![[0.0, 1.0], [1.0, 10.0], [2.0, 100.0]],
-                        ));
-                    });
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                    egui_plot::Plot::new(plot_id)
+                        .id(plot_id)
+                        .show(ui, |plot_ui| {
+                            plot_ui.line(egui_plot::Line::new(
+                                "Signal",
+                                vec![[0.0, 1.0], [1.0, 10.0], [2.0, 100.0]],
+                            ));
+                        });
+                })
             });
         });
 
         // Toggle settings modal via context storage signal
         ctx.data_mut(|d| d.insert_temp(plot_id.with("toggle_settings"), true));
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-            eframe::egui::CentralPanel::default().show(ctx, |ui| {
-                egui_plot::Plot::new(plot_id)
-                    .id(plot_id)
-                    .show(ui, |plot_ui| {
-                        plot_ui.line(egui_plot::Line::new(
-                            "Signal",
-                            vec![[0.0, 1.0], [1.0, 10.0], [2.0, 100.0]],
-                        ));
-                    });
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                    egui_plot::Plot::new(plot_id)
+                        .id(plot_id)
+                        .show(ui, |plot_ui| {
+                            plot_ui.line(egui_plot::Line::new(
+                                "Signal",
+                                vec![[0.0, 1.0], [1.0, 10.0], [2.0, 100.0]],
+                            ));
+                        });
+                })
             });
         });
 
@@ -368,7 +372,7 @@ mod tests {
         let ctx = eframe::egui::Context::default();
         let mut framework = SimulationFramework::new("epidemiology");
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "test_sensitivity_screenshot");
         });
 
@@ -404,7 +408,7 @@ mod tests {
         // Acceptance Criteria 1: Empty simulation tab initializes with starter gallery closed
         assert!(!framework.show_starter_gallery);
 
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
             framework.show(ctx, "analysis_test");
         });
         assert!(!framework.show_starter_gallery);

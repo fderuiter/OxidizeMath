@@ -1,5 +1,6 @@
 use super::paint::measure_math_box;
 use super::*;
+use egui::epaint::text::ByteRangeExt as _;
 use egui::{Align, Color32, FontFamily, FontId, TextStyle};
 
 fn test_font() -> FontId {
@@ -105,13 +106,15 @@ fn test_aligned_environments_parse_measure_and_emit_speech_without_leaks() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let single = parse_latex_to_box("y(0) = y_0", &font, Color32::WHITE).unwrap();
-            let single_h = measure_math_box(ui, &single).size.y;
-            for (idx, latex) in samples.iter().enumerate() {
-                assert_aligned_sample_renders(ui, &font, single_h, idx, latex);
-            }
+    let out = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                let single = parse_latex_to_box("y(0) = y_0", &font, Color32::WHITE).unwrap();
+                let single_h = measure_math_box(ui, &single).size.y;
+                for (idx, latex) in samples.iter().enumerate() {
+                    assert_aligned_sample_renders(ui, &font, single_h, idx, latex);
+                }
+            })
         });
     });
 
@@ -166,7 +169,7 @@ fn test_plain_label_parenthesized_exponents_and_comma_subscripts() {
         let job = parse_plot_label_with_font(label, font.clone(), Color32::WHITE);
         assert!(
             job.sections.iter().any(|s| {
-                &job.text[s.byte_range.clone()] == "3+alpha" && s.format.valign == Align::Min
+                &job.text[s.byte_range.as_usize()] == "3+alpha" && s.format.valign == Align::Min
             }),
             "Expected superscript '3+alpha' in {label:?}, got {:?}",
             job.sections
@@ -185,7 +188,7 @@ fn test_plain_label_parenthesized_exponents_and_comma_subscripts() {
     );
     assert!(
         parrondo.sections.iter().any(|s| {
-            &parrondo.text[s.byte_range.clone()] == "A,0" && s.format.valign == Align::Max
+            &parrondo.text[s.byte_range.as_usize()] == "A,0" && s.format.valign == Align::Max
         }),
         "Expected comma subscript 'A,0', got {:?}",
         parrondo.sections
@@ -194,10 +197,9 @@ fn test_plain_label_parenthesized_exponents_and_comma_subscripts() {
 
     let tuple = parse_plot_label_with_font("(p_A, ε)", font.clone(), Color32::WHITE);
     assert!(
-        tuple
-            .sections
-            .iter()
-            .any(|s| { &tuple.text[s.byte_range.clone()] == "A" && s.format.valign == Align::Max })
+        tuple.sections.iter().any(|s| {
+            &tuple.text[s.byte_range.as_usize()] == "A" && s.format.valign == Align::Max
+        })
     );
     assert!(tuple.text.contains(", ε"));
 
@@ -252,7 +254,7 @@ fn test_dollar_free_prose_formats_math_and_preserves_snake_case() {
         );
         assert!(
             job.sections.iter().any(|s| {
-                &job.text[s.byte_range.clone()] == expected_script
+                &job.text[s.byte_range.as_usize()] == expected_script
                     && (s.format.valign == Align::Max || s.format.valign == Align::Min)
             }),
             "Expected formatted script '{expected_script}' in {input:?}, got {:?}",
@@ -301,20 +303,22 @@ fn test_plot_landmark_callout_and_data_table_accesskit_have_no_raw_tex() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
 
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            egui_plot::Plot::new("poincare_a11y_test")
-                .title(r"Poincaré \Delta = \tau^2 / 4")
-                .show(ui, |plot_ui| {
-                    plot_ui.line(egui_plot::Line::new(
-                        r"\Delta = \tau^2 / 4",
-                        egui_plot::PlotPoints::new(vec![[-2.0, 1.0], [0.0, 0.0], [2.0, 1.0]]),
-                    ));
-                    plot_ui.callout(egui_plot::Callout::new(
-                        egui_plot::PlotPoint::new(1.0, 0.25),
-                        r"\Delta = \tau^2 / 4",
-                    ));
-                });
+    let out = crate::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                egui_plot::Plot::new("poincare_a11y_test")
+                    .title(r"Poincaré \Delta = \tau^2 / 4")
+                    .show(ui, |plot_ui| {
+                        plot_ui.line(egui_plot::Line::new(
+                            r"\Delta = \tau^2 / 4",
+                            egui_plot::PlotPoints::new(vec![[-2.0, 1.0], [0.0, 0.0], [2.0, 1.0]]),
+                        ));
+                        plot_ui.callout(egui_plot::Callout::new(
+                            egui_plot::PlotPoint::new(1.0, 0.25),
+                            r"\Delta = \tau^2 / 4",
+                        ));
+                    });
+            })
         });
     });
 

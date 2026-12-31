@@ -51,11 +51,9 @@ fn test_generic_recovery_banner_rendering_and_actions() {
     let ctx = egui::Context::default();
     let report = DiagnosticReport::new(0.5, 10, "state_variable", "Non-finite float detected.");
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let action = render_recovery_banner(ui, Some(&report));
-            assert!(action.is_none()); // No click in headless without pointer
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let action = render_recovery_banner(ui, Some(&report));
+        assert!(action.is_none()); // No click in headless without pointer
     });
 
     // Generate screenshot artifact image for pull request
@@ -290,7 +288,7 @@ fn test_morphogenesis_divergence_and_recovery() {
     // Verify plot_concentration sanitizes non-finite floats
     let corrupted_data = vec![f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.5, 1.0];
     let image = MorphogenesisTool::plot_concentration(&corrupted_data, 5, 1);
-    assert_eq!(image.pixels.len(), 5);
+    assert_eq!(image.pixels().len(), 5);
 
     // Test MorphogenesisTool recovery remedies
     let mut tool = MorphogenesisTool::default();
@@ -334,7 +332,7 @@ fn test_cera_divergence_and_recovery() {
 
     // Render UI in headless egui - banner rendered without crashing
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 
@@ -392,16 +390,15 @@ fn run_recovery_banner_frame(
         egui::Pos2::ZERO,
         egui::vec2(1200.0, 400.0),
     ));
-    ctx.run(
+    gui_framework::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect,
             events,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let _ = render_state_guard_banner(ui, Some(report), true);
-            });
+        |ui| {
+            let _ = render_state_guard_banner(ui, Some(report), true);
         },
     )
 }

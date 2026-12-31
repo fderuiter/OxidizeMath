@@ -67,7 +67,7 @@ fn edit_odds_value(ui: &mut egui::Ui, dec: &mut f64, fmt: QuoteFormat, label: &s
 
 pub(super) fn render_devig_tool(tool: &mut MarketDeviggingTool, ui: &mut egui::Ui) {
     let palette = SemanticPalette::from_visuals(ui.visuals());
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_header_controls(tool, ui);
             ui.separator();

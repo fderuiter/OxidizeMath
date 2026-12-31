@@ -10,7 +10,7 @@ use core::f64::consts::PI;
 use libm::{log, log1p, sqrt};
 use math_commons::math_kernel::types::sample_standard_normal;
 use math_commons::special_functions::{ln_gamma, reg_incomplete_beta, reg_lower_incomplete_gamma};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Student's $t$ distribution $t_\nu$ with $\nu > 0$ degrees of freedom.
 ///
@@ -86,7 +86,7 @@ impl Quantile<f64> for StudentT {
 }
 
 impl SeededSampler<f64> for StudentT {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         let z = sample_standard_normal::<f64, R>(rng);
         let chi2 = 2.0 * sample_gamma_unit(0.5 * self.dof, rng);
         z / sqrt((chi2 / self.dof).max(f64::MIN_POSITIVE))
@@ -196,7 +196,7 @@ impl Quantile<f64> for ChiSquared {
 }
 
 impl SeededSampler<f64> for ChiSquared {
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> f64 {
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> f64 {
         2.0 * sample_gamma_unit(0.5 * self.dof, rng)
     }
 }

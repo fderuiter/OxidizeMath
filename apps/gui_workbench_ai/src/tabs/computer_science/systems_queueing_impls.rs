@@ -15,11 +15,11 @@ impl InteractiveTool for SystemsQueueingTool {
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         let palette = SemanticPalette::for_theme(ThemeMode::from_visuals(parent_ui.visuals()));
-        egui::TopBottomPanel::top("cs_systems_controls").show_inside(parent_ui, |ui| {
+        egui::Panel::top("cs_systems_controls").show(parent_ui, |ui| {
             self.draw_controls(ui);
         });
         let out = self.evaluate();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             ui.colored_label(palette.info, egui::RichText::new(&out.headline).strong());
             egui::Grid::new("cs_systems_table")
                 .striped(true)

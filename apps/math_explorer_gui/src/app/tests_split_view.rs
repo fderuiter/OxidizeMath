@@ -171,13 +171,14 @@ fn test_dual_pane_rendering_horizontal() {
         app.split_ratio = 0.5;
 
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
-        let output = ctx.run(
+        let output = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()
             },
             |ctx| {
-                app.update(ctx, &mut frame);
+                ctx.root_ui(|ui| app.ui(ui, &mut frame));
             },
         );
 
@@ -202,13 +203,14 @@ fn test_dual_pane_rendering_vertical() {
         app.split_ratio = 0.4;
 
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
-        let output = ctx.run(
+        let output = gui_framework::headless::run(
+            &ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()
             },
             |ctx| {
-                app.update(ctx, &mut frame);
+                ctx.root_ui(|ui| app.ui(ui, &mut frame));
             },
         );
 
@@ -283,12 +285,13 @@ fn run_split_frames(ctx: &egui::Context, app: &mut MathExplorerApp, frames: usiz
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 800.0));
     for _ in 0..frames {
-        let _ = ctx.run(
+        let _ = gui_framework::headless::run(
+            ctx,
             egui::RawInput {
                 screen_rect: Some(screen),
                 ..Default::default()
             },
-            |c| app.update(c, &mut frame),
+            |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
         );
     }
 }

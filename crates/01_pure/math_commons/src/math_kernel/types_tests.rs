@@ -66,30 +66,26 @@ fn test_scalar_workspace_reborrow_and_partition() {
 
 struct FixedWordRng(u64);
 
-impl rand_core::RngCore for FixedWordRng {
+impl rand_core::TryRng for FixedWordRng {
+    type Error = core::convert::Infallible;
+
     #[verified_engine::verified]
-    fn next_u32(&mut self) -> u32 {
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         let v = self.0 as u32;
         debug_assert_eq!(v as u64, self.0 & 0xffff_ffff);
-        v
+        Ok(v)
     }
 
     #[verified_engine::verified]
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         let v = self.0;
         debug_assert_eq!(v, self.0);
-        v
+        Ok(v)
     }
 
     #[verified_engine::verified]
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
         dest.fill(0);
-        debug_assert!(dest.first().is_none_or(|&b| b == 0));
-    }
-
-    #[verified_engine::verified]
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        self.fill_bytes(dest);
         debug_assert!(dest.first().is_none_or(|&b| b == 0));
         Ok(())
     }

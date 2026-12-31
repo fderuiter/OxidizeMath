@@ -240,10 +240,8 @@ fn test_contextual_undo_redo_labels_and_restored_status_chip_render() {
     let ctx = egui::Context::default();
     app.sync_workspace_history_bridge(&ctx);
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            crate::framework::history_ui::render_workspace_history_buttons(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        crate::framework::history_ui::render_workspace_history_buttons(ui);
     });
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -258,7 +256,7 @@ fn test_contextual_undo_redo_labels_and_restored_status_chip_render() {
             |ui| {
                 ui.ctx().data_mut(|d| {
                     d.insert_temp(
-                        egui::Id::new("WORKSPACE_HISTORY_BRIDGE"),
+                        egui::Id::unique("WORKSPACE_HISTORY_BRIDGE"),
                         crate::app::session::shortcuts::WorkspaceHistoryBridge {
                             active: true,
                             can_undo: true,
@@ -319,10 +317,8 @@ fn test_morphogenesis_playback_produces_zero_history_fingerprint_drift() {
     app.selected_tab = morph_idx;
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            app.tabs[morph_idx].show_inside(ui, &mut frame);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        app.tabs[morph_idx].show_inside(ui, &mut frame);
     });
     let fp_before = AppStateFingerprint::capture(&app);
     assert!(fp_before.all_revisions_tracked);
@@ -334,10 +330,8 @@ fn test_morphogenesis_playback_produces_zero_history_fingerprint_drift() {
             tool.step_simulation();
         }
     }
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            app.tabs[morph_idx].show_inside(ui, &mut frame);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        app.tabs[morph_idx].show_inside(ui, &mut frame);
     });
     let fp_after = AppStateFingerprint::capture(&app);
     assert!(fp_after.all_revisions_tracked);

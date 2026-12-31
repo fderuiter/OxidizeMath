@@ -126,12 +126,10 @@ fn stroke(start: [f64; 2], end: [f64; 2], radius: f64, mode: BrushMode) -> Brush
 
 fn dispatch_synthetic_frame(frame: &PlotBrushFrame, tool: &mut dyn InteractiveTool) {
     let ctx = egui::Context::default();
-    let _ = ctx.run(RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let (_, resp) =
-                ui.allocate_exact_size(egui::vec2(240.0, 120.0), egui::Sense::click_and_drag());
-            frame.dispatch(ui, &resp, tool);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, RawInput::default(), |ui| {
+        let (_, resp) =
+            ui.allocate_exact_size(egui::vec2(240.0, 120.0), egui::Sense::click_and_drag());
+        frame.dispatch(ui, &resp, tool);
     });
 }
 
@@ -459,9 +457,10 @@ fn verify_canvas_keyboard_sculpt_and_escape(fw: &mut SimulationFramework, id_tag
     };
     let start = crate::web_io::PlatformInstant::now();
     while fw.focused_canvas_id().is_none() && start.elapsed() < Duration::from_secs(5) {
-        let _ = ctx.run(input(&[]), |ctx| fw.show(ctx, id_tag));
+        let _ = gui_framework::headless::run(&ctx, input(&[]), |ctx| fw.show(ctx, id_tag));
         for _ in 0..90 {
-            let _ = ctx.run(input(&[Key::Tab]), |ctx| fw.show(ctx, id_tag));
+            let _ =
+                gui_framework::headless::run(&ctx, input(&[Key::Tab]), |ctx| fw.show(ctx, id_tag));
             if fw.focused_canvas_id().is_some() {
                 break;
             }
@@ -475,14 +474,15 @@ fn verify_canvas_keyboard_sculpt_and_escape(fw: &mut SimulationFramework, id_tag
         .focused_canvas_id()
         .expect("Plot canvas must receive Tab focus");
     let before = fw.active_tool.as_ref().and_then(|t| t.save_state());
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         input(&[Key::ArrowRight, Key::CloseBracket, Key::Space]),
         |ctx| fw.show(ctx, id_tag),
     );
     let after = fw.active_tool.as_ref().and_then(|t| t.save_state());
     assert_ne!(before, after, "{id_tag}: keyboard stamp must mutate state");
 
-    let _ = ctx.run(input(&[Key::Tab]), |ctx| fw.show(ctx, id_tag));
+    let _ = gui_framework::headless::run(&ctx, input(&[Key::Tab]), |ctx| fw.show(ctx, id_tag));
     assert_ne!(fw.focused_canvas_id(), Some(cid), "Tab must exit plot");
 }
 

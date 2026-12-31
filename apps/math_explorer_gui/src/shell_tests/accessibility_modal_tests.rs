@@ -10,8 +10,8 @@ fn run_modal_escape_frame(
     events: Vec<egui::Event>,
 ) -> (egui::Id, bool) {
     let mut btn_state = (egui::Id::NULL, false);
-    let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-        plot_workbench::ModalLifecycle::new("test_modal_escape").show(
+    let _ = gui_framework::headless::run(ctx, raw_frame_input(None, events), |ctx| {
+        plot_workbench::ModalLifecycle::new(egui::Id::unique("test_modal_escape")).show(
             ctx,
             is_open,
             |ui, modal_ctx| {
@@ -63,10 +63,8 @@ fn run_slider_popover_frame(
     hover: Option<egui::Pos2>,
     events: Vec<egui::Event>,
 ) -> egui::FullOutput {
-    ctx.run(raw_frame_input(hover, events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add(AnimatedSlider::new(val, 0.0..=5.0).text("gain"));
-        });
+    gui_framework::headless::run_central(ctx, raw_frame_input(hover, events), |ui| {
+        ui.add(AnimatedSlider::new(val, 0.0..=5.0).text("gain"));
     })
 }
 
@@ -128,7 +126,8 @@ fn test_escape_inside_slider_settings_popup_dismisses_tooltip_and_keeps_popup_op
     let focus_ev = vec![egui::Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Focus,
-            target: reset_ak_id,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: reset_ak_id,
             data: None,
         },
     )];
@@ -169,13 +168,19 @@ fn assert_dialog_node(out: &egui::FullOutput, expected_label: &str, expected_mod
     );
 }
 
+/// Runs `show` twice, since a new window is measured invisibly on its first frame.
+fn run_settled(ctx: &egui::Context, mut show: impl FnMut(&egui::Context)) -> egui::FullOutput {
+    let _ = gui_framework::headless::run(ctx, raw_frame_input(None, Vec::new()), &mut show);
+    gui_framework::headless::run(ctx, raw_frame_input(None, Vec::new()), &mut show)
+}
+
 #[test]
 fn test_custom_header_modals_emit_dialog_role_and_names() {
     let ctx_palette = egui::Context::default();
     ctx_palette.enable_accesskit();
     let mut palette = crate::command_palette::CommandPalette::default();
     palette.open();
-    let out_palette = ctx_palette.run(raw_frame_input(None, Vec::new()), |ctx| {
+    let out_palette = run_settled(&ctx_palette, |ctx| {
         let _ = palette.show(ctx, &[]);
     });
     assert_dialog_node(&out_palette, "Command Palette", true);
@@ -197,7 +202,7 @@ fn test_custom_header_modals_emit_dialog_role_and_names() {
     }
     let challenges = crate::starter_gallery::get_all_challenge_cards();
     let mut gallery_open = true;
-    let out_gallery = ctx_gallery.run(raw_frame_input(None, Vec::new()), |ctx| {
+    let out_gallery = run_settled(&ctx_gallery, |ctx| {
         let _ = crate::starter_gallery::show_starter_gallery_with_challenges(
             ctx,
             "test_gallery",
@@ -213,7 +218,7 @@ fn test_custom_header_modals_emit_dialog_role_and_names() {
     let mut help_open = true;
     let mut char_shortcuts = true;
     let mut motion = crate::app::MotionPreference::System;
-    let out_help = ctx_help.run(raw_frame_input(None, Vec::new()), |ctx| {
+    let out_help = run_settled(&ctx_help, |ctx| {
         crate::app::ui_panels::render_help_window_with_preferences(
             ctx,
             &mut help_open,
@@ -234,9 +239,11 @@ fn test_pane_starter_gallery_restores_trigger_focus_on_closed_frame() {
     let run = |fw: &mut crate::framework::SimulationFramework,
                events: Vec<egui::Event>,
                trigger_id: &mut egui::Id| {
-        let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-            egui::TopBottomPanel::top("starter_trigger_bar").show(ctx, |ui| {
-                *trigger_id = ui.button("Open Starter Gallery").id;
+        let _ = gui_framework::headless::run(&ctx, raw_frame_input(None, events), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::Panel::top("starter_trigger_bar").show(root_ui, |ui| {
+                    *trigger_id = ui.button("Open Starter Gallery").id;
+                })
             });
             fw.show(ctx, "fluid_dynamics");
         });
@@ -275,11 +282,13 @@ fn run_stacked_popover_modal_frame(
     state: &mut StackedOverlayState,
 ) -> bool {
     let mut escape_remaining = false;
-    let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            state.trigger_id = ui.button("Accessibility Trigger").id;
+    let _ = gui_framework::headless::run(ctx, raw_frame_input(None, events), |ctx| {
+        ctx.root_ui(|root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                state.trigger_id = ui.button("Accessibility Trigger").id;
+            })
         });
-        plot_workbench::ModalLifecycle::new("stacked_popover_modal")
+        plot_workbench::ModalLifecycle::new(egui::Id::unique("stacked_popover_modal"))
             .title("Stacked Modal")
             .show(ctx, &mut state.modal_open, |ui, _| {
                 let _ = ui.button("Modal OK");
@@ -342,9 +351,11 @@ fn test_accessibility_popover_dialog_semantics_close_button_and_focus_restore() 
                popover_open: &mut bool,
                trigger_id: &mut egui::Id|
      -> egui::FullOutput {
-        ctx.run(raw_frame_input(None, events), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                *trigger_id = ui.button("Open Accessibility").id;
+        gui_framework::headless::run(&ctx, raw_frame_input(None, events), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    *trigger_id = ui.button("Open Accessibility").id;
+                })
             });
             crate::accessibility::popover::render_accessibility_popover(ctx, popover_open);
         })
@@ -355,6 +366,7 @@ fn test_accessibility_popover_dialog_semantics_close_button_and_focus_restore() 
     let _ = run(Vec::new(), &mut popover_open, &mut trigger_id);
 
     popover_open = true;
+    let _ = run(Vec::new(), &mut popover_open, &mut trigger_id);
     let out = run(Vec::new(), &mut popover_open, &mut trigger_id);
     assert_dialog_node(&out, "Accessibility & Speech", false);
 
@@ -373,7 +385,8 @@ fn test_accessibility_popover_dialog_semantics_close_button_and_focus_restore() 
     let click_ev = vec![egui::Event::AccessKitActionRequest(
         egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Click,
-            target: close_node_id,
+            target_tree: eframe::egui::accesskit::TreeId::ROOT,
+            target_node: close_node_id,
             data: None,
         },
     )];
@@ -396,8 +409,8 @@ fn test_theory_portal_respects_active_modal_and_closes_after_modal_dismissal() {
     let run = |fw: &mut crate::framework::SimulationFramework,
                modal_open: &mut bool,
                events: Vec<egui::Event>| {
-        let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-            plot_workbench::ModalLifecycle::new("theory_portal_blocking_modal")
+        let _ = gui_framework::headless::run(&ctx, raw_frame_input(None, events), |ctx| {
+            plot_workbench::ModalLifecycle::new(egui::Id::unique("theory_portal_blocking_modal"))
                 .title("Blocking Modal")
                 .show(ctx, modal_open, |ui, _| {
                     let _ = ui.button("Dismiss");

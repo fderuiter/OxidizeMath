@@ -84,10 +84,8 @@ fn apply_sample_luthiery_strokes(tool: &mut ChladniWaveTankTool) {
 
     let ctx = Context::default();
     let mut dummy_resp = None;
-    let _ = ctx.run(raw_frame(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            dummy_resp = Some(ui.label("probe"));
-        });
+    let _ = gui_framework::headless::run_central(&ctx, raw_frame(), |ui| {
+        dummy_resp = Some(ui.label("probe"));
     });
     let resp = dummy_resp.expect("egui dummy response");
     tool.state.pickup_x = 0.72;
@@ -169,9 +167,8 @@ fn focus_canvas_and_verify_meter(
     ctx: &Context,
     tool: &mut ChladniWaveTankTool,
 ) -> Vec<egui::accesskit::NodeId> {
-    let _ = ctx.run(raw_frame(), |ctx| tool.show(ctx));
-    let ak = ctx
-        .run(raw_frame(), |ctx| tool.show(ctx))
+    let _ = gui_framework::headless::run(ctx, raw_frame(), |ctx| tool.show(ctx));
+    let ak = gui_framework::headless::run(ctx, raw_frame(), |ctx| tool.show(ctx))
         .platform_output
         .accesskit_update
         .expect("AccessKit update expected");
@@ -196,8 +193,7 @@ fn focus_canvas_and_verify_meter(
         .collect();
     let mut focused = false;
     for _ in 0..80 {
-        if ctx
-            .run(raw_key(Key::Tab), |ctx| tool.show(ctx))
+        if gui_framework::headless::run(ctx, raw_key(Key::Tab), |ctx| tool.show(ctx))
             .platform_output
             .accesskit_update
             .is_some_and(|upd| canvas_nodes.contains(&upd.focus))
@@ -226,18 +222,18 @@ fn test_chladni_accesskit_sculpt_reticle_space_stamp_meter_and_tab_exit() {
     let canvas_nodes = focus_canvas_and_verify_meter(&ctx, &mut tool);
     let start_cursor = tool.sculpt.brush_kit.cursor_pos;
     let start_radius = tool.sculpt.brush_kit.radius;
-    let _ = ctx.run(raw_key(Key::ArrowRight), |ctx| tool.show(ctx));
-    let _ = ctx.run(raw_key(Key::ArrowUp), |ctx| tool.show(ctx));
-    let _ = ctx.run(raw_key(Key::CloseBracket), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::ArrowRight), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::ArrowUp), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::CloseBracket), |ctx| tool.show(ctx));
     assert!(tool.sculpt.brush_kit.cursor_pos[0] > start_cursor[0]);
     assert!(tool.sculpt.brush_kit.cursor_pos[1] > start_cursor[1]);
     assert!(tool.sculpt.brush_kit.radius > start_radius);
 
     assert!(tool.state.sculpt_rle.is_empty());
-    let _ = ctx.run(raw_key(Key::Space), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw_key(Key::Space), |ctx| tool.show(ctx));
     assert!(!tool.state.sculpt_rle.is_empty());
 
-    let next_tab = ctx.run(raw_key(Key::Tab), |ctx| tool.show(ctx));
+    let next_tab = gui_framework::headless::run(&ctx, raw_key(Key::Tab), |ctx| tool.show(ctx));
     if let Some(upd) = next_tab.platform_output.accesskit_update {
         assert!(!canvas_nodes.contains(&upd.focus));
     }
@@ -295,5 +291,6 @@ fn test_phononic_bravais_crystal_ast_potential_and_dispersion_mashup() {
     let cv = debye_heat_capacity_low_temp(25.0, 343.0, 1.0, 1.0);
     assert!(w_op > w_ac && w_ac > 0.0 && cv > 0.0);
     ast_tool.state.secondary_plot = SecondaryPlotMode::PhononDispersion;
-    let _ = Context::default().run(raw_frame(), |ctx| ast_tool.show(ctx));
+    let _ =
+        gui_framework::headless::run(&Context::default(), raw_frame(), |ctx| ast_tool.show(ctx));
 }

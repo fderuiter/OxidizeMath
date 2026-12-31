@@ -206,7 +206,8 @@ fn locate_k0_slider_center(
     screen: Rect,
     tool: &mut WaveSimulatorTool,
 ) -> Pos2 {
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: Some(screen),
             ..Default::default()
@@ -222,7 +223,8 @@ fn locate_k0_slider_center(
         .iter()
         .find_map(|(_, node)| {
             (node.role() == egui::accesskit::Role::Slider
-                && node.label().unwrap_or_default().contains("Wave Number"))
+                && gui_framework::accessibility::tree_adapter::accessible_name(node, &ak)
+                    .contains("Wave Number"))
             .then(|| node.bounds())
             .flatten()
         })
@@ -236,7 +238,8 @@ fn run_pointer_frame(
     events: Vec<Event>,
     tool: &mut WaveSimulatorTool,
 ) {
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         RawInput {
             screen_rect: Some(screen),
             events,

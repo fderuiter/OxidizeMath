@@ -133,30 +133,40 @@ fn create_fixture_workspace() -> PathBuf {
 }
 
 fn populate_fixture_target(root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let keep = vec![
-        root.join("target/debug/deps/libactive_dep-0123456789abcdef.rlib"),
-        root.join("target/debug/deps/libactive_dep-0123456789abcdef.rmeta"),
-        root.join("target/debug/deps/libactive_dep-0123456789abcdef.d"),
-        root.join("target/debug/deps/libactive_dep-0123456789abcdef.so"),
-        root.join("target/debug/deps/active_dep-0123456789abcdef.dll"),
-        root.join("target/debug/deps/liblibm-0123456789abcdef.rlib"),
-        root.join("target/debug/deps/libm-0123456789abcdef"),
-        root.join("target/debug/build/active-dep-0123456789abcdef/output"),
-        root.join("target/debug/.fingerprint/active-dep-0123456789abcdef/lib-active_dep"),
-        root.join(
-            "target/x86_64-unknown-linux-gnu/release/deps/libapp_crate-fedcba9876543210.rlib",
-        ),
-    ];
-    let prune = vec![
-        root.join("target/debug/deps/libstale_crate-0123456789abcdef.rlib"),
-        root.join("target/debug/deps/libstale_crate-0123456789abcdef.rmeta"),
-        root.join("target/debug/deps/stale_crate-0123456789abcdef.dll"),
-        root.join("target/debug/build/stale-crate-0123456789abcdef/output"),
-        root.join("target/debug/.fingerprint/stale-crate-0123456789abcdef/lib-stale_crate"),
-        root.join(
-            "target/x86_64-unknown-linux-gnu/release/deps/libremoved_dep-fedcba9876543210.rlib",
-        ),
-    ];
+    let keep: Vec<PathBuf> = [
+        "target/debug/deps/libactive_dep-0123456789abcdef.rlib",
+        "target/debug/deps/libactive_dep-0123456789abcdef.rmeta",
+        "target/debug/deps/libactive_dep-0123456789abcdef.d",
+        "target/debug/deps/libactive_dep-0123456789abcdef.so",
+        "target/debug/deps/active_dep-0123456789abcdef.dll",
+        "target/debug/deps/active_dep-0123456789abcdef.exe",
+        "target/debug/deps/active_dep-0123456789abcdef.pdb",
+        "target/debug/deps/active_dep-0123456789abcdef.dll.lib",
+        "target/debug/deps/liblibm-0123456789abcdef.rlib",
+        "target/debug/deps/libm-0123456789abcdef",
+        "target/debug/build/active-dep-0123456789abcdef/output",
+        "target/debug/.fingerprint/active-dep-0123456789abcdef/lib-active_dep",
+        "target/x86_64-unknown-linux-gnu/release/deps/libapp_crate-fedcba9876543210.rlib",
+        "target/x86_64-pc-windows-msvc/release/deps/app_crate-fedcba9876543210.exe",
+    ]
+    .into_iter()
+    .map(|rel| root.join(rel))
+    .collect();
+    let prune: Vec<PathBuf> = [
+        "target/debug/deps/libstale_crate-0123456789abcdef.rlib",
+        "target/debug/deps/libstale_crate-0123456789abcdef.rmeta",
+        "target/debug/deps/stale_crate-0123456789abcdef.dll",
+        "target/debug/deps/stale_crate-0123456789abcdef.exe",
+        "target/debug/deps/stale_crate-0123456789abcdef.pdb",
+        "target/debug/deps/stale_crate-0123456789abcdef.dll.lib",
+        "target/debug/build/stale-crate-0123456789abcdef/output",
+        "target/debug/.fingerprint/stale-crate-0123456789abcdef/lib-stale_crate",
+        "target/x86_64-unknown-linux-gnu/release/deps/libremoved_dep-fedcba9876543210.rlib",
+        "target/x86_64-pc-windows-msvc/release/deps/removed_dep-fedcba9876543210.pdb",
+    ]
+    .into_iter()
+    .map(|rel| root.join(rel))
+    .collect();
 
     for path in keep.iter().chain(prune.iter()) {
         write_fixture_file(path, "artifact");
@@ -169,14 +179,141 @@ fn populate_fixture_target(root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
     (keep, prune)
 }
 
+fn is_windows_wsl_bash_path(path: &Path) -> bool {
+    path.to_string_lossy().split(['/', '\\']).any(|seg| {
+        seg.eq_ignore_ascii_case("system32")
+            || seg.eq_ignore_ascii_case("syswow64")
+            || seg.eq_ignore_ascii_case("sysnative")
+            || seg.eq_ignore_ascii_case("windowsapps")
+    })
+}
+
+fn git_bash_companion_dirs(bash_path: &Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(parent) = bash_path.parent() {
+        if let Some(grandparent) = parent.parent() {
+            let usr_bin = grandparent.join("usr").join("bin");
+            if usr_bin != parent {
+                dirs.push(usr_bin);
+            }
+        }
+        dirs.push(parent.to_path_buf());
+    }
+    dirs
+}
+
+#[cfg(windows)]
+fn resolve_windows_bash() -> PathBuf {
+    let mut candidates = Vec::new();
+    if let Some(path_var) = env::var_os("PATH") {
+        for dir in env::split_paths(&path_var) {
+            let bash_exe = dir.join("bash.exe");
+            if bash_exe.is_file() && !is_windows_wsl_bash_path(&bash_exe) {
+                return bash_exe;
+            }
+            if dir.join("git.exe").is_file()
+                && let Some(git_root) = dir.parent()
+            {
+                candidates.push(git_root.join("bin").join("bash.exe"));
+                candidates.push(git_root.join("usr").join("bin").join("bash.exe"));
+            }
+        }
+    }
+    for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+        if let Some(base) = env::var_os(var) {
+            let git = PathBuf::from(base).join("Git");
+            candidates.push(git.join("bin").join("bash.exe"));
+            candidates.push(git.join("usr").join("bin").join("bash.exe"));
+        }
+    }
+    if let Some(local_app_data) = env::var_os("LocalAppData") {
+        let git = PathBuf::from(local_app_data).join("Programs").join("Git");
+        candidates.push(git.join("bin").join("bash.exe"));
+        candidates.push(git.join("usr").join("bin").join("bash.exe"));
+    }
+    candidates.push(PathBuf::from(r"C:\Program Files\Git\bin\bash.exe"));
+    candidates.push(PathBuf::from(r"C:\Program Files\Git\usr\bin\bash.exe"));
+
+    candidates
+        .into_iter()
+        .find(|path| path.is_file() && !is_windows_wsl_bash_path(path))
+        .unwrap_or_else(|| PathBuf::from("bash"))
+}
+
+fn normalize_bash_path(raw: &str) -> String {
+    raw.strip_prefix(r"\\?\").unwrap_or(raw).replace('\\', "/")
+}
+
+fn resolve_bash_script_path(path: &Path) -> String {
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join(path)
+    };
+    normalize_bash_path(&abs.to_string_lossy())
+}
+
+fn bash_command() -> Command {
+    #[cfg(windows)]
+    let mut cmd = {
+        let bash_path = resolve_windows_bash();
+        let mut cmd = Command::new(&bash_path);
+        let mut paths: Vec<PathBuf> = git_bash_companion_dirs(&bash_path)
+            .into_iter()
+            .filter(|dir| dir.is_dir())
+            .collect();
+        if let Some(existing) = env::var_os("PATH") {
+            paths.extend(env::split_paths(&existing));
+        }
+        if let Ok(joined) = env::join_paths(paths) {
+            cmd.env("PATH", joined);
+        }
+        cmd
+    };
+    #[cfg(not(windows))]
+    let mut cmd = Command::new("bash");
+    cmd.args(["--noprofile", "--norc"]);
+    cmd
+}
+
+#[test]
+fn test_windows_wsl_bash_filter_and_companion_dirs() {
+    for wsl in [
+        r"C:\Windows\System32\bash.exe",
+        r"C:\Windows\Sysnative\bash.exe",
+    ] {
+        assert!(is_windows_wsl_bash_path(Path::new(wsl)));
+    }
+    assert!(!is_windows_wsl_bash_path(Path::new(
+        r"C:\Program Files\Git\bin\bash.exe"
+    )));
+    assert_eq!(
+        git_bash_companion_dirs(Path::new("/opt/git/bin/bash")),
+        vec![
+            PathBuf::from("/opt/git/usr/bin"),
+            PathBuf::from("/opt/git/bin")
+        ]
+    );
+    assert_eq!(
+        normalize_bash_path(r"\\?\D:\a\OxidizeMath\scripts\ci\prune.sh"),
+        "D:/a/OxidizeMath/scripts/ci/prune.sh"
+    );
+}
+
 #[test]
 fn test_prune_cargo_target_preserves_reused_deps_and_deletes_orphans() {
     let fixture = create_fixture_workspace();
     let (keep, prune) = populate_fixture_target(&fixture);
-    let script = crate::workspace_root_dir().join("scripts/ci/prune_cargo_target.sh");
+    let script = resolve_bash_script_path(
+        &crate::workspace_root_dir().join("scripts/ci/prune_cargo_target.sh"),
+    );
 
-    let output = Command::new("bash")
+    let output = bash_command()
         .arg(&script)
+        .arg(r"target\")
+        .env_remove("CARGO_TARGET_DIR")
         .current_dir(&fixture)
         .output()
         .expect("prune_cargo_target.sh must execute under bash");

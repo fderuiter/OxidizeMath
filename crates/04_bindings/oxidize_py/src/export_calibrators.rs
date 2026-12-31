@@ -141,7 +141,14 @@ fn synthesize_sine_wav<'py>(
     freq_hz: f32,
     samples: usize,
     sample_rate: u32,
-) -> Bound<'py, PyBytes> {
+) -> PyResult<Bound<'py, PyBytes>> {
+    if !freq_hz.is_finite() || freq_hz <= 0.0 {
+        return Err(validation_py_err(
+            py,
+            "AUD-FREQ",
+            "freq_hz must be finite and strictly positive",
+        ));
+    }
     let wav = py.detach(|| {
         let mut frame = SonificationFrame::silent();
         frame.active_voices = 1;
@@ -158,7 +165,7 @@ fn synthesize_sine_wav<'py>(
             0.5,
         )
     });
-    PyBytes::new(py, &wav)
+    Ok(PyBytes::new(py, &wav))
 }
 
 /// Parses an empirical battery capacity-fade CSV and fits the NMC811 aging model.
@@ -172,6 +179,13 @@ fn calibrate_battery_csv(
     use oxidizemath::engineering::battery_degradation::{
         ChemistryPreset, DepthOfDischarge, ElectrochemicalAgingModel, io as bat_io,
     };
+    if !dod_percent.is_finite() {
+        return Err(validation_py_err(
+            py,
+            "BAT-DOD",
+            "dod_percent must be finite",
+        ));
+    }
     let fit = py
         .detach(|| -> Result<_, String> {
             let model = ElectrochemicalAgingModel::from_preset(ChemistryPreset::Nmc811);
@@ -222,10 +236,15 @@ fn parse_survival_cohorts(py: Python<'_>, csv_payload: &str) -> PyResult<Py<PyDi
             "",
         )
         .map_err(|e| validation_py_err(py, "MED-SRV", &e.to_string()))?;
+    let arm_counts = PyDict::new(py);
+    for (arm_name, obs) in &arms {
+        arm_counts.set_item(arm_name, obs.len())?;
+    }
     let out = PyDict::new(py);
     out.set_item("single_arm_n", all_obs.len())?;
     out.set_item("arm_count", arms.len())?;
     out.set_item("total_subjects", all_obs.len())?;
+    out.set_item("arms", arm_counts)?;
     Ok(out.unbind())
 }
 
@@ -281,10 +300,18 @@ fn calibrate_portfolio_returns(
         .map_err(|msg| validation_py_err(py, "FIN-RET", &msg))?;
 
     let names: Vec<String> = cal.assets.iter().map(|a| a.label.clone()).collect();
+    let mu: Vec<f64> = cal.assets.iter().map(|a| a.mu).collect();
+    let sigma: Vec<f64> = cal.assets.iter().map(|a| a.sigma).collect();
+    let marginal_u: Vec<f64> = cal.assets.iter().map(|a| a.marginal_u).collect();
     let out = PyDict::new(py);
     out.set_item("observations", cal.summary.row_count)?;
     out.set_item("asset_count", cal.assets.len())?;
     out.set_item("assets", names)?;
+    out.set_item("mu", mu)?;
+    out.set_item("sigma", sigma)?;
+    out.set_item("marginal_u", marginal_u)?;
+    out.set_item("corr_upper", cal.corr_upper)?;
+    out.set_item("mean_rho", cal.mean_rho)?;
     Ok(out.unbind())
 }
 

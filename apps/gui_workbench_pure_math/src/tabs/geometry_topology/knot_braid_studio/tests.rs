@@ -169,9 +169,7 @@ fn wcag_aa_contrast_and_headless_render_across_all_themes() {
             )),
             ..Default::default()
         };
-        let _ = ctx.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
-        });
+        let _ = gui_framework::headless::run_central(&ctx, raw, |ui| tool.show_inside(ui));
     }
 }
 

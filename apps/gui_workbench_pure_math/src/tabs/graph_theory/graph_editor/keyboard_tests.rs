@@ -82,7 +82,7 @@ fn test_tab_and_shift_tab_enter_and_exit_non_empty_canvas_without_trap() {
     run_tool_frame(&ctx, &mut tool, Vec::new());
 
     let reg = ctx.data(|d| {
-        d.get_temp::<CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<CommandRegistryData>(egui::Id::unique("CMD_REGISTRY"))
             .unwrap_or_default()
     });
     assert!(!reg.commands.iter().any(|e| {
@@ -139,39 +139,39 @@ fn test_shared_focus_outlines_across_themes_in_show_and_standalone_draw() {
         let ctx = egui::Context::default();
         mode.apply_to_context(&ctx);
         let mut tool = GraphEditorTool::default();
-        let canvas_id = egui::Id::new(("standalone_graph_canvas", mode.name()));
+        let canvas_id = egui::Id::unique(("standalone_graph_canvas", mode.name()));
 
-        let unfocused = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let unfocused =
+            gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
                 let rect = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(320.0, 240.0));
                 let resp = ui.interact(rect, canvas_id, egui::Sense::click_and_drag());
                 let painter = ui.painter_at(rect);
                 tool.draw(ui, &resp, &painter);
             });
-        });
         assert!(!has_inside_focus_stroke(&unfocused.shapes, outline));
 
         ctx.memory_mut(|m| m.request_focus(canvas_id));
-        let focused = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let rect = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(320.0, 240.0));
-                let resp = ui.interact(rect, canvas_id, egui::Sense::click_and_drag());
-                let painter = ui.painter_at(rect);
-                tool.draw(ui, &resp, &painter);
-            });
+        let focused = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+            let rect = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(320.0, 240.0));
+            let resp = ui.interact(rect, canvas_id, egui::Sense::click_and_drag());
+            let painter = ui.painter_at(rect);
+            tool.draw(ui, &resp, &painter);
         });
         assert!(has_inside_focus_stroke(&focused.shapes, outline));
 
         let fw_ctx = egui::Context::default();
         mode.apply_to_context(&fw_ctx);
         let mut dummy = DummyFocusTool;
-        let _ = fw_ctx.run(egui::RawInput::default(), |c| dummy.show(c));
+        let _ = gui_framework::headless::run(&fw_ctx, egui::RawInput::default(), |c| dummy.show(c));
         let saw_focused_outline = (0..10).any(|_| {
             let raw = egui::RawInput {
                 events: vec![key_press(egui::Key::Tab, egui::Modifiers::NONE)],
                 ..Default::default()
             };
-            has_inside_focus_stroke(&fw_ctx.run(raw, |c| dummy.show(c)).shapes, outline)
+            has_inside_focus_stroke(
+                &gui_framework::headless::run(&fw_ctx, raw, |c| dummy.show(c)).shapes,
+                outline,
+            )
         });
         assert!(saw_focused_outline, "focus ring missing in {mode:?}");
     }
@@ -315,7 +315,8 @@ fn test_empty_graph_keys_announce_without_pushing_undo_snapshots() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let rect = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 600.0));
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(rect),
             ..Default::default()
@@ -343,7 +344,8 @@ fn test_focused_canvas_prevents_held_key_repeat() {
         .memory(|m| m.focused())
         .or_else(|| {
             let rect = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-            let out = ctx.run(
+            let out = gui_framework::headless::run(
+                &ctx,
                 egui::RawInput {
                     screen_rect: Some(rect),
                     events: vec![egui::Event::Key {
@@ -415,9 +417,7 @@ fn generate_graph_editor_focus_and_keyboard_screenshots() {
             events: vec![key_press(egui::Key::Tab, egui::Modifiers::NONE)],
             ..Default::default()
         };
-        let _ = probe_ctx.run(raw, |c| {
-            egui::CentralPanel::default().show(c, |ui| tool.show_inside(ui));
-        });
+        let _ = gui_framework::headless::run_central(&probe_ctx, raw, |ui| tool.show_inside(ui));
         if let Some(cid) = tool.focused_canvas_id() {
             canvas_id = Some(cid);
             break;

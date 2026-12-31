@@ -340,7 +340,7 @@ impl InteractiveTool for CodingLabTool {
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::TopBottomPanel::top("cs_coding_controls").show_inside(parent_ui, |ui| {
+        egui::Panel::top("cs_coding_controls").show(parent_ui, |ui| {
             self.draw_controls(ui);
         });
         let summary = self.evaluate();

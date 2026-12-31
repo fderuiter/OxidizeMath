@@ -6,7 +6,7 @@ use crate::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
 use crate::pure_math::statistics::markov::tensor::{TimeIndex, TransitionTensor};
 use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 /// Parrondo ratchet state-space formulation (`Mod-3` capital vs. 4-state outcome history).
@@ -255,7 +255,7 @@ pub fn advance_parrondo_walkers(
 ) -> f64 {
     let mut sum = 0.0;
     for w in walkers.iter_mut() {
-        let won = rng.r#gen::<f64>() < probs[usize::from(w.state).min(3)];
+        let won = rng.random::<f64>() < probs[usize::from(w.state).min(3)];
         w.capital += if won { 1 } else { -1 };
         w.state = next_parrondo_state(variant, usize::from(w.state), won) as u8;
         sum += f64::from(w.capital);
@@ -276,12 +276,12 @@ pub fn advance_parrondo_mix_walkers(
     let mut sum = 0.0;
     for w in walkers.iter_mut() {
         let idx = usize::from(w.state).min(3);
-        let p = if rng.r#gen::<f64>() < gamma {
+        let p = if rng.random::<f64>() < gamma {
             win_a[idx]
         } else {
             win_b[idx]
         };
-        let won = rng.r#gen::<f64>() < p;
+        let won = rng.random::<f64>() < p;
         w.capital += if won { 1 } else { -1 };
         w.state = next_parrondo_state(variant, idx, won) as u8;
         sum += f64::from(w.capital);

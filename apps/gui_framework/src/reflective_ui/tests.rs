@@ -3,29 +3,25 @@ use super::*;
 #[test]
 fn test_render_copyable_metric() {
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp1 = render_copyable_metric(ui, "Test Metric", "42.0");
-            assert!(resp1.rect.width() >= 0.0);
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let resp1 = render_copyable_metric(ui, "Test Metric", "42.0");
+        assert!(resp1.rect.width() >= 0.0);
 
-            let resp2 = render_copyable_metric(ui, "Test Metric:", "100");
-            assert!(resp2.rect.width() >= 0.0);
+        let resp2 = render_copyable_metric(ui, "Test Metric:", "100");
+        assert!(resp2.rect.width() >= 0.0);
 
-            let resp3 = render_copyable_metric(ui, "", "empty_label_val");
-            assert!(resp3.rect.width() >= 0.0);
-        });
+        let resp3 = render_copyable_metric(ui, "", "empty_label_val");
+        assert!(resp3.rect.width() >= 0.0);
     });
 }
 
 #[test]
 fn test_render_formula_with_export() {
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let r1 = render_formula_with_export(ui, "\\frac{d}{dx} e^x", Some("d/dx e^x"));
-            let r2 = render_formula_with_export(ui, "", None);
-            assert!(r1.rect.width() >= 0.0 && r2.rect.width() >= 0.0);
-        });
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let r1 = render_formula_with_export(ui, "\\frac{d}{dx} e^x", Some("d/dx e^x"));
+        let r2 = render_formula_with_export(ui, "", None);
+        assert!(r1.rect.width() >= 0.0 && r2.rect.width() >= 0.0);
     });
     let datasets = vec![(r"\frac{dy}{dt} = -k y".into(), vec![[0.0, 1.0], [1.0, 0.5]])];
     if let Ok(bytes) = plot_workbench::export::export_custom_png(
@@ -47,24 +43,22 @@ fn test_render_formula_with_export() {
 fn test_render_theory_summary_with_export() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let r1 = render_theory_summary_with_export(
-                ui,
-                r"Zeeman spin $H = -\vec{\mu}\cdot\vec{B}$ with ratio $\frac{a + b}{c + d}$",
-                Some(r"i\hbar \frac{d|\psi\rangle}{dt} = H|\psi\rangle"),
-            );
-            let r2 = render_theory_summary_with_export(ui, "", None);
-            let r3 = render_theory_summary_with_export(ui, r"Model: $\frac{dy}{dt} = -k y$", None);
-            let r4 = render_theory_summary_with_export(ui, "Unclosed $formula fallback", None);
-            let r5 = render_theory_summary_with_export(
-                ui,
-                "A Quantitative Description of g_na_bar (Hodgkin & Huxley, 1952)",
-                None,
-            );
-            assert!(r1.rect.width() >= 0.0 && r2.rect.width() >= 0.0);
-            assert!(r3.rect.width() >= 0.0 && r4.rect.width() >= 0.0 && r5.rect.width() >= 0.0);
-        });
+    let out = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let r1 = render_theory_summary_with_export(
+            ui,
+            r"Zeeman spin $H = -\vec{\mu}\cdot\vec{B}$ with ratio $\frac{a + b}{c + d}$",
+            Some(r"i\hbar \frac{d|\psi\rangle}{dt} = H|\psi\rangle"),
+        );
+        let r2 = render_theory_summary_with_export(ui, "", None);
+        let r3 = render_theory_summary_with_export(ui, r"Model: $\frac{dy}{dt} = -k y$", None);
+        let r4 = render_theory_summary_with_export(ui, "Unclosed $formula fallback", None);
+        let r5 = render_theory_summary_with_export(
+            ui,
+            "A Quantitative Description of g_na_bar (Hodgkin & Huxley, 1952)",
+            None,
+        );
+        assert!(r1.rect.width() >= 0.0 && r2.rect.width() >= 0.0);
+        assert!(r3.rect.width() >= 0.0 && r4.rect.width() >= 0.0 && r5.rect.width() >= 0.0);
     });
 
     let ak = out
@@ -98,10 +92,8 @@ fn test_render_theory_summary_with_export() {
 #[test]
 fn test_formula_export_populates_copied_text() {
     let ctx = egui::Context::default();
-    let full_output = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.ctx().copy_text("\\int_0^1 x^2 dx = 1/3".to_string());
-        });
+    let full_output = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ui.ctx().copy_text("\\int_0^1 x^2 dx = 1/3".to_string());
     });
     let copied = full_output
         .platform_output
@@ -151,28 +143,26 @@ fn verify_reflective_hover_and_escape<F: FnMut(&mut egui::Ui)>(
         egui::Pos2::ZERO,
         egui::vec2(800.0, 400.0),
     ));
-    let out = ctx.run(
+    let out = crate::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![egui::Event::PointerMoved(egui::pos2(790.0, 390.0))],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| render(ui));
-        },
+        |ui| render(ui),
     );
     let pos = find_button_pos(&out, btn_label);
 
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(
+    let _ = crate::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![egui::Event::PointerMoved(pos)],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| render(ui));
-        },
+        |ui| render(ui),
     );
     assert!(
         crate::accessibility::all_announcements()
@@ -182,7 +172,8 @@ fn verify_reflective_hover_and_escape<F: FnMut(&mut egui::Ui)>(
     );
 
     crate::accessibility::clear_test_announcements();
-    let _ = ctx.run(
+    let _ = crate::headless::run_central(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![
@@ -197,9 +188,7 @@ fn verify_reflective_hover_and_escape<F: FnMut(&mut egui::Ui)>(
             ],
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| render(ui));
-        },
+        |ui| render(ui),
     );
     assert!(
         crate::accessibility::all_announcements().is_empty(),
@@ -247,6 +236,19 @@ fn test_reflective_copy_controls_announce_and_dismiss_on_escape() {
             },
             btn,
             tooltip,
+        );
+    }
+}
+
+#[test]
+fn test_default_fonts_render_toolbar_icon_glyphs() {
+    let ctx = egui::Context::default();
+    let _ = crate::headless::run_central(&ctx, egui::RawInput::default(), |ui| ui.label("📋"));
+    let font = egui::FontId::proportional(14.0);
+    for icon in ['📋', '💾', '⏭', '⚙', '🔍', '📊', '🌐'] {
+        assert!(
+            ctx.fonts_mut(|f| f.has_glyph(&font, icon)),
+            "Missing glyph for toolbar icon '{icon}'"
         );
     }
 }

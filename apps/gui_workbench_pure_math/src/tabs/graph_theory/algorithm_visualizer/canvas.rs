@@ -40,12 +40,15 @@ fn next_node_in_direction(
 
 impl AlgorithmVisualizerTool {
     pub(super) fn render_canvas(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let (response, painter) =
                 ui.allocate_painter(ui.available_size(), egui::Sense::click());
             let node_radius = 15.0;
             let to_screen = eframe::egui::emath::RectTransform::from_to(
-                eframe::egui::Rect::from_min_size(Pos2::ZERO, response.rect.size()),
+                eframe::egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    response.rect.size().max(egui::Vec2::splat(1.0)),
+                ),
                 response.rect,
             );
 

@@ -30,6 +30,10 @@ impl eframe::Storage for MemoryStorage {
         self.entries.insert(key.to_string(), value);
     }
 
+    fn remove_string(&mut self, key: &str) {
+        self.entries.remove(key);
+    }
+
     fn flush(&mut self) {}
 }
 
@@ -102,15 +106,12 @@ fn configure_multi_pane_case(app: &mut MathExplorerApp, layout: ViewportLayout, 
 }
 
 fn pane_tool_state(app: &MathExplorerApp, pane_idx: usize) -> Option<String> {
-    if pane_idx == 0 {
-        let idx = app.selected_tab;
-        return app.tabs[idx]
-            .framework()
-            .and_then(|fw| fw.active_tool.as_ref())
-            .and_then(|t| t.save_state());
-    }
-    app.pane_tab(pane_idx)
-        .and_then(|t| t.framework())
+    let framework = if pane_idx == 0 {
+        app.tabs[app.selected_tab].framework()
+    } else {
+        app.pane_tab(pane_idx).and_then(|t| t.framework())
+    };
+    framework
         .and_then(|fw| fw.active_tool.as_ref())
         .and_then(|t| t.save_state())
 }

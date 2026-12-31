@@ -12,7 +12,7 @@ struct PopoverFocusState {
 }
 
 fn popover_focus_state_id() -> egui::Id {
-    egui::Id::new("accessibility_speech_popover_focus_state")
+    egui::Id::unique("accessibility_speech_popover_focus_state")
 }
 
 fn dismiss_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool, state_id: egui::Id) {
@@ -76,7 +76,6 @@ pub fn render_domain_bar_accessibility_button(
 }
 
 /// Renders the `Accessibility` menu popover trigger in the top menu bar.
-#[cfg(any(not(target_os = "macos"), test))]
 pub fn render_menu_bar_accessibility_button(
     ui: &mut egui::Ui,
     show_popover: &mut bool,
@@ -149,7 +148,7 @@ pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool
 
     let screen = ctx.content_rect();
     let anchor = egui::pos2((screen.max.x - 324.0).max(12.0), screen.min.y + 72.0);
-    let popover_id = egui::Id::new("accessibility_speech_popover");
+    let popover_id = egui::Id::unique("accessibility_speech_popover");
     let mut close_clicked = false;
     egui::Area::new(popover_id)
         .order(egui::Order::Foreground)
@@ -357,30 +356,31 @@ pub fn emit_live_region_accesskit_nodes(ctx: &egui::Context) {
             r.active_assertive_message().to_owned(),
         )
     });
-    egui::Area::new(egui::Id::new("a11y_live_regions"))
-        .order(egui::Order::Background)
-        .interactable(false)
-        .fixed_pos(egui::Pos2::ZERO)
-        .default_size(egui::Vec2::ZERO)
-        .constrain(false)
-        .show(ctx, |ui| {
-            emit_single_live_slot(
-                ui,
-                "a11y_live_polite",
-                polite_slot,
-                &polite_msg,
-                egui::accesskit::Role::Status,
-                egui::accesskit::Live::Polite,
-            );
-            emit_single_live_slot(
-                ui,
-                "a11y_live_assertive",
-                assertive_slot,
-                &assertive_msg,
-                egui::accesskit::Role::Alert,
-                egui::accesskit::Live::Assertive,
-            );
-        });
+    // A bare `Ui` instead of an `Area`: an `Area` is invisible during its first sizing pass, and
+    // `egui` omits invisible widgets from the accessibility tree.
+    let mut ui = egui::Ui::new(
+        ctx.clone(),
+        egui::Id::unique("a11y_live_regions"),
+        egui::UiBuilder::new()
+            .layer_id(egui::LayerId::background())
+            .max_rect(egui::Rect::ZERO),
+    );
+    emit_single_live_slot(
+        &mut ui,
+        "a11y_live_polite",
+        polite_slot,
+        &polite_msg,
+        egui::accesskit::Role::Status,
+        egui::accesskit::Live::Polite,
+    );
+    emit_single_live_slot(
+        &mut ui,
+        "a11y_live_assertive",
+        assertive_slot,
+        &assertive_msg,
+        egui::accesskit::Role::Alert,
+        egui::accesskit::Live::Assertive,
+    );
 }
 
 fn emit_single_live_slot(

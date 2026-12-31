@@ -122,15 +122,13 @@ fn test_bcs_ui_accessibility_and_multipane_isolation() {
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let out = ctx.run(test_screen(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            ui.columns(2, |cols| {
-                cols[0].push_id("pane_left", |ui| {
-                    pane_a.show_inside(ui);
-                });
-                cols[1].push_id("pane_right", |ui| {
-                    pane_b.show_inside(ui);
-                });
+    let out = gui_framework::headless::run_central(&ctx, test_screen(), |ui| {
+        ui.columns(2, |cols| {
+            cols[0].push_id("pane_left", |ui| {
+                pane_a.show_inside(ui);
+            });
+            cols[1].push_id("pane_right", |ui| {
+                pane_b.show_inside(ui);
             });
         });
     });

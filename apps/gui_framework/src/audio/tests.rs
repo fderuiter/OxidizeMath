@@ -235,9 +235,11 @@ fn test_mute_within_30ms_wav_encoding_and_accessible_ui_themes() {
         crate::app::theme::ThemeMode::HighContrast,
     ] {
         mode.apply_to_context(&ctx);
-        let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
-            eframe::egui::CentralPanel::default().show(ctx, |ui| {
-                render_sonification_panel(ui, "test_tool", &frame, false);
+        let _ = crate::headless::run(&ctx, eframe::egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                eframe::egui::CentralPanel::default().show(root_ui, |ui| {
+                    render_sonification_panel(ui, "test_tool", &frame, false);
+                })
             });
         });
     }

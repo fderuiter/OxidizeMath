@@ -22,5 +22,11 @@ impl eframe::Storage for WebLocalStorage {
         }
     }
 
+    fn remove_string(&mut self, key: &str) {
+        if let Some(storage) = Self::browser_storage() {
+            let _ = storage.remove_item(key);
+        }
+    }
+
     fn flush(&mut self) {}
 }

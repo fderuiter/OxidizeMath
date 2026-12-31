@@ -7,7 +7,9 @@ use super::a11y_dom_wasm_tests::{
     setup_canvas_and_adapter, shadow_node, start_shadow_runner,
 };
 use eframe::egui;
-use eframe::egui::accesskit::{Action, ActionData, Node, NodeId, Role, Tree, TreeUpdate};
+use eframe::egui::accesskit::{
+    Action, ActionData, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
+};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::wasm_bindgen_test;
 use web_sys::{Event, HtmlElement, HtmlInputElement, HtmlTextAreaElement};
@@ -48,8 +50,9 @@ fn test_shadow_dom_toggles_aria_selected() {
 
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(root_id, root), (opt_id, opt)],
-            tree: Some(Tree::new(root_id)),
+            tree: Some(TreeInfo::new(root_id)),
             focus: root_id,
         },
         1.0,
@@ -63,6 +66,7 @@ fn test_shadow_dom_toggles_aria_selected() {
     opt_false.set_selected(false);
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(opt_id, opt_false)],
             tree: None,
             focus: root_id,
@@ -76,6 +80,7 @@ fn test_shadow_dom_toggles_aria_selected() {
 
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(opt_id, Node::new(Role::ListBoxOption))],
             tree: None,
             focus: root_id,
@@ -106,8 +111,9 @@ fn test_shadow_dom_syncs_native_disabled_and_removes_tabindex() {
     }
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes,
-            tree: Some(Tree::new(root_id)),
+            tree: Some(TreeInfo::new(root_id)),
             focus: root_id,
         },
         1.0,
@@ -125,6 +131,7 @@ fn test_shadow_dom_syncs_native_disabled_and_removes_tabindex() {
     btn_enabled.add_action(Action::Focus);
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(btn_id, btn_enabled)],
             tree: None,
             focus: root_id,
@@ -153,8 +160,9 @@ fn test_shadow_dom_syncs_alert_and_status_text_content() {
 
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(root_id, root), (alert_id, alert), (status_id, status)],
-            tree: Some(Tree::new(root_id)),
+            tree: Some(TreeInfo::new(root_id)),
             focus: root_id,
         },
         1.0,
@@ -174,6 +182,7 @@ fn test_shadow_dom_syncs_alert_and_status_text_content() {
     updated_alert.set_label("Recovered");
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(alert_id, updated_alert)],
             tree: None,
             focus: root_id,
@@ -207,8 +216,9 @@ fn test_shadow_dom_range_step_any_and_stale_numeric_cleanup() {
 
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(root_id, root), (slider_id, slider), (spin_id, spin)],
-            tree: Some(Tree::new(root_id)),
+            tree: Some(TreeInfo::new(root_id)),
             focus: root_id,
         },
         1.0,
@@ -224,6 +234,7 @@ fn test_shadow_dom_range_step_any_and_stale_numeric_cleanup() {
 
     adapter.apply_update(
         TreeUpdate {
+            tree_id: TreeId::ROOT,
             nodes: vec![(spin_id, Node::new(Role::SpinButton))],
             tree: None,
             focus: root_id,
@@ -256,7 +267,7 @@ async fn test_shadow_dom_spinbutton_dispatches_increment_and_decrement() {
     assert!(inc_events.iter().any(|e| matches!(
         e,
         egui::Event::AccessKitActionRequest(r)
-            if r.action == Action::Increment && r.target == NodeId(2)
+            if r.action == Action::Increment && r.target_node == NodeId(2)
     )));
 
     assert!(dispatch_key(&spin_el, "ArrowDown", false, false).default_prevented());
@@ -264,7 +275,7 @@ async fn test_shadow_dom_spinbutton_dispatches_increment_and_decrement() {
     assert!(dec_events.iter().any(|e| matches!(
         e,
         egui::Event::AccessKitActionRequest(r)
-            if r.action == Action::Decrement && r.target == NodeId(2)
+            if r.action == Action::Decrement && r.target_node == NodeId(2)
     )));
 
     cleanup_shadow_runner(runner, canvas);
@@ -294,6 +305,7 @@ async fn test_shadow_dom_ime_composition_routes_events_and_guards_value() {
         let mut guard = runner.core.borrow_mut();
         guard.as_mut().expect("RunnerCore").a11y_dom.apply_update(
             TreeUpdate {
+                tree_id: TreeId::ROOT,
                 nodes: vec![(NodeId(2), stale_input)],
                 tree: None,
                 focus: NodeId(2),
@@ -304,8 +316,12 @@ async fn test_shadow_dom_ime_composition_routes_events_and_guards_value() {
     assert_eq!(input_el.value(), "ni");
 
     let mid_events = drain_runner_events(&runner);
-    assert!(mid_events.contains(&egui::Event::Ime(egui::ImeEvent::Enabled)));
-    assert!(mid_events.contains(&egui::Event::Ime(egui::ImeEvent::Preedit("ni".into()))));
+    assert!(
+        mid_events.contains(&egui::Event::Ime(egui::ImeEvent::Preedit {
+            text: "ni".into(),
+            active_range_chars: None,
+        }))
+    );
     assert!(!mid_events.iter().any(|e| matches!(
         e,
         egui::Event::AccessKitActionRequest(r) if r.action == Action::SetValue
@@ -322,7 +338,7 @@ async fn test_shadow_dom_ime_composition_routes_events_and_guards_value() {
         e,
         egui::Event::AccessKitActionRequest(r)
             if r.action == Action::SetValue
-                && r.target == NodeId(2)
+                && r.target_node == NodeId(2)
                 && matches!(&r.data, Some(ActionData::Value(v)) if v.as_ref() == "你!")
     )));
 

@@ -140,7 +140,7 @@ impl CorticalMorphometryTool {
     }
 
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             self.populate_scene(ui.visuals().dark_mode);
             if let Some(ref warn_msg) = self.cache.glm_warning {
                 let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());

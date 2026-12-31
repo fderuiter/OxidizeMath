@@ -206,7 +206,7 @@ impl MathExplorerApp {
         let in_kept_pane =
             super::viewport::focus::inspect_widget_response(ctx, fid).is_some_and(|resp| {
                 ctx.data(|d| {
-                    d.get_temp::<Vec<egui::Rect>>(egui::Id::new("LAST_PANE_RECTS"))
+                    d.get_temp::<Vec<egui::Rect>>(egui::Id::unique("LAST_PANE_RECTS"))
                         .is_none_or(|rects| {
                             rects
                                 .iter()

@@ -11,8 +11,8 @@ fn wait_for_plotter(
     pred: impl Fn(&AttractorPlotter) -> bool,
 ) {
     for _ in 0..400 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| plotter.show_inside(ui));
+        let _ = gui_framework::headless::run_central(ctx, egui::RawInput::default(), |ui| {
+            plotter.show_inside(ui)
         });
         if pred(plotter) {
             return;
@@ -103,7 +103,8 @@ fn test_lorenz_twin_1e_minus_9_tracks_8_orders_over_28_48_time_units_and_lyapuno
     plotter.twin_state = runner.twin_state.clone();
     plotter.step_count = runner.step_count;
     let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput::default(), |ctx| plotter.show(ctx));
+    let out =
+        gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| plotter.show(ctx));
     let mut texts = Vec::new();
     for cs in &out.shapes {
         crate::test_isolation::collect_shape_texts(std::slice::from_ref(&cs.shape), &mut texts);
@@ -167,33 +168,29 @@ fn test_transport_disables_scrubber_while_running_and_enables_when_paused() {
     };
 
     let mut base_id = egui::Id::NULL;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            base_id = ui.make_persistent_id("attr_scrub_check");
-            let _ = PlaybackTransport::from_worker_state(
-                "attr_scrub_check",
-                "Attractor Plotter",
-                SimWorkerState::Running,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        base_id = ui.make_persistent_id("attr_scrub_check");
+        let _ = PlaybackTransport::from_worker_state(
+            "attr_scrub_check",
+            "Attractor Plotter",
+            SimWorkerState::Running,
+        )
+        .timeline(Some(meta))
+        .show(ui);
     });
     assert!(
         !ctx.data(|d| d.get_temp::<egui::WidgetInfo>(base_id.with("timeline_scrubber_info")))
             .unwrap()
             .enabled
     );
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let _ = PlaybackTransport::from_worker_state(
-                "attr_scrub_check",
-                "Attractor Plotter",
-                SimWorkerState::Ready,
-            )
-            .timeline(Some(meta))
-            .show(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let _ = PlaybackTransport::from_worker_state(
+            "attr_scrub_check",
+            "Attractor Plotter",
+            SimWorkerState::Ready,
+        )
+        .timeline(Some(meta))
+        .show(ui);
     });
     assert!(
         ctx.data(|d| d.get_temp::<egui::WidgetInfo>(base_id.with("timeline_scrubber_info")))

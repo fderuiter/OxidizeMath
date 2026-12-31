@@ -205,13 +205,13 @@ pub(in crate::framework) fn toggle_theory_portal_with_ctx(
 ) {
     fw.show_theory_portal = !fw.show_theory_portal;
     let next = fw.show_theory_portal;
-    let inst_portal = egui::Id::new((
+    let inst_portal = egui::Id::unique((
         "SHOW_THEORY_PORTAL_INST",
         fw.domain.as_str(),
         fw.session.instance_id,
     ));
-    let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(fw.domain.as_str());
-    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
+    let dom_portal = egui::Id::unique("SHOW_THEORY_PORTAL").with(fw.domain.as_str());
+    let owner_id = egui::Id::unique("FRAMEWORK_OVERLAY_OWNER");
     ctx.data_mut(|d| {
         d.insert_temp(inst_portal, next);
         let is_owner_or_unset = d
@@ -219,7 +219,7 @@ pub(in crate::framework) fn toggle_theory_portal_with_ctx(
             .is_none_or(|(src, id)| src == fw.domain && id == fw.session.instance_id);
         if is_owner_or_unset {
             d.insert_temp(dom_portal, next);
-            d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), next);
+            d.insert_temp(egui::Id::unique("SHOW_THEORY_PORTAL"), next);
         }
     });
     ctx.request_repaint();
@@ -389,7 +389,7 @@ pub(in crate::framework) fn write_system_text_clipboard(
     #[cfg(not(any(test, feature = "test-support")))]
     {
         if let Some(egui_ctx) = ctx.cloned() {
-            let status_id = egui::Id::new((
+            let status_id = egui::Id::unique((
                 "framework_action_bar_clipboard_status",
                 fw.session.instance_id,
             ));

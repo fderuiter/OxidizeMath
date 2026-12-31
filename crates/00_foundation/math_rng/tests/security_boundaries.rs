@@ -1,7 +1,7 @@
 //! Tier 5 deterministic RNG, QMC bounds, and zero-allocation security suite for `math_rng`.
 
 use math_rng::{
-    BASE_SEED, HaltonSequence, OxidizeRng, RngCore, SeedableRng, SobolSequence,
+    BASE_SEED, HaltonSequence, OxidizeRng, Rng, SeedableRng, SobolSequence,
     dyadic_53_to_shifted_open, owen_scramble_53, torus_shift_open,
 };
 use verified_engine::allocator::VerifiedAllocator;

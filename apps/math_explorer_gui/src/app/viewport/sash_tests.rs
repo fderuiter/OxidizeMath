@@ -14,13 +14,14 @@ fn run_app_frame(
 ) -> egui::FullOutput {
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
-    ctx.run(
+    gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect: Some(screen),
             events,
             ..Default::default()
         },
-        |c| app.update(c, &mut frame),
+        |c| c.root_ui(|ui| app.ui(ui, &mut frame)),
     )
 }
 
@@ -369,7 +370,8 @@ fn test_accesskit_splitter_actions_update_ratio_and_announce() {
         vec![egui::Event::AccessKitActionRequest(
             egui::accesskit::ActionRequest {
                 action: egui::accesskit::Action::Increment,
-                target: sash_ak_id,
+                target_tree: eframe::egui::accesskit::TreeId::ROOT,
+                target_node: sash_ak_id,
                 data: None,
             },
         )],
@@ -386,7 +388,8 @@ fn test_accesskit_splitter_actions_update_ratio_and_announce() {
         vec![egui::Event::AccessKitActionRequest(
             egui::accesskit::ActionRequest {
                 action: egui::accesskit::Action::SetValue,
-                target: sash_ak_id,
+                target_tree: eframe::egui::accesskit::TreeId::ROOT,
+                target_node: sash_ak_id,
                 data: Some(egui::accesskit::ActionData::NumericValue(40.0)),
             },
         )],

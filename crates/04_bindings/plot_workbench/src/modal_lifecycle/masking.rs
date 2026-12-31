@@ -57,7 +57,7 @@ pub fn with_masked_pane_input<R>(ctx: &Context, allow_input: bool, f: impl FnOnc
         return f();
     }
 
-    let stash_id = Id::new(MASKED_PANE_INPUT_KEY);
+    let stash_id = Id::unique(MASKED_PANE_INPUT_KEY);
     let stashed = drain_pane_scoped_input(ctx);
     let prev_stash = ctx.data_mut(|d| {
         let prev = d.get_temp::<MaskedPaneInput>(stash_id);
@@ -96,7 +96,7 @@ pub(super) fn with_unmasked_top_modal_input<R>(
     if active_top_modal_layer(ctx) != Some(modal_layer) {
         return f();
     }
-    let stash_id = Id::new(MASKED_PANE_INPUT_KEY);
+    let stash_id = Id::unique(MASKED_PANE_INPUT_KEY);
     let Some(stashed) = ctx.data_mut(|d| {
         let cur = d.get_temp::<MaskedPaneInput>(stash_id);
         d.remove::<MaskedPaneInput>(stash_id);

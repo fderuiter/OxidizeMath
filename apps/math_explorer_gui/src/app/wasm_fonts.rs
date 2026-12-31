@@ -77,13 +77,17 @@ mod tests {
     fn wasm_compact_fonts_layout_ascii_math_greek_and_ui_emojis() {
         let ctx = egui::Context::default();
         install_compact_fonts(&ctx);
-        let output = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.label("Math Explorer: αβγπΩ ±√∞∫≈≠≤≥ ◻ 🦀🔬📊🌐");
-                ui.monospace("f(x) = ∑ xᵢ² → ∞");
+        let mut output = ctx.run_pass(egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    ui.label("Math Explorer: αβγπΩ ±√∞∫≈≠≤≥ ◻ 🦀🔬📊🌐");
+                    ui.monospace("f(x) = ∑ xᵢ² → ∞");
+                })
             });
         });
         assert!(!output.shapes.is_empty());
-        assert!(!output.textures_delta.set.is_empty());
+        let output_uploaded = !output.textures_delta.set.is_empty();
+        output.textures_delta.clear();
+        assert!(output_uploaded);
     }
 }

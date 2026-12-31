@@ -6,7 +6,7 @@ use crate::cir_sampling::{sample_cir_transition, sample_standard_normal};
 use crate::error::DiffeqError;
 use math_rng::RngScalar;
 use math_scalars::{ComplexField, RealField};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Default Andersen (2008) switching threshold $\psi_c = 1.5$ between quadratic and exponential laws.
 pub const DEFAULT_QE_PSI_CRITICAL: f64 = 1.5;
@@ -114,7 +114,7 @@ impl CirExactStepper {
     /// Returns [`DiffeqError::InvalidStepSize`] if `dt < 0` or non-finite, or
     /// [`DiffeqError::InvalidParameter`] if `v_current < 0` or non-finite.
     #[verified_engine::verified]
-    pub fn try_step<R: RngCore + ?Sized>(
+    pub fn try_step<R: Rng + ?Sized>(
         &self,
         v_current: f64,
         dt: f64,
@@ -166,7 +166,7 @@ impl CirExactStepper {
     /// Returns [`DiffeqError::BufferTooSmall`] if `out.is_empty()`, [`DiffeqError::InvalidStepSize`]
     /// if `dt < 0`, or [`DiffeqError::InvalidParameter`] if `v0 < 0`.
     #[verified_engine::verified]
-    pub fn try_simulate_path_into<R: RngCore + ?Sized>(
+    pub fn try_simulate_path_into<R: Rng + ?Sized>(
         &self,
         v0: f64,
         dt: f64,
@@ -307,7 +307,7 @@ impl AndersenQeStepper {
     /// # Errors
     /// Returns [`DiffeqError::InvalidStepSize`] or [`DiffeqError::InvalidParameter`] on invalid inputs.
     #[verified_engine::verified]
-    pub fn try_step_variance<R: RngCore + ?Sized>(
+    pub fn try_step_variance<R: Rng + ?Sized>(
         &self,
         v_current: f64,
         dt: f64,
@@ -338,7 +338,7 @@ impl AndersenQeStepper {
     /// # Errors
     /// Returns [`DiffeqError::InvalidStepSize`] or [`DiffeqError::InvalidParameter`] on invalid inputs.
     #[verified_engine::verified]
-    pub fn try_step<R: RngCore + ?Sized>(
+    pub fn try_step<R: Rng + ?Sized>(
         &self,
         state: HestonState,
         dt: f64,
@@ -369,7 +369,7 @@ impl AndersenQeStepper {
 }
 
 #[verified_engine::verified]
-fn qe_variance_transition<R: RngCore + ?Sized>(
+fn qe_variance_transition<R: Rng + ?Sized>(
     cir: &CirParams,
     v: f64,
     dt: f64,
@@ -407,7 +407,7 @@ fn qe_variance_transition<R: RngCore + ?Sized>(
 }
 
 #[verified_engine::verified]
-fn qe_log_spot_update<R: RngCore + ?Sized>(
+fn qe_log_spot_update<R: Rng + ?Sized>(
     p: &AndersenQeParams,
     log_spot: f64,
     v_curr: f64,

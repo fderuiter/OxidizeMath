@@ -10,7 +10,7 @@ use engine_pde::{
 };
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, ScalarWorkspace, StepSize, flatten_2d_index};
-use math_rng::RngCore;
+use math_rng::Rng;
 
 /// Fallibly evaluates the discrete 2D Ginzburg-Landau free-energy Lyapunov functional
 /// $F_h[\phi] = \sum_{x, y} \left[\frac{1}{4}(\phi^2 - 1)^2 + \frac{\kappa}{2}|\nabla_h^+ \phi|^2\right] \Delta x \Delta y$.
@@ -254,7 +254,7 @@ impl AllenCahn2D {
 
     /// Fallibly advances one explicit Euler-Maruyama step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_explicit<R: RngCore + ?Sized>(
+    pub fn try_step_explicit<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -284,14 +284,14 @@ impl AllenCahn2D {
 
     /// Advances one explicit Euler-Maruyama step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_explicit<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_explicit<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_explicit(dt, rng)
             .expect("Valid AllenCahn2D::step_explicit parameters");
     }
 
     /// Fallibly advances one Strang operator-split step (`diffusion_substeps >= 1`) without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_split<R: RngCore + ?Sized>(
+    pub fn try_step_split<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         diffusion_substeps: usize,
@@ -325,12 +325,7 @@ impl AllenCahn2D {
 
     /// Advances one Strang operator-split step (`diffusion_substeps >= 1`) without heap allocations.
     #[verified_engine::verified]
-    pub fn step_split<R: RngCore + ?Sized>(
-        &mut self,
-        dt: f64,
-        diffusion_substeps: usize,
-        rng: &mut R,
-    ) {
+    pub fn step_split<R: Rng + ?Sized>(&mut self, dt: f64, diffusion_substeps: usize, rng: &mut R) {
         self.try_step_split(dt, diffusion_substeps, rng)
             .expect("Valid AllenCahn2D::step_split parameters");
     }

@@ -79,7 +79,7 @@ fn test_ode_custom_edit_fallback_and_no_duplicate_k_slider() {
     tool.custom.math_input.set_expression("-alpha * y");
     tool.recalculate();
     let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     for cs in &out.shapes {
         if let egui::epaint::Shape::Text(t) = &cs.shape {
             assert!(!t.galley.job.text.contains("k (Rate / Parameter)"));
@@ -126,7 +126,8 @@ fn test_ode_sin_x_and_incomplete_sin_hide_solver_divergence_warning() {
             "'{bad_expr}' must leave diverged false without diagnostic report"
         );
 
-        let out = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+        let out =
+            gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
         let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
         let mut texts = Vec::new();
         collect_all_texts(&shapes, &mut texts);
@@ -157,7 +158,7 @@ fn test_ode_custom_logistic_exposes_r_and_k_sliders_and_recovers_nonfinite_param
         .set_expression("r * y * (1 - y / cap_k)");
     tool.recalculate();
 
-    let out = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| tool.show(ctx));
     let shapes: Vec<_> = out.shapes.into_iter().map(|cs| cs.shape).collect();
     let mut texts = Vec::new();
     collect_all_texts(&shapes, &mut texts);

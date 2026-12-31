@@ -67,7 +67,7 @@ fn test_diverged_attractor_halts_lyapunov_evaluation() {
 
     plotter.system.state.vec.x = f64::NAN;
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| plotter.show(c));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| plotter.show(c));
 
     assert!(plotter.diverged());
     assert!(plotter.current_lyapunov_exponent().is_none());

@@ -219,8 +219,8 @@ pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool)
         ),
     ] {
         let pending = ctx.data_mut(|d| {
-            let m_id = eframe::egui::Id::new(msg_key);
-            let f_id = eframe::egui::Id::new(flag_key);
+            let m_id = eframe::egui::Id::unique(msg_key);
+            let f_id = eframe::egui::Id::unique(flag_key);
             let msg = d.get_temp::<String>(m_id);
             let dispatched = d.get_temp::<bool>(f_id).unwrap_or(false);
             if should_clear {
@@ -235,7 +235,7 @@ pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool)
             announce_status_with_priority(&msg, priority);
             if !should_clear {
                 let slot = with_live_region(|r| r.active_slot);
-                ctx.data_mut(|d| d.insert_temp(eframe::egui::Id::new("aria_live_slot"), slot));
+                ctx.data_mut(|d| d.insert_temp(eframe::egui::Id::unique("aria_live_slot"), slot));
             }
         }
     }
@@ -252,7 +252,7 @@ pub fn mount_native_accesskit_live_nodes(ctx: &eframe::egui::Context) {
     let (polite_slots, assertive_slots) =
         with_live_region(|r| (r.polite_slots.clone(), r.assertive_slots.clone()));
     for (idx, text) in polite_slots.iter().enumerate() {
-        let id = eframe::egui::Id::new(("oxidize_accesskit_live_polite", idx));
+        let id = eframe::egui::Id::unique(("oxidize_accesskit_live_polite", idx));
         ctx.accesskit_node_builder(id, |builder| {
             builder.set_role(eframe::egui::accesskit::Role::Status);
             builder.set_live(eframe::egui::accesskit::Live::Polite);
@@ -262,7 +262,7 @@ pub fn mount_native_accesskit_live_nodes(ctx: &eframe::egui::Context) {
         });
     }
     for (idx, text) in assertive_slots.iter().enumerate() {
-        let id = eframe::egui::Id::new(("oxidize_accesskit_live_assertive", idx));
+        let id = eframe::egui::Id::unique(("oxidize_accesskit_live_assertive", idx));
         ctx.accesskit_node_builder(id, |builder| {
             builder.set_role(eframe::egui::accesskit::Role::Alert);
             builder.set_live(eframe::egui::accesskit::Live::Assertive);
@@ -388,11 +388,11 @@ pub(crate) fn announce_tooltip_status(ctx: &eframe::egui::Context, message: &str
     let active_slot = with_live_region(|r| r.active_slot);
     ctx.data_mut(|d| {
         d.insert_temp(
-            eframe::egui::Id::new("aria_live_message"),
+            eframe::egui::Id::unique("aria_live_message"),
             message.to_owned(),
         );
-        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
-        d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
+        d.insert_temp(eframe::egui::Id::unique("aria_live_slot"), active_slot);
+        d.insert_temp(eframe::egui::Id::unique("aria_live_dispatched"), true);
     });
 }
 
@@ -404,9 +404,9 @@ pub fn announce_live_status(ctx: &eframe::egui::Context, message: impl Into<Stri
     announce_status(&message);
     let active_slot = with_live_region(|r| r.active_slot);
     ctx.data_mut(|d| {
-        d.insert_temp(eframe::egui::Id::new("aria_live_message"), message);
-        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
-        d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
+        d.insert_temp(eframe::egui::Id::unique("aria_live_message"), message);
+        d.insert_temp(eframe::egui::Id::unique("aria_live_slot"), active_slot);
+        d.insert_temp(eframe::egui::Id::unique("aria_live_dispatched"), true);
     });
 }
 
@@ -419,12 +419,12 @@ pub fn announce_live_assertive_status(ctx: &eframe::egui::Context, message: impl
     let active_slot = with_live_region(|r| r.active_slot);
     ctx.data_mut(|d| {
         d.insert_temp(
-            eframe::egui::Id::new("aria_live_assertive_message"),
+            eframe::egui::Id::unique("aria_live_assertive_message"),
             message,
         );
-        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
+        d.insert_temp(eframe::egui::Id::unique("aria_live_slot"), active_slot);
         d.insert_temp(
-            eframe::egui::Id::new("aria_live_assertive_dispatched"),
+            eframe::egui::Id::unique("aria_live_assertive_dispatched"),
             true,
         );
     });
@@ -447,7 +447,7 @@ mod wasm_tests {
         let ctx = eframe::egui::Context::default();
         announce_live_status(&ctx, "WASM verification ready");
         assert!(ctx.data(|d| d
-            .get_temp::<String>(eframe::egui::Id::new("aria_live_message"))
+            .get_temp::<String>(eframe::egui::Id::unique("aria_live_message"))
             .is_some()));
     }
 }

@@ -199,7 +199,7 @@ impl InteractiveTool for CrystalViewer {
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.draw_side_panel(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
             self.populate_scene(palette.graph_edge, palette.axis_x);
             let mut camera = self.camera;
@@ -419,7 +419,8 @@ mod tests {
         assert!((restored.camera.zoom - 1.3).abs() < 1e-6);
 
         let ctx = egui::Context::default();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| restored.show(ctx));
+        let _ =
+            gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| restored.show(ctx));
         assert!(!egui_plot::get_last_plot_datasets(&ctx).is_empty());
         assert!(!plot_workbench::get_last_plot_datasets_3d(&ctx).is_empty());
 

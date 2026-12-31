@@ -180,7 +180,7 @@ fn forward_host_key(
     pressed: bool,
     modifiers: egui::Modifiers,
 ) {
-    runner.input.raw.modifiers = modifiers;
+    runner.input.set_modifiers(modifiers);
     if let Some(key) = translated {
         if should_prevent_default(origin_el, key, &modifiers) {
             ev.prevent_default();
@@ -221,7 +221,6 @@ fn bind_shadow_composition_listeners(
     is_composing: &Rc<Cell<bool>>,
     handles: &mut Vec<ListenerHandle>,
 ) -> Result<(), JsValue> {
-    let core_cs = Rc::clone(core);
     let composing_cs = Rc::clone(is_composing);
     handles.push(add_listener(
         target,
@@ -231,7 +230,6 @@ fn bind_shadow_composition_listeners(
                 return;
             }
             composing_cs.set(true);
-            super::push_event_and_repaint(&core_cs, egui::Event::Ime(egui::ImeEvent::Enabled));
         },
     )?);
 
@@ -248,7 +246,10 @@ fn bind_shadow_composition_listeners(
             if let Some(text) = ev.data() {
                 super::push_event_and_repaint(
                     &core_cu,
-                    egui::Event::Ime(egui::ImeEvent::Preedit(text)),
+                    egui::Event::Ime(egui::ImeEvent::Preedit {
+                        text,
+                        active_range_chars: None,
+                    }),
                 );
             }
         },

@@ -8,7 +8,7 @@ use engine_pde::{
 };
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, ScalarWorkspace, StepSize};
-use math_rng::RngCore;
+use math_rng::Rng;
 
 /// Computes the spatial arithmetic mean $\bar{u} = \frac{1}{N} \sum_{i=0}^{N-1} u_i$ of a continuum field.
 #[verified_engine::verified]
@@ -194,7 +194,7 @@ impl EdwardsWilkinson1D {
 
     /// Fallibly advances one explicit finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_stencil<R: RngCore + ?Sized>(
+    pub fn try_step_stencil<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -216,14 +216,14 @@ impl EdwardsWilkinson1D {
 
     /// Advances one explicit finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_stencil<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_stencil<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_stencil(dt, rng)
             .expect("Valid EdwardsWilkinson1D::step_stencil parameters");
     }
 
     /// Fallibly advances one radix-2 semi-implicit periodic Fourier step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_fourier<R: RngCore + ?Sized>(
+    pub fn try_step_fourier<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -250,7 +250,7 @@ impl EdwardsWilkinson1D {
 
     /// Advances one radix-2 semi-implicit periodic Fourier step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_fourier<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_fourier<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_fourier(dt, rng)
             .expect("Valid EdwardsWilkinson1D::step_fourier parameters");
     }
@@ -372,7 +372,7 @@ impl EdwardsWilkinson2D {
 
     /// Fallibly advances one explicit 2D finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_stencil<R: RngCore + ?Sized>(
+    pub fn try_step_stencil<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -402,14 +402,14 @@ impl EdwardsWilkinson2D {
 
     /// Advances one explicit 2D finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_stencil<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_stencil<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_stencil(dt, rng)
             .expect("Valid EdwardsWilkinson2D::step_stencil parameters");
     }
 
     /// Fallibly advances one 2D radix-2 semi-implicit Fourier step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_fourier<R: RngCore + ?Sized>(
+    pub fn try_step_fourier<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -438,7 +438,7 @@ impl EdwardsWilkinson2D {
 
     /// Advances one 2D radix-2 semi-implicit Fourier step without heap allocations.
     #[verified_engine::verified]
-    pub fn step_fourier<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_fourier<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_fourier(dt, rng)
             .expect("Valid EdwardsWilkinson2D::step_fourier parameters");
     }

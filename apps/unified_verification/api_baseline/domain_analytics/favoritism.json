@@ -57,10 +57,10 @@
     ],
     "domain_analytics:src/analytics/favoritism/strategies.rs": [
       {
-        "signature": "impl < 'a , I : Integrator + ? Sized > ScoringContext < 'a , I > { pub fn new (_ : & FavoritismInputs , _ : & 'a mut dyn RngCore , _ : & 'a I) -> Self }"
+        "signature": "impl < 'a , I : Integrator + ? Sized > ScoringContext < 'a , I > { pub fn new (_ : & FavoritismInputs , _ : & 'a mut dyn Rng , _ : & 'a I) -> Self }"
       },
       {
-        "signature": "impl < I : Integrator + ? Sized > UnifiedFavoritismModel < I > { pub fn calculate (& self , _ : & FavoritismInputs , _ : & mut dyn RngCore , _ : & I ,) -> f64 }"
+        "signature": "impl < I : Integrator + ? Sized > UnifiedFavoritismModel < I > { pub fn calculate (& self , _ : & FavoritismInputs , _ : & mut dyn Rng , _ : & I) -> f64 }"
       },
       {
         "signature": "pub struct ComplimentStrategy"

@@ -200,17 +200,19 @@ fn test_unified_tools_render_non_empty_panels_on_frame_zero() {
                 }
             }
         }
-        let wave_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let wave_out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             wave.show(ctx);
         });
         assert!(!wave_out.shapes.is_empty());
 
         let mut lbm = UnifiedSimTool::<LbmUnified>::new();
-        let lbm_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let mut lbm_out = ctx.run_pass(egui::RawInput::default(), |ctx| {
             lbm.show(ctx);
         });
         assert!(!lbm_out.shapes.is_empty());
-        assert!(!lbm_out.textures_delta.set.is_empty());
+        let lbm_out_uploaded = !lbm_out.textures_delta.set.is_empty();
+        lbm_out.textures_delta.clear();
+        assert!(lbm_out_uploaded);
     }
 
     #[cfg(feature = "biology")]
@@ -219,7 +221,7 @@ fn test_unified_tools_render_non_empty_panels_on_frame_zero() {
         use crate::tabs::neuroscience::hodgkin_huxley::HodgkinHuxleyUnified;
 
         let mut hh = UnifiedSimTool::<HodgkinHuxleyUnified>::new();
-        let hh_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let hh_out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             hh.show(ctx);
         });
         assert!(!hh_out.shapes.is_empty());
@@ -281,7 +283,7 @@ fn test_mri_and_ising_and_qtable_seed_without_duplicate_models() {
         use crate::tabs::solid_state::ising::IsingModelTool;
 
         let mut mri = MriTool::default();
-        let mri_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let mri_out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             mri.show(ctx);
         });
         assert_eq!(mri.worker.state(), SimWorkerState::Ready);
@@ -289,10 +291,12 @@ fn test_mri_and_ising_and_qtable_seed_without_duplicate_models() {
         assert!(!mri_out.shapes.is_empty());
 
         let mut ising = IsingModelTool::default();
-        let ising_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let mut ising_out = ctx.run_pass(egui::RawInput::default(), |ctx| {
             ising.show(ctx);
         });
-        assert!(!ising_out.textures_delta.set.is_empty());
+        let ising_out_uploaded = !ising_out.textures_delta.set.is_empty();
+        ising_out.textures_delta.clear();
+        assert!(ising_out_uploaded);
     }
 
     #[cfg(feature = "ai")]
@@ -300,7 +304,7 @@ fn test_mri_and_ising_and_qtable_seed_without_duplicate_models() {
         use crate::tabs::ai::q_table_inspector::QTableInspectorTool;
 
         let mut qtable = QTableInspectorTool::default();
-        let qtable_out = ctx.run(egui::RawInput::default(), |ctx| {
+        let qtable_out = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             qtable.show(ctx);
         });
         assert!(!qtable_out.shapes.is_empty());
@@ -322,7 +326,7 @@ fn test_fault_banners_and_reset_across_rl_and_attractor_tools() {
         reward
             .controller
             .set_state_for_test(SimWorkerState::Faulted);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             reward.show(ctx);
         });
         assert_eq!(reward.controller.state(), SimWorkerState::Faulted);
@@ -332,7 +336,7 @@ fn test_fault_banners_and_reset_across_rl_and_attractor_tools() {
         let mut qtable = QTableInspectorTool::default();
         let _ = qtable.worker.update();
         qtable.worker.set_state_for_test(SimWorkerState::Faulted);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             qtable.show(ctx);
         });
         assert_eq!(qtable.worker.state(), SimWorkerState::Faulted);
@@ -347,7 +351,7 @@ fn test_fault_banners_and_reset_across_rl_and_attractor_tools() {
         let mut attractor = AttractorPlotter::default();
         let _ = attractor.worker.update();
         attractor.worker.set_state_for_test(SimWorkerState::Faulted);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
             attractor.show(ctx);
         });
         assert_eq!(attractor.worker.state(), SimWorkerState::Faulted);
@@ -408,7 +412,7 @@ fn assert_paused_sweep_refreshes<M: crate::async_sim::unified::UnifiedModel>(par
     let _ = tool.controller.update();
     save_slider_state(
         &ctx,
-        egui::Id::new(("unified_sim_param", M::name(), param)),
+        egui::Id::unique(("unified_sim_param", M::name(), param)),
         AnimatedSliderState {
             playing: true,
             direction: 1.0,
@@ -419,7 +423,7 @@ fn assert_paused_sweep_refreshes<M: crate::async_sim::unified::UnifiedModel>(par
         predicted_dt: 0.1,
         ..Default::default()
     };
-    let _ = ctx.run(raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
     assert!(wait_for_fresh_snapshot(&mut tool));
     assert_eq!(tool.state(), SimWorkerState::Ready);
 }
@@ -455,13 +459,13 @@ fn test_unified_sim_paused_parameter_edits_refresh_snapshot_and_preserve_ready_s
             direction: 1.0,
             sweep_mode: SweepMode::Oscillate,
         };
-        let id = egui::Id::new(("unified_sim_param", LbmUnified::name(), "viscosity"));
+        let id = egui::Id::unique(("unified_sim_param", LbmUnified::name(), "viscosity"));
         save_slider_state(&ctx, id, state);
         let raw = egui::RawInput {
             predicted_dt: 0.1,
             ..Default::default()
         };
-        let _ = ctx.run(raw, |ctx| lbm.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, raw, |ctx| lbm.show(ctx));
         assert_ne!(
             *lbm.params.read().unwrap().get("viscosity").unwrap(),
             visc_before

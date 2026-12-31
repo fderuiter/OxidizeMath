@@ -178,8 +178,8 @@ impl StreamingGifEncoder {
 }
 
 pub(crate) fn pack_color_image_rgba(image: &egui::ColorImage) -> Vec<u8> {
-    let mut rgba = Vec::with_capacity(image.pixels.len() * 4);
-    for pixel in &image.pixels {
+    let mut rgba = Vec::with_capacity(image.pixels().len() * 4);
+    for pixel in image.pixels() {
         rgba.extend_from_slice(&pixel.to_array());
     }
     rgba

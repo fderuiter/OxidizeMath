@@ -21,7 +21,7 @@ fn test_ising_model_render_lifecycle_and_dirty_tracking() {
     assert!(tool.dirty);
     assert!(tool.texture.is_none());
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 
@@ -45,7 +45,7 @@ fn test_ising_model_render_lifecycle_and_dirty_tracking() {
     let initial_tex_id = tool.texture.as_ref().unwrap().id();
 
     // 2. Idle frame does not mark dirty and reuses persistent pixel buffer and texture.
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 
@@ -55,7 +55,7 @@ fn test_ising_model_render_lifecycle_and_dirty_tracking() {
 
     // 3. Simulating running state sets dirty during evolution and clears it upon texture upload.
     let _ = tool.worker.send_command(SimCommand::Start);
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 
@@ -66,14 +66,14 @@ fn test_ising_model_render_lifecycle_and_dirty_tracking() {
     // 4. Manually setting dirty flag causes texture update and re-clearing.
     let _ = tool.worker.send_command(SimCommand::Pause);
     tool.dirty = true;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
     assert!(!tool.dirty);
 
     // 5. Lattice reset marks dirty and retains existing texture handle for reuse.
     tool.reset();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
     assert!(!tool.dirty);
@@ -85,13 +85,13 @@ fn test_ising_fault_halts_repaints_and_recovers() {
     let ctx = egui::Context::default();
     let mut tool = IsingModelTool::default();
 
-    // Initial pass creates texture and clears dirty flag
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        tool.show(ctx);
-    });
+    // Initial passes create the texture, clear the dirty flag, and settle egui's style options
+    for _ in 0..2 {
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| tool.show(c));
+    }
 
     // In ready (idle) state, no immediate repaint requested
-    let output = ctx.run(egui::RawInput::default(), |ctx| {
+    let output = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
     assert_eq!(tool.worker.state(), SimWorkerState::Ready);
@@ -104,7 +104,7 @@ fn test_ising_fault_halts_repaints_and_recovers() {
 
     // Start running: repaints should be requested
     let _ = tool.worker.send_command(SimCommand::Start);
-    let output_running = ctx.run(egui::RawInput::default(), |ctx| {
+    let output_running = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
     assert_eq!(tool.worker.state(), SimWorkerState::Running);
@@ -121,12 +121,15 @@ fn test_ising_fault_halts_repaints_and_recovers() {
 
     // In faulted state, repaint requests must be halted
     let ctx_faulted = egui::Context::default();
-    let _ = ctx_faulted.run(egui::RawInput::default(), |ctx| {
-        tool.show(ctx);
-    });
-    let output_faulted = ctx_faulted.run(egui::RawInput::default(), |ctx| {
-        tool.show(ctx);
-    });
+    for _ in 0..2 {
+        let _ = gui_framework::headless::run(&ctx_faulted, egui::RawInput::default(), |c| {
+            tool.show(c);
+        });
+    }
+    let output_faulted =
+        gui_framework::headless::run(&ctx_faulted, egui::RawInput::default(), |ctx| {
+            tool.show(ctx);
+        });
     let delay_faulted = output_faulted
         .viewport_output
         .get(&egui::ViewportId::ROOT)
@@ -231,7 +234,7 @@ fn test_ising_poisoned_lock_recovery() {
     assert_eq!(tool.worker.state(), SimWorkerState::Ready);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         tool.show(ctx);
     });
 
@@ -323,7 +326,7 @@ fn test_ising_animated_slider_sweeps_sync_shared_params() {
     for key in ["ising_temperature", "ising_h_field"] {
         save_slider_state(
             &ctx,
-            egui::Id::new(key),
+            egui::Id::unique(key),
             AnimatedSliderState {
                 playing: true,
                 direction: 1.0,
@@ -331,7 +334,8 @@ fn test_ising_animated_slider_sweeps_sync_shared_params() {
             },
         );
     }
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             predicted_dt: 0.1,
             ..Default::default()
@@ -395,7 +399,7 @@ fn test_ising_paused_brush_stroke_via_on_brush_updates_snapshot_and_ode() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw.clone(), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, raw.clone(), |ctx| tool.show(ctx));
     let canvas_rect = tool
         .last_canvas_rect
         .expect("FermiGame mode must render interactive lattice canvas");
@@ -410,11 +414,11 @@ fn test_ising_paused_brush_stroke_via_on_brush_updates_snapshot_and_ode() {
         pressed: true,
         modifiers: egui::Modifiers::NONE,
     });
-    let _ = ctx.run(click_raw, |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, click_raw, |ctx| tool.show(ctx));
 
     for _ in 0..80 {
         std::thread::sleep(std::time::Duration::from_millis(5));
-        let _ = ctx.run(raw.clone(), |ctx| tool.show(ctx));
+        let _ = gui_framework::headless::run(&ctx, raw.clone(), |ctx| tool.show(ctx));
         if tool.cooperator_fraction() > 0.01 && tool.cooperator_fraction() < 0.10 {
             break;
         }

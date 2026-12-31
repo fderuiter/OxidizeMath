@@ -322,17 +322,13 @@ fn test_ode_recovery_banner_and_action_dispatch() {
     tool.recalculate();
     assert!(FiniteStateGuard::diverged(&tool));
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let mut changed = false;
-            let mut py = Vec::new();
-            let mut pv = Vec::new();
-            recovery::render_recovery_ui(ui, &mut tool, &mut changed, &mut py, &mut pv);
-            assert!(
-                render_recovery_banner(ui, FiniteStateGuard::diagnostic_report(&tool)).is_none()
-            );
-            assert!(render_recovery_action_buttons(ui).is_none());
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        let mut changed = false;
+        let mut py = Vec::new();
+        let mut pv = Vec::new();
+        recovery::render_recovery_ui(ui, &mut tool, &mut changed, &mut py, &mut pv);
+        assert!(render_recovery_banner(ui, FiniteStateGuard::diagnostic_report(&tool)).is_none());
+        assert!(render_recovery_action_buttons(ui).is_none());
     });
 
     // Verify apply_recovery_action dispatches all three centralized RecoveryAction variants

@@ -12,13 +12,13 @@
         "signature": "impl < T : Scalar > BaoabLangevinSolver < T > { pub fn new (_ : BaoabParams < T >) -> Self }"
       },
       {
-        "signature": "impl < T : Scalar > BaoabLangevinSolver < T > { pub fn step < S : LangevinSystem < T > + ? Sized , R : RngCore + ? Sized > (& self , _ : & S , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+        "signature": "impl < T : Scalar > BaoabLangevinSolver < T > { pub fn step < S : LangevinSystem < T > + ? Sized , R : Rng + ? Sized > (& self , _ : & S , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
       },
       {
         "signature": "impl < T : Scalar > BaoabLangevinSolver < T > { pub fn try_new (_ : BaoabParams < T >) -> Result < Self , math_commons :: error :: MathError > }"
       },
       {
-        "signature": "impl < T : Scalar > BaoabLangevinSolver < T > { pub fn try_step < S : LangevinSystem < T > + ? Sized , R : RngCore + ? Sized > (& self , _ : & S , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , DiffeqError > }"
+        "signature": "impl < T : Scalar > BaoabLangevinSolver < T > { pub fn try_step < S : LangevinSystem < T > + ? Sized , R : Rng + ? Sized > (& self , _ : & S , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , DiffeqError > }"
       },
       {
         "signature": "pub struct BaoabLangevinSolver < T : Scalar >"

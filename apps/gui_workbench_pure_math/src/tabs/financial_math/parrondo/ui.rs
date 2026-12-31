@@ -21,7 +21,7 @@ impl ParrondoParadoxTool {
                 self.render_controls_panel(panel_ui);
             });
 
-        egui::CentralPanel::default().show_inside(ui, |central_ui| {
+        egui::CentralPanel::default().show(ui, |central_ui| {
             self.render_central_views(central_ui);
         });
     }

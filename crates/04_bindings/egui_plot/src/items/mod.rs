@@ -37,7 +37,7 @@ pub struct PlotItemBase {
 
 impl PlotItemBase {
     pub fn new(name: String) -> Self {
-        let id = Id::new(&name);
+        let id = Id::unique(&name);
         Self {
             name,
             id,

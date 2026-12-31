@@ -47,7 +47,7 @@ impl<'a> PlotUi<'a> {
     pub fn auto_color(&mut self) -> Color32 {
         let i = self.next_auto_color_idx;
         self.next_auto_color_idx += 1;
-        let palette = if self.ctx.style().visuals.dark_mode {
+        let palette = if self.ctx.global_style().visuals.dark_mode {
             &AUTO_COLOR_DARK
         } else {
             &AUTO_COLOR_LIGHT

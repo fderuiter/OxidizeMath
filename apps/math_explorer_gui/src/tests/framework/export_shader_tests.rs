@@ -35,7 +35,8 @@ fn click_at(
     size: egui::Vec2,
 ) {
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![
@@ -51,7 +52,8 @@ fn click_at(
         },
         |ctx| framework.show(ctx, "shader_test_fw"),
     );
-    let _ = ctx.run(
+    let _ = gui_framework::headless::run(
+        ctx,
         egui::RawInput {
             screen_rect,
             events: vec![egui::Event::PointerButton {
@@ -100,7 +102,8 @@ fn test_action_bar_shader_file_and_clipboard_exports_and_live_region() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let wide = egui::vec2(1400.0, 800.0);
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, wide)),
             ..Default::default()
@@ -121,7 +124,8 @@ fn test_action_bar_shader_file_and_clipboard_exports_and_live_region() {
     assert!(src.contains("const float ZOOM = 2.5;"));
     drop(files);
 
-    let out2 = ctx.run(
+    let out2 = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, wide)),
             ..Default::default()
@@ -233,7 +237,8 @@ fn test_compact_overflow_menu_and_non_shader_tool_warning_status() {
     shader_fw.active_tool = Some(Box::new(FractalViewer::default()));
     ctx.enable_accesskit();
     let compact = egui::vec2(720.0, 600.0);
-    let out = ctx.run(
+    let out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, compact)),
             ..Default::default()
@@ -243,7 +248,8 @@ fn test_compact_overflow_menu_and_non_shader_tool_warning_status() {
     let menu_pos =
         find_ak_button_center(&out, "Export ▾").expect("Compact Export menu button must exist");
     click_at(&ctx, &mut shader_fw, menu_pos, compact);
-    let menu_out = ctx.run(
+    let menu_out = gui_framework::headless::run(
+        &ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, compact)),
             ..Default::default()

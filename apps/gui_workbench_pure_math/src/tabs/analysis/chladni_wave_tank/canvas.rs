@@ -12,7 +12,7 @@ use crate::accessibility::AccessibleHoverText;
 use crate::app::{palette::DARK_PALETTE, SemanticPalette};
 
 pub(super) fn draw_central_workspace(tool: &mut ChladniWaveTankTool, parent_ui: &mut egui::Ui) {
-    egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+    egui::CentralPanel::default().show(parent_ui, |ui| {
         ui.heading("Wave Tank & 2D Chladni Plate");
         if tool.atlas.is_visible() {
             tool.render_chladni_atlas_panel(ui);
@@ -384,11 +384,7 @@ fn upload_wave_texture(tool: &mut ChladniWaveTankTool, ctx: &egui::Context) {
         tool.state.colormap,
         &mut tool.render.rgba_pixels,
     );
-    let image = ColorImage {
-        size: [GRID_SIZE, GRID_SIZE],
-        pixels: tool.render.rgba_pixels.clone(),
-        ..Default::default()
-    };
+    let image = ColorImage::new([GRID_SIZE, GRID_SIZE], tool.render.rgba_pixels.clone());
     if let Some(tex) = &mut tool.render.texture {
         tex.set(image, TextureOptions::LINEAR);
     } else {

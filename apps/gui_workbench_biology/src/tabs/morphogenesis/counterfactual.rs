@@ -492,9 +492,5 @@ pub fn render_morphogenesis_heatmap(
         }
     }
 
-    ColorImage {
-        size: [width, height],
-        pixels,
-        ..Default::default()
-    }
+    ColorImage::new([width, height], pixels)
 }

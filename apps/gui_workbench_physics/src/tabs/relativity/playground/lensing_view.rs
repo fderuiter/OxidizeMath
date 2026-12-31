@@ -66,11 +66,7 @@ impl GeodesicPlaygroundTool {
         } else {
             self.lensing_pixels.clone()
         };
-        egui::ColorImage {
-            size: [LENSING_WIDTH, LENSING_HEIGHT],
-            pixels,
-            source_size: egui::vec2(LENSING_WIDTH as f32, LENSING_HEIGHT as f32),
-        }
+        egui::ColorImage::new([LENSING_WIDTH, LENSING_HEIGHT], pixels)
     }
 
     fn render_on_demand_lensing_pixels(&self) -> Vec<egui::Color32> {

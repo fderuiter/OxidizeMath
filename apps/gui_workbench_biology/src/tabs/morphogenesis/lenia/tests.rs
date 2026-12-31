@@ -102,7 +102,7 @@ fn test_lenia_mouse_brushing_and_keyboard_stamping() {
     };
     let initial_mass = tool.engine.telemetry().total_mass;
 
-    let out = ctx.run(screen_input(Vec::new()), |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |ctx| tool.show(ctx));
     let ak = out
         .platform_output
         .accesskit_update
@@ -136,7 +136,7 @@ fn test_lenia_mouse_brushing_and_keyboard_stamping() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(screen_input(click_events), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, screen_input(click_events), |ctx| tool.show(ctx));
     let sliced_mass = tool.engine.telemetry().total_mass;
     assert!(
         sliced_mass < initial_mass,
@@ -148,7 +148,7 @@ fn test_lenia_mouse_brushing_and_keyboard_stamping() {
         key_press(egui::Key::ArrowRight),
         key_press(egui::Key::Space),
     ];
-    let _ = ctx.run(screen_input(key_events), |ctx| tool.show(ctx));
+    let _ = gui_framework::headless::run(&ctx, screen_input(key_events), |ctx| tool.show(ctx));
     assert!(tool.engine.telemetry().total_mass > sliced_mass);
 }
 
@@ -198,7 +198,7 @@ fn test_lenia_exports_png_gif_csv_json() {
         ExportFormat::Csv,
         ExportFormat::Json,
     ] {
-        let _ = ctx.run(screen_input(Vec::new()), |ctx| {
+        let _ = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |ctx| {
             framework.export.show_modal = true;
             framework.queue_export(fmt);
             framework.show(ctx, "biology");
@@ -210,7 +210,7 @@ fn test_lenia_exports_png_gif_csv_json() {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 std::thread::sleep(std::time::Duration::from_millis(10));
-                let _ = ctx.run(screen_input(Vec::new()), |ctx| {
+                let _ = gui_framework::headless::run(&ctx, screen_input(Vec::new()), |ctx| {
                     framework.show(ctx, "biology");
                 });
             }

@@ -175,7 +175,7 @@ impl BifurcationDiagram {
 
     pub(super) fn draw_central_panel(&mut self, ui: &mut egui::Ui) {
         self.focused_canvas = None;
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             if self.atlas.is_visible() {
                 if ui.available_width() >= 720.0 {
                     ui.columns(2, |cols| {

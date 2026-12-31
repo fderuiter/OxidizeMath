@@ -13,7 +13,7 @@ use math_commons::error::MathError;
 use math_commons::math_kernel::types::{
     Dimension, ScalarWorkspace, StepSize, fill_standard_normal,
 };
-use math_rng::RngCore;
+use math_rng::Rng;
 
 /// 2D conserved Cahn-Hilliard-Cook (Hohenberg-Halperin Model B) phase-separation SPDE solver evolving
 /// $\partial_t \phi = M \nabla^2(\phi^3 - \phi - \kappa \nabla^2 \phi) + \nabla \cdot \vec{\eta}$ via
@@ -139,7 +139,7 @@ impl CahnHilliard2D {
     /// Fallibly initializes `phi` around an exact conserved spatial mean `mean_phi` with zero-mean
     /// Gaussian spinodal fluctuations of standard deviation `amplitude` drawn from `rng`.
     #[verified_engine::verified]
-    pub fn try_init_spinodal_perturbation<R: RngCore + ?Sized>(
+    pub fn try_init_spinodal_perturbation<R: Rng + ?Sized>(
         &mut self,
         mean_phi: f64,
         amplitude: f64,
@@ -176,7 +176,7 @@ impl CahnHilliard2D {
     /// Initializes `phi` around an exact conserved spatial mean `mean_phi` with zero-mean Gaussian
     /// spinodal fluctuations of standard deviation `amplitude` drawn from `rng`.
     #[verified_engine::verified]
-    pub fn init_spinodal_perturbation<R: RngCore + ?Sized>(
+    pub fn init_spinodal_perturbation<R: Rng + ?Sized>(
         &mut self,
         mean_phi: f64,
         amplitude: f64,
@@ -220,7 +220,7 @@ impl CahnHilliard2D {
 
     /// Fallibly advances one conserved 2D Biharmonic finite-difference step without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_stencil<R: RngCore + ?Sized>(
+    pub fn try_step_stencil<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -251,7 +251,7 @@ impl CahnHilliard2D {
     /// Advances one conserved 2D Biharmonic finite-difference step (`eval_biharmonic_2d_from_laplacian`)
     /// with staggered-face conserved-flux noise without heap allocations.
     #[verified_engine::verified]
-    pub fn step_stencil<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_stencil<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_stencil(dt, rng)
             .expect("Valid CahnHilliard2D::step_stencil parameters");
     }
@@ -259,7 +259,7 @@ impl CahnHilliard2D {
     /// Fallibly advances one periodic radix-2 semi-implicit Fourier step with Orszag 2/3-rule
     /// dealiasing and conserved-flux noise without heap allocations.
     #[verified_engine::verified]
-    pub fn try_step_fourier_dealiased<R: RngCore + ?Sized>(
+    pub fn try_step_fourier_dealiased<R: Rng + ?Sized>(
         &mut self,
         dt: f64,
         rng: &mut R,
@@ -291,7 +291,7 @@ impl CahnHilliard2D {
     /// Advances one periodic radix-2 semi-implicit Fourier step with Orszag 2/3-rule dealiasing
     /// and conserved-flux noise without heap allocations.
     #[verified_engine::verified]
-    pub fn step_fourier_dealiased<R: RngCore + ?Sized>(&mut self, dt: f64, rng: &mut R) {
+    pub fn step_fourier_dealiased<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.try_step_fourier_dealiased(dt, rng)
             .expect("Valid CahnHilliard2D::step_fourier_dealiased parameters");
     }

@@ -123,7 +123,7 @@ fn pump_gif_until_settled(ctx: &egui::Context, fw: &mut SimulationFramework, dom
         }
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::sleep(std::time::Duration::from_millis(10));
-        let _ = ctx.run(screen_raw(), |c| fw.show(c, domain));
+        let _ = gui_framework::headless::run(ctx, screen_raw(), |c| fw.show(c, domain));
     }
 }
 
@@ -154,7 +154,7 @@ fn test_save_gif_restores_tool_immediately_and_preserves_sinks_and_announcements
     fw.export.queue.destination_dir = Some(temp_dir.clone());
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(screen_raw(), |c| {
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| {
         fw.export.show_modal = true;
         fw.queue_export(ExportFormat::Gif);
         fw.show(c, "gif_sink_domain");
@@ -231,7 +231,7 @@ fn test_custom_writer_duplicate_guard_and_user_cancel_aborts_cleanly() {
     }));
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(screen_raw(), |c| {
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| {
         fw.queue_export(ExportFormat::Gif);
         fw.show(c, "gif_cancel_domain");
     });
@@ -264,7 +264,7 @@ fn test_switching_tools_aborts_active_gif_job_and_prevents_stale_banners() {
     fw.export.gif_frames = 16;
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(screen_raw(), |c| {
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| {
         fw.queue_export(ExportFormat::Gif);
         fw.show(c, "quantum_switch_test");
     });
@@ -278,7 +278,8 @@ fn test_switching_tools_aborts_active_gif_job_and_prevents_stale_banners() {
     for _ in 0..8 {
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::sleep(std::time::Duration::from_millis(3));
-        let _ = ctx.run(screen_raw(), |c| fw.show(c, "quantum_switch_test"));
+        let _ =
+            gui_framework::headless::run(&ctx, screen_raw(), |c| fw.show(c, "quantum_switch_test"));
     }
     assert!(fw.active_gif_progress().is_none());
     assert!(fw.export.status_message.is_none());
@@ -373,7 +374,7 @@ fn wasm_framework_encodes_one_gif_frame_per_repaint_and_cancels_cleanly() {
     fw.export.export_gif_fps = 10;
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(screen_raw(), |c| {
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| {
         fw.export.show_modal = true;
         fw.queue_export(ExportFormat::Gif);
         fw.show(c, "wasm_gif_domain");
@@ -381,9 +382,9 @@ fn wasm_framework_encodes_one_gif_frame_per_repaint_and_cancels_cleanly() {
     assert_eq!(restored.load(Ordering::SeqCst), 19);
     assert_eq!(fw.active_gif_progress(), Some((0, 4)));
 
-    let _ = ctx.run(screen_raw(), |c| fw.show(c, "wasm_gif_domain"));
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| fw.show(c, "wasm_gif_domain"));
     assert_eq!(fw.active_gif_progress(), Some((1, 4)));
-    let _ = ctx.run(screen_raw(), |c| fw.show(c, "wasm_gif_domain"));
+    let _ = gui_framework::headless::run(&ctx, screen_raw(), |c| fw.show(c, "wasm_gif_domain"));
     assert_eq!(fw.active_gif_progress(), Some((2, 4)));
     assert!(fw.cancel_active_gif_export(true));
     assert_eq!(fw.active_gif_progress(), None);

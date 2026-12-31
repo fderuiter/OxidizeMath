@@ -34,7 +34,7 @@ fn run_app_frame(app: &mut MathExplorerApp, ctx: &egui::Context, frame: &mut efr
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |c| app.update(c, frame));
+    let _ = gui_framework::headless::run(ctx, raw, |c| c.root_ui(|ui| app.ui(ui, frame)));
 }
 
 fn make_signed_test_graph(revision: u64, num_nodes: usize) -> SharedGraphSnapshot {
@@ -72,16 +72,14 @@ fn test_graph_editor_couples_all_six_tools_in_one_frame() {
     let mut ising = IsingModelTool::default();
     let mut replicator = ReplicatorDynamicsTool::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            editor.show_inside(ui);
-            metrics.show_inside(ui);
-            algo.show_inside(ui);
-            net_prop.show_inside(ui);
-            hh_viz.show_inside(ui);
-            ising.show_inside(ui);
-            replicator.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        editor.show_inside(ui);
+        metrics.show_inside(ui);
+        algo.show_inside(ui);
+        net_prop.show_inside(ui);
+        hh_viz.show_inside(ui);
+        ising.show_inside(ui);
+        replicator.show_inside(ui);
     });
 
     assert_eq!(metrics.node_count(), 5);
@@ -170,13 +168,11 @@ fn test_network_propagation_heterogeneous_r0_and_sir_overlay() {
 
     let mut net_prop = NetworkPropagationTool::default();
     let mut sir = SirTool::default();
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            net_prop.show_inside(ui);
-            net_prop.step_once();
-            net_prop.show_inside(ui);
-            sir.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        net_prop.show_inside(ui);
+        net_prop.step_once();
+        net_prop.show_inside(ui);
+        sir.show_inside(ui);
     });
 
     let (mean_k, var_k, r0_het) = net_prop.degree_moments_and_r0();
@@ -199,12 +195,10 @@ fn test_follow_workspace_graph_opt_out_isolates_pane() {
     let mut ising = IsingModelTool::default();
     let mut replicator = ReplicatorDynamicsTool::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            metrics.show_inside(ui);
-            ising.show_inside(ui);
-            replicator.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        metrics.show_inside(ui);
+        ising.show_inside(ui);
+        replicator.show_inside(ui);
     });
     assert_eq!(metrics.node_count(), 4);
     assert!(ising.follow_workspace_graph());
@@ -217,11 +211,9 @@ fn test_follow_workspace_graph_opt_out_isolates_pane() {
     metrics.follow_workspace_graph = false;
 
     let _ = publish_shared_graph(&ctx, make_signed_test_graph(2, 7));
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            ising.show_inside(ui);
-            metrics.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ising.show_inside(ui);
+        metrics.show_inside(ui);
     });
 
     assert!(!ising.follow_workspace_graph());
@@ -303,13 +295,11 @@ fn test_node_budget_clamps_emit_polite_banners_without_panicking() {
     let mut replicator = ReplicatorDynamicsTool::default();
     let mut ising = IsingModelTool::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            hh_viz.show_inside(ui);
-            net_prop.show_inside(ui);
-            replicator.show_inside(ui);
-            ising.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        hh_viz.show_inside(ui);
+        net_prop.show_inside(ui);
+        replicator.show_inside(ui);
+        ising.show_inside(ui);
     });
 
     assert_eq!(hh_viz.neuron_count(), MAX_HH_NEURON_BUDGET);
@@ -333,13 +323,17 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
     let mut frame = eframe::Frame::_new_kittest();
     let mut app = MathExplorerApp::default();
 
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert!(!app.can_undo());
 
     app.buses
         .workspace_bus
         .set_shared_graph(Some(std::sync::Arc::new(make_signed_test_graph(3, 5))));
-    let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+        c.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     assert!(app.can_undo());
     assert_eq!(
         read_shared_graph(&ctx).map(|g| g.revision),
@@ -348,9 +342,9 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
     );
 
     app.theme = ThemeMode::HighContrast;
-    let _ = ctx.run(egui::RawInput::default(), |c| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
         request_workspace_undo(c);
-        app.update(c, &mut frame);
+        c.root_ui(|ui| app.ui(ui, &mut frame));
     });
     assert!(app.buses.workspace_bus.latest_graph().is_none());
     assert!(read_shared_graph(&ctx).is_none());
@@ -358,11 +352,13 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
     assert!(app.can_redo());
 
     for _ in 0..3 {
-        let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
+        let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
+            c.root_ui(|ui| app.ui(ui, &mut frame))
+        });
     }
-    let _ = ctx.run(egui::RawInput::default(), |c| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |c| {
         request_workspace_redo(c);
-        app.update(c, &mut frame);
+        c.root_ui(|ui| app.ui(ui, &mut frame));
     });
     assert_eq!(app.buses.workspace_bus.graph_revision(), 3);
     assert_eq!(read_shared_graph(&ctx).map(|g| g.revision), Some(3));
@@ -383,10 +379,8 @@ fn test_epidemiology_challenge_lock_isolates_topology_from_workspace_bus() {
         .apply_challenge(Some(CHALLENGE_EPI_HUB_VACCINATION))
         .expect("challenge applies");
 
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            net_prop.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        net_prop.show_inside(ui);
     });
     assert!(
         net_prop.degree_moments_and_r0().0 > 0.0,
@@ -398,10 +392,8 @@ fn test_epidemiology_challenge_lock_isolates_topology_from_workspace_bus() {
     );
 
     net_prop.apply_challenge(None).expect("challenge clears");
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| {
-            net_prop.show_inside(ui);
-        });
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        net_prop.show_inside(ui);
     });
     assert_eq!(net_prop.applied_bus_revision, 4);
 }
@@ -448,16 +440,16 @@ fn test_ising_pinned_rle_and_workspace_graph_coexist_across_url_export() {
     let mut odd_triangle = make_signed_test_graph(7, 3);
     odd_triangle.edges = vec![(0, 1, -1.0), (1, 2, -1.0), (2, 0, -1.0)];
     let _ = publish_shared_graph(&ctx, odd_triangle);
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| ising.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ising.show_inside(ui)
     });
     assert!(ising.is_graph_spin_mode() && ising.frustrated_edge_count() >= 1);
 
     let mut meta = read_pane_sync_meta(&ctx);
     meta.pending_toggle[0] = Some(false);
     write_pane_sync_meta(&ctx, meta);
-    let _ = ctx.run(egui::RawInput::default(), |c| {
-        egui::CentralPanel::default().show(c, |ui| ising.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, egui::RawInput::default(), |ui| {
+        ising.show_inside(ui)
     });
     assert!(!ising.follow_workspace_graph() && ising.is_graph_spin_mode());
 

@@ -15,7 +15,7 @@ use egui_plot::{Legend, Line, Plot};
 
 impl BankrollGrowthTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Parameters");
                 let mut changed = self.render_parameter_sliders(ui);

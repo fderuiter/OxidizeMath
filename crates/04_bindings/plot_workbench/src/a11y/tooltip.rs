@@ -33,7 +33,7 @@ pub fn mark_tooltip_announced(ctx: &Context, widget_id: Id) {
 /// Sets or clears the programmatic pane-focus tooltip suppression guard on `ctx`.
 pub fn set_programmatic_focus_tooltip_suppressed(ctx: &Context, suppressed: bool) {
     ctx.data_mut(|d| {
-        let key = Id::new(SUPPRESS_FOCUS_TOOLTIP_KEY);
+        let key = Id::unique(SUPPRESS_FOCUS_TOOLTIP_KEY);
         if suppressed {
             d.insert_temp(key, true);
         } else {
@@ -44,7 +44,7 @@ pub fn set_programmatic_focus_tooltip_suppressed(ctx: &Context, suppressed: bool
 
 fn is_programmatic_focus_tooltip_suppressed(ctx: &Context) -> bool {
     ctx.data(|d| {
-        d.get_temp::<bool>(Id::new(SUPPRESS_FOCUS_TOOLTIP_KEY))
+        d.get_temp::<bool>(Id::unique(SUPPRESS_FOCUS_TOOLTIP_KEY))
             .unwrap_or(false)
     })
 }
@@ -70,7 +70,7 @@ pub fn is_tooltip_dismissed(ctx: &Context, widget_id: Id) -> bool {
 #[must_use]
 pub fn is_action_announcement_active(ctx: &Context) -> bool {
     ctx.data(|d| {
-        d.get_temp::<bool>(Id::new(ACTION_ANNOUNCED_KEY))
+        d.get_temp::<bool>(Id::unique(ACTION_ANNOUNCED_KEY))
             .unwrap_or(false)
     })
 }
@@ -78,7 +78,7 @@ pub fn is_action_announcement_active(ctx: &Context) -> bool {
 /// Sets or clears the per-frame action-announcement guard on `ctx`.
 pub fn set_action_announcement_active(ctx: &Context, active: bool) {
     ctx.data_mut(|d| {
-        let key = Id::new(ACTION_ANNOUNCED_KEY);
+        let key = Id::unique(ACTION_ANNOUNCED_KEY);
         if active {
             d.insert_temp(key, true);
         } else {
@@ -160,7 +160,7 @@ fn render_widget_tooltip_popup(
     widget_text: WidgetText,
     in_foreground_popup: bool,
 ) {
-    let width = response.ctx.style().spacing.tooltip_width;
+    let width = response.ctx.global_style().spacing.tooltip_width;
     let mut tooltip = Tooltip::for_widget(response).gap(6.0);
     if in_foreground_popup {
         tooltip.popup = tooltip.popup.align(egui::RectAlign::RIGHT_START);
@@ -306,7 +306,7 @@ impl AccessibleTooltipExt for Response {
                 let visual = match widget_text {
                     WidgetText::LayoutJob(_) | WidgetText::Galley(_) => widget_text,
                     _ => {
-                        let style = self.ctx.style();
+                        let style = self.ctx.global_style();
                         let font_id = egui::TextStyle::Body.resolve(&style);
                         let color = style.visuals.text_color();
                         WidgetText::from(crate::latex::parse_prose_with_font(&raw, font_id, color))

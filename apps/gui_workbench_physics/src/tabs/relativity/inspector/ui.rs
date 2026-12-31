@@ -105,7 +105,7 @@ impl ChristoffelInspectorTool {
         parent_ui: &mut egui::Ui,
         eval: Option<&ChristoffelEvaluation>,
     ) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
             if let Some(ev) = eval {
                 self.draw_matrix_comparison_grid(ui, ev, &palette);

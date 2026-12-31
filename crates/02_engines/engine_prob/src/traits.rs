@@ -3,7 +3,7 @@
 
 use crate::error::ProbError;
 use math_rng::OxidizeRng;
-use rand_core::RngCore;
+use rand_core::Rng;
 
 /// Evaluates log-density $\ln f(x)$ (or log-PMF $\ln P(X = k)$) and density $f(x)$.
 pub trait LogDensity<X> {
@@ -28,10 +28,10 @@ pub trait Quantile<X> {
     fn quantile(&self, p: f64) -> Result<X, ProbError>;
 }
 
-/// Deterministic `#![no_std]` sampler accepting any [`RngCore`] or an explicit `u64` seed.
+/// Deterministic `#![no_std]` sampler accepting any [`Rng`] or an explicit `u64` seed.
 pub trait SeededSampler<X> {
     /// Draws a single variate from `rng` with zero heap allocation.
-    fn sample_with_rng<R: RngCore + ?Sized>(&self, rng: &mut R) -> X;
+    fn sample_with_rng<R: Rng + ?Sized>(&self, rng: &mut R) -> X;
 
     /// Draws a single deterministic variate using an explicit [`OxidizeRng`] seed.
     fn sample_seeded(&self, seed: u64) -> X {
@@ -40,7 +40,7 @@ pub trait SeededSampler<X> {
     }
 
     /// Fills `out` in-place with independent draws from `rng` with zero heap allocation.
-    fn sample_slice_into<R: RngCore + ?Sized>(&self, out: &mut [X], rng: &mut R) {
+    fn sample_slice_into<R: Rng + ?Sized>(&self, out: &mut [X], rng: &mut R) {
         for slot in out.iter_mut() {
             *slot = self.sample_with_rng(rng);
         }

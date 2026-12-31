@@ -136,7 +136,7 @@ impl InteractiveTool for PrimeSpiralWidget {
                 |this, ui| this.render_playhead_controls(ui),
                 |this, ui| this.run_transport(ui, false),
             );
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.render_spiral_canvas(ui);
         });
     }
@@ -394,7 +394,7 @@ impl PrimeSpiralWidget {
 
     pub(crate) fn regenerate_texture(&mut self, ctx: &egui::Context) {
         let size = self.grid_size;
-        let theme = crate::app::ThemeMode::from_visuals(&ctx.style().visuals);
+        let theme = crate::app::ThemeMode::from_visuals(&ctx.global_style().visuals);
         self.last_theme = Some(theme);
         Self::populate_ulam_buffers(
             size,
@@ -405,11 +405,7 @@ impl PrimeSpiralWidget {
             &mut self.spiral_grid,
         );
 
-        let image = ColorImage {
-            size: [size, size],
-            pixels: self.pixels_buffer.clone(),
-            ..Default::default()
-        };
+        let image = ColorImage::new([size, size], self.pixels_buffer.clone());
 
         if let Some(texture) = &mut self.texture {
             texture.set(image, TextureOptions::NEAREST);

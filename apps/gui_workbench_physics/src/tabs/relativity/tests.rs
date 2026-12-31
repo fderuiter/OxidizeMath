@@ -43,10 +43,8 @@ fn relativity_tab_renders_both_tools_and_2d_lensing_across_all_three_themes() {
         assert!(tab.select_tool_by_name(tool_id));
         for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
             theme.apply_to_context(&ctx);
-            let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    tab.show_inside(ui, &mut frame);
-                });
+            let _ = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+                tab.show_inside(ui, &mut frame);
             });
         }
     }
@@ -60,8 +58,8 @@ fn relativity_tab_renders_both_tools_and_2d_lensing_across_all_three_themes() {
     ] {
         lens_tool.state.lensing_background = bg;
         lens_tool.lensing_dirty = true;
-        let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| lens_tool.show_inside(ui));
+        let _ = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+            lens_tool.show_inside(ui)
         });
     }
 }
@@ -72,8 +70,8 @@ fn geodesic_playground_camera3d_orbit_vs_slingshot_rotation_lock() {
     let mut tool = GeodesicPlaygroundTool::default();
     let initial_cam = tool.state.camera;
 
-    let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+        tool.show_inside(ui)
     });
 
     let center = egui::pos2(780.0, 320.0);
@@ -82,11 +80,13 @@ fn geodesic_playground_camera3d_orbit_vs_slingshot_rotation_lock() {
         egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Line,
             delta: egui::vec2(0.0, 2.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(test_raw_input(zoom_events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, test_raw_input(zoom_events), |ui| {
+        tool.show_inside(ui)
     });
     assert!((tool.state.camera.zoom - initial_cam.zoom).abs() > 1e-4);
 
@@ -107,8 +107,8 @@ fn geodesic_playground_camera3d_orbit_vs_slingshot_rotation_lock() {
         },
         egui::Event::PointerMoved(egui::pos2(830.0, 355.0)),
     ];
-    let _ = ctx.run(test_raw_input(drag_events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, test_raw_input(drag_events), |ui| {
+        tool.show_inside(ui)
     });
     assert_eq!(tool.state.camera, locked_cam);
 }
@@ -134,10 +134,10 @@ fn geodesic_playground_keyboard_arrow_and_enter_slingshot_launch() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, test_raw_input(Vec::new()), |ctx| {
         assert!(!tool.handle_keyboard_slingshot(ctx, false));
     });
-    let _ = ctx.run(test_raw_input(key_events), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, test_raw_input(key_events), |ctx| {
         assert!(tool.handle_keyboard_slingshot(ctx, true));
     });
     assert!((tool.state.impact_or_momentum - b_before).abs() > 1e-3);
@@ -150,8 +150,8 @@ fn geodesic_playground_accesskit_meter_image_and_canvas_focus() {
     ctx.enable_accesskit();
     let mut tool = GeodesicPlaygroundTool::default();
     tool.state.view_mode = ViewportViewMode::LensingCamera2D;
-    let out = ctx.run(test_raw_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let out = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+        tool.show_inside(ui)
     });
     let ak = out
         .platform_output
@@ -182,11 +182,11 @@ fn geodesic_playground_accesskit_meter_image_and_canvas_focus() {
             modifiers: egui::Modifiers::NONE,
         },
     ];
-    let _ = ctx.run(test_raw_input(click_events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, test_raw_input(click_events), |ui| {
+        tool.show_inside(ui)
     });
-    let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+        tool.show_inside(ui)
     });
     assert!(tool.focused_canvas_id().is_some());
 }
@@ -289,8 +289,8 @@ fn kerr_equatorial_spin_09_surfaces_exact_horizons_frame_dragging_and_isco() {
     assert!((tool.samples[0].metric_norm + 1.0).abs() < 1e-9);
 
     let ctx = egui::Context::default();
-    let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| tool.show_inside(ui));
+    let _ = gui_framework::headless::run_central(&ctx, test_raw_input(Vec::new()), |ui| {
+        tool.show_inside(ui)
     });
 }
 

@@ -102,7 +102,8 @@ pub(super) fn assert_mws_session_rejected(
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| app.update(ctx, &mut frame));
+    let out =
+        gui_framework::headless::run(&ctx, raw, |ctx| ctx.root_ui(|ui| app.ui(ui, &mut frame)));
     assert!(out
         .shapes
         .iter()

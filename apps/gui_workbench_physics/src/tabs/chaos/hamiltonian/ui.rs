@@ -245,7 +245,7 @@ impl HamiltonianChaosLab {
     }
 
     pub(super) fn render_central_workspace(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+        egui::CentralPanel::default().show(parent_ui, |ui| {
             let avail = ui.available_size();
             let wide = avail.x >= 680.0;
             if wide {

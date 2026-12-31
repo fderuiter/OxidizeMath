@@ -440,11 +440,8 @@ impl crate::framework::ToolExporter for LeniaTool {
     fn export_raster_image(&self) -> Option<ColorImage> {
         let w = self.engine.width();
         let h = self.engine.height();
-        (w > 0 && h > 0 && self.pixels.len() == w * h).then(|| ColorImage {
-            size: [w, h],
-            pixels: self.pixels.clone(),
-            ..Default::default()
-        })
+        (w > 0 && h > 0 && self.pixels.len() == w * h)
+            .then(|| ColorImage::new([w, h], self.pixels.clone()))
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {

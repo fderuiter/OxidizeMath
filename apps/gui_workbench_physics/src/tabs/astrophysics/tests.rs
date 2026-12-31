@@ -58,7 +58,7 @@ fn test_type_code_95_to_99_renders_unestablished_badge_without_panic() {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |ctx| tool.show(ctx));
+    let out = gui_framework::headless::run(&ctx, raw, |ctx| tool.show(ctx));
     let ak = out
         .platform_output
         .accesskit_update
@@ -188,7 +188,7 @@ fn test_paczynski_wiita_isco_capture_rosetta_zero_alloc_and_doppler() {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw, |sub| sim.show(sub));
+    let _ = gui_framework::headless::run(&ctx, raw, |sub| sim.show(sub));
 
     let saved = sim.save_state().expect("save BH orbit state");
     let mut restored = GalacticOrbitSimulator::default();

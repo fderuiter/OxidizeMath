@@ -288,7 +288,7 @@ impl ImplicitFormulaUi {
         cfg: &mut VolumetricStudioConfig,
     ) -> bool {
         let bar_changed = self.bar.ui(ui);
-        if !self.bar.is_valid() && !ui.ctx().wants_keyboard_input() {
+        if !self.bar.is_valid() && !ui.ctx().egui_wants_keyboard_input() {
             let normalized = normalize_for_input_bar(&self.bar.raw_text);
             if normalized != self.bar.raw_text {
                 self.bar.set_expression(&normalized);

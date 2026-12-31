@@ -361,8 +361,8 @@ fn test_invalid_share_urls_fail_atomically_and_emit_toast_telemetry_and_assertiv
         assert!(*is_err);
         assert!(toast_msg.contains("Invalid shared simulation link ignored"));
 
-        let aria_msg =
-            ctx.data_mut(|d| d.remove_temp::<String>(egui::Id::new("aria_live_assertive_message")));
+        let aria_msg = ctx
+            .data_mut(|d| d.remove_temp::<String>(egui::Id::unique("aria_live_assertive_message")));
         assert!(
             aria_msg
                 .as_deref()
@@ -488,7 +488,7 @@ fn test_sample_size_overflow_share_link_emits_warning_toast_and_updates_without_
     assert!(*is_err);
     assert!(toast_msg.contains("Invalid shared simulation link ignored"));
 
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        eframe::App::update(&mut app, ctx, &mut frame);
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| eframe::App::ui(&mut app, ui, &mut frame));
     });
 }

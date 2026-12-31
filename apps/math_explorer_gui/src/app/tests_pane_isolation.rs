@@ -13,7 +13,7 @@ fn run_screen_events(ctx: &egui::Context, app: &mut MathExplorerApp, events: Vec
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input, |c| app.update(c, &mut frame));
+    let _ = gui_framework::headless::run(ctx, input, |c| c.root_ui(|ui| app.ui(ui, &mut frame)));
 }
 
 fn pane_tool_state(app: &mut MathExplorerApp, pane: usize) -> String {
@@ -180,7 +180,7 @@ fn test_quad_pane_contexts_inherit_active_theme_palette() {
     for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
         app.theme = mode;
         run_screen_events(&ctx, &mut app, Vec::new());
-        let root_visuals = &ctx.style().visuals;
+        let root_visuals = &ctx.global_style().visuals;
         assert_eq!(
             ThemeMode::from_visuals(root_visuals),
             mode,

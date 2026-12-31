@@ -188,8 +188,8 @@ impl FractalRunner {
             shared_style,
             latest_generation,
             active: FractalRenderRequest {
-                width: seed_img.size[0],
-                height: seed_img.size[1],
+                width: seed_img.width(),
+                height: seed_img.height(),
                 ..initial
             },
             active_formula: formula,
@@ -198,7 +198,7 @@ impl FractalRunner {
             next_sample_y: 0,
             next_sample_x: 0,
             completed_stride: 1,
-            buffer: Arc::new(RwLock::new(seed_img.pixels)),
+            buffer: Arc::new(RwLock::new(seed_img.pixels().to_vec())),
         }
     }
 

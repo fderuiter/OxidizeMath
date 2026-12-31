@@ -20,18 +20,18 @@ fn sync_history_button_min_size(ctx: &egui::Context) -> egui::Vec2 {
     });
     if saw_touch {
         ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::new("INPUT_MODE"), InputMode::Touch);
-            d.insert_temp(egui::Id::new("INPUT_MODE_TOUCH"), true);
+            d.insert_temp(egui::Id::unique("INPUT_MODE"), InputMode::Touch);
+            d.insert_temp(egui::Id::unique("INPUT_MODE_TOUCH"), true);
         });
     } else if saw_mouse_move {
         ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::new("INPUT_MODE"), InputMode::Mouse);
-            d.insert_temp(egui::Id::new("INPUT_MODE_TOUCH"), false);
+            d.insert_temp(egui::Id::unique("INPUT_MODE"), InputMode::Mouse);
+            d.insert_temp(egui::Id::unique("INPUT_MODE_TOUCH"), false);
         });
     }
     let touch_mode = ctx.data(|d| {
-        d.get_temp::<InputMode>(egui::Id::new("INPUT_MODE")) == Some(InputMode::Touch)
-            || d.get_temp::<bool>(egui::Id::new("INPUT_MODE_TOUCH"))
+        d.get_temp::<InputMode>(egui::Id::unique("INPUT_MODE")) == Some(InputMode::Touch)
+            || d.get_temp::<bool>(egui::Id::unique("INPUT_MODE_TOUCH"))
                 .unwrap_or(false)
     });
     if touch_mode {
@@ -116,7 +116,7 @@ pub(in crate::framework) fn render_starter_gallery_toggle(
         fw.show_starter_gallery = !fw.show_starter_gallery;
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new("SHOW_STARTER_GALLERY"),
+                egui::Id::unique("SHOW_STARTER_GALLERY"),
                 fw.show_starter_gallery,
             );
         });

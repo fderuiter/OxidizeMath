@@ -9,7 +9,7 @@ use crate::fourier_kernels::{
 use crate::fourier_stepper::{SemiImplicitFourierStepper, check_non_neg, check_radix2_min4};
 use crate::spde_noise::{try_inject_additive_noise_1d, try_inject_additive_noise_2d};
 use math_memory::{ByteArena, SolverWorkspace};
-use rand_core::RngCore;
+use rand_core::Rng;
 
 impl SemiImplicitFourierStepper {
     /// Fallibly advances the 1D Kardar-Parisi-Zhang (KPZ) SPDE
@@ -17,7 +17,7 @@ impl SemiImplicitFourierStepper {
     /// with 2/3-rule dealiasing.
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn try_step_kpz_1d<R: RngCore + ?Sized>(
+    pub fn try_step_kpz_1d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         nu: f64,
@@ -84,7 +84,7 @@ impl SemiImplicitFourierStepper {
     /// Advances the 1D Kardar-Parisi-Zhang (KPZ) SPDE with 2/3-rule dealiasing; prefer [`Self::try_step_kpz_1d`].
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn step_kpz_1d<R: RngCore + ?Sized>(
+    pub fn step_kpz_1d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         nu: f64,
@@ -103,7 +103,7 @@ impl SemiImplicitFourierStepper {
     /// on a radix-2 `width x height` periodic grid with 2/3-rule dealiasing.
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn try_step_kpz_2d<R: RngCore + ?Sized>(
+    pub fn try_step_kpz_2d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         width: usize,
@@ -196,7 +196,7 @@ impl SemiImplicitFourierStepper {
     /// Advances the 2D Kardar-Parisi-Zhang (KPZ) SPDE on a radix-2 `width x height` grid; prefer [`Self::try_step_kpz_2d`].
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn step_kpz_2d<R: RngCore + ?Sized>(
+    pub fn step_kpz_2d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         width: usize,
@@ -224,7 +224,7 @@ impl SemiImplicitFourierStepper {
 
     /// Fallibly advances the 1D linear Edwards-Wilkinson SPDE $\partial_t h = \nu \partial_{xx} h + \eta$.
     #[verified_engine::verified]
-    pub fn try_step_edwards_wilkinson_1d<R: RngCore + ?Sized>(
+    pub fn try_step_edwards_wilkinson_1d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         nu: f64,
@@ -238,7 +238,7 @@ impl SemiImplicitFourierStepper {
 
     /// Advances the 1D linear Edwards-Wilkinson SPDE $\partial_t h = \nu \partial_{xx} h + \eta$; prefer [`Self::try_step_edwards_wilkinson_1d`].
     #[verified_engine::verified]
-    pub fn step_edwards_wilkinson_1d<R: RngCore + ?Sized>(
+    pub fn step_edwards_wilkinson_1d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         nu: f64,
@@ -254,7 +254,7 @@ impl SemiImplicitFourierStepper {
     /// Fallibly advances the 2D linear Edwards-Wilkinson SPDE $\partial_t h = \nu \nabla^2 h + \eta$.
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn try_step_edwards_wilkinson_2d<R: RngCore + ?Sized>(
+    pub fn try_step_edwards_wilkinson_2d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         width: usize,
@@ -281,7 +281,7 @@ impl SemiImplicitFourierStepper {
     /// Advances the 2D linear Edwards-Wilkinson SPDE $\partial_t h = \nu \nabla^2 h + \eta$; prefer [`Self::try_step_edwards_wilkinson_2d`].
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
-    pub fn step_edwards_wilkinson_2d<R: RngCore + ?Sized>(
+    pub fn step_edwards_wilkinson_2d<R: Rng + ?Sized>(
         &self,
         h: &mut [f64],
         width: usize,

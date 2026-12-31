@@ -61,7 +61,7 @@ fn run_export_frame(fw: &mut SimulationFramework, format: ExportFormat) {
         )),
         ..Default::default()
     };
-    let _ = ctx.run(raw_input.clone(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, raw_input.clone(), |ctx| {
         egui_plot::clear_last_plot_datasets(ctx);
         fw.export.show_modal = true;
         fw.queue_export(format);
@@ -74,7 +74,7 @@ fn run_export_frame(fw: &mut SimulationFramework, format: ExportFormat) {
             }
             #[cfg(not(target_arch = "wasm32"))]
             std::thread::sleep(std::time::Duration::from_millis(10));
-            let _ = ctx.run(raw_input.clone(), |ctx| {
+            let _ = gui_framework::headless::run(&ctx, raw_input.clone(), |ctx| {
                 fw.show(ctx, "adapter_export_test");
             });
         }

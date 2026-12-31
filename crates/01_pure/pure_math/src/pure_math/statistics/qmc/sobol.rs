@@ -3,7 +3,7 @@
 use crate::pure_math::statistics::monte_carlo::MonteCarloError;
 use math_rng::{MAX_SOBOL_DIM, SobolView, fill_cranley_patterson_shifts};
 use oxidize_core::rng::OxidizeRng;
-use rand::RngCore;
+use rand::Rng;
 
 /// Preallocated 64D 53-bit Joe-Kuo Sobol low-discrepancy generator backed by [`math_rng::SobolView`].
 ///

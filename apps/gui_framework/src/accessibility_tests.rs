@@ -76,16 +76,15 @@ fn test_accessible_hover_text_zero_conversion_on_inactive_frame() {
     ));
     clear_test_announcements();
 
-    let _ = ctx.run(
+    let _ = crate::headless::run_central(
+        &ctx,
         egui::RawInput {
             screen_rect,
             ..Default::default()
         },
-        |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.button("Action")
-                    .accessible_hover_text(CountingWidgetText("Helpful guidance", &conversions));
-            });
+        |ui| {
+            ui.button("Action")
+                .accessible_hover_text(CountingWidgetText("Helpful guidance", &conversions));
         },
     );
     assert_eq!(
@@ -111,13 +110,11 @@ fn run_action_frame(
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui
-                .button("Action")
-                .accessible_hover_text("Helpful guidance");
-            out = (resp.id, resp.has_focus());
-        });
+    let _ = crate::headless::run_central(ctx, input, |ui| {
+        let resp = ui
+            .button("Action")
+            .accessible_hover_text("Helpful guidance");
+        out = (resp.id, resp.has_focus());
     });
     out
 }
@@ -203,13 +200,11 @@ fn run_hover_button_frame(
     events: Vec<egui::Event>,
 ) -> egui::Response {
     let mut out = None;
-    let _ = ctx.run(raw_frame_input(hover_pos, events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let resp = ui
-                .button("Action")
-                .accessible_hover_text("Helpful guidance");
-            out = Some(resp);
-        });
+    let _ = crate::headless::run_central(ctx, raw_frame_input(hover_pos, events), |ui| {
+        let resp = ui
+            .button("Action")
+            .accessible_hover_text("Helpful guidance");
+        out = Some(resp);
     });
     out.expect("button rendered")
 }
@@ -266,12 +261,10 @@ fn test_accessible_theory_hover_zero_inactive_and_120_frame_phonetic_speech() {
 
     let mut btn_id = egui::Id::NULL;
     let mut btn_center = egui::Pos2::ZERO;
-    let _ = ctx.run(raw_frame_input(None, Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let r = ui.button("Heat PDE").accessible_theory_hover(&theory);
-            btn_id = r.id;
-            btn_center = r.rect.center();
-        });
+    let _ = crate::headless::run_central(&ctx, raw_frame_input(None, Vec::new()), |ui| {
+        let r = ui.button("Heat PDE").accessible_theory_hover(&theory);
+        btn_id = r.id;
+        btn_center = r.rect.center();
     });
     assert_eq!(visual_calls.load(Ordering::SeqCst), 0);
     assert_eq!(phonetic_calls.load(Ordering::SeqCst), 0);
@@ -280,11 +273,13 @@ fn test_accessible_theory_hover_zero_inactive_and_120_frame_phonetic_speech() {
     ctx.memory_mut(|m| m.request_focus(btn_id));
     let mut last_out = egui::FullOutput::default();
     for _ in 0..120 {
-        last_out = ctx.run(raw_frame_input(Some(btn_center), Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        last_out = crate::headless::run_central(
+            &ctx,
+            raw_frame_input(Some(btn_center), Vec::new()),
+            |ui| {
                 ui.button("Heat PDE").accessible_theory_hover(&theory);
-            });
-        });
+            },
+        );
     }
     assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, btn_id));
     let has_visual_popup = last_out
@@ -315,23 +310,20 @@ fn test_disabled_control_hover_shows_popup_and_speaks_once() {
     clear_test_announcements();
     let mut btn_id = egui::Id::NULL;
     let mut center = egui::Pos2::ZERO;
-    let _ = ctx.run(raw_frame_input(None, Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let r = ui
-                .add_enabled(false, egui::Button::new("Log Fit"))
-                .accessible_hover_text("Requires positive Y values");
-            btn_id = r.id;
-            center = r.rect.center();
-        });
+    let _ = crate::headless::run_central(&ctx, raw_frame_input(None, Vec::new()), |ui| {
+        let r = ui
+            .add_enabled(false, egui::Button::new("Log Fit"))
+            .accessible_hover_text("Requires positive Y values");
+        btn_id = r.id;
+        center = r.rect.center();
     });
 
     for _ in 0..15 {
-        let _ = ctx.run(raw_frame_input(Some(center), Vec::new()), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ =
+            crate::headless::run_central(&ctx, raw_frame_input(Some(center), Vec::new()), |ui| {
                 ui.add_enabled(false, egui::Button::new("Log Fit"))
                     .accessible_hover_text("Requires positive Y values");
             });
-        });
     }
     assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, btn_id));
     assert_eq!(

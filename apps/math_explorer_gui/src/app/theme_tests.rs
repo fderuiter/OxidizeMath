@@ -16,6 +16,9 @@ impl Storage for TestStorage {
     fn set_string(&mut self, key: &str, value: String) {
         self.entries.insert(key.to_string(), value);
     }
+    fn remove_string(&mut self, key: &str) {
+        self.entries.remove(key);
+    }
     fn flush(&mut self) {
         self.flushes += 1;
     }
@@ -108,12 +111,14 @@ fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
     let mut storage = TestStorage::default();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| app.update(ctx, &mut frame));
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|ui| app.ui(ui, &mut frame))
+    });
     let saved_theme =
         |s: &TestStorage| extract_explicit_theme_from_json(&s.get_string(eframe::APP_KEY).unwrap());
 
     app.theme = ThemeMode::Light;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut mgr = std::mem::take(&mut app.session_manager);
         mgr.track_frame_changes(ctx, &app);
         app.session_manager = mgr;
@@ -125,7 +130,7 @@ fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
     );
 
     app.split_ratio = 0.62;
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+    let _ = gui_framework::headless::run(&ctx, egui::RawInput::default(), |ctx| {
         let mut mgr = std::mem::take(&mut app.session_manager);
         mgr.track_frame_changes(ctx, &app);
         app.session_manager = mgr;
@@ -153,7 +158,10 @@ fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
     app.session_manager = mgr;
     sync_theme_with_storage(&mut app, &ctx, Some(&mut storage));
     assert_eq!(saved_theme(&storage), Some(ThemeMode::HighContrast));
-    assert_eq!(ctx.style().visuals, ThemeMode::HighContrast.visuals());
+    assert_eq!(
+        ctx.global_style().visuals,
+        ThemeMode::HighContrast.visuals()
+    );
 }
 
 #[cfg(not(target_arch = "wasm32"))]
