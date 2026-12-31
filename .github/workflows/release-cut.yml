@@ -32,18 +32,38 @@ jobs:
     if: ${{ inputs.mode == 'prepare-pr' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions: { contents: write, pull-requests: write }
+    permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
+      - name: Validate GitHub App credentials
+        shell: bash
+        env:
+          RELEASE_CUT_APP_ID: ${{ vars.RELEASE_CUT_APP_ID }}
+          RELEASE_CUT_APP_PRIVATE_KEY: ${{ secrets.RELEASE_CUT_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "${RELEASE_CUT_APP_ID:-}" ] || [ -z "${RELEASE_CUT_APP_PRIVATE_KEY:-}" ]; then
+            echo "Error: Release Cut requires vars.RELEASE_CUT_APP_ID and secrets.RELEASE_CUT_APP_PRIVATE_KEY (refusing to fall back to GITHUB_TOKEN)." >&2
+            exit 1
+          fi
+      - name: Mint Release Cut GitHub App token
+        id: release-app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_CUT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_CUT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
       - name: Prepare Release Version-Bump PR
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.release-app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.release-app-token.outputs.token }}
           GIT_REF: ${{ github.ref }}
           RELEASE_MODE: prepare-pr
           RELEASE_VERSION: ${{ inputs.version }}
@@ -55,18 +75,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: { name: release }
-    permissions: { contents: write }
+    permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
+      - name: Validate GitHub App credentials
+        shell: bash
+        env:
+          RELEASE_CUT_APP_ID: ${{ vars.RELEASE_CUT_APP_ID }}
+          RELEASE_CUT_APP_PRIVATE_KEY: ${{ secrets.RELEASE_CUT_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "${RELEASE_CUT_APP_ID:-}" ] || [ -z "${RELEASE_CUT_APP_PRIVATE_KEY:-}" ]; then
+            echo "Error: Release Cut requires vars.RELEASE_CUT_APP_ID and secrets.RELEASE_CUT_APP_PRIVATE_KEY (refusing to fall back to GITHUB_TOKEN)." >&2
+            exit 1
+          fi
+      - name: Mint Release Cut GitHub App token
+        id: release-app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_CUT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_CUT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with: { cache-scope: linux-dev, cache-profile: dev, cache-restore-only: "true" }
       - name: Verify Parity and Push Release Tag
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.release-app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.release-app-token.outputs.token }}
           GIT_REF: ${{ github.ref }}
           RELEASE_MODE: tag-release
           RELEASE_VERSION: ${{ inputs.version }}
