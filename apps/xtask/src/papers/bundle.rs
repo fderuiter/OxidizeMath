@@ -451,9 +451,10 @@ mod tests {
 
         assert!(stage_bundle_certificate(&out_dir, Some(&tmp.join("missing.json"))).is_err());
         assert!(stage_bundle_certificate(&out_dir, Some(Path::new("-bad.json"))).is_err());
+        let invalid_err = stage_bundle_certificate(&out_dir, Some(&invalid_cert)).unwrap_err();
         assert!(
-            stage_bundle_certificate(&out_dir, Some(&invalid_cert)).is_err(),
-            "malformed/incomplete certificate JSON must be rejected"
+            invalid_err.contains("Certificate verification failed"),
+            "malformed cert must fail verification, got: {invalid_err}"
         );
         assert!(!out_dir.join("Verification_Certificate.json").exists());
 
@@ -471,9 +472,10 @@ mod tests {
             ),
         )
         .unwrap();
+        let tampered_err = stage_bundle_certificate(&out_dir, Some(&tampered_cert)).unwrap_err();
         assert!(
-            stage_bundle_certificate(&out_dir, Some(&tampered_cert)).is_err(),
-            "tampered Ed25519 certificate must be rejected"
+            tampered_err.contains("Certificate verification failed"),
+            "tampered cert must fail verification, got: {tampered_err}"
         );
         assert!(!out_dir.join("Verification_Certificate.json").exists());
 
