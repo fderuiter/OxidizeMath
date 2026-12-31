@@ -7,11 +7,18 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 ///
 /// Mutations (`record_node`, `record_edge`) reclaim any populated CSR buffers back into
 /// `staging` via `ready.take()` and append zero placeholders in amortized $O(1)$ time.
-/// The first read (`get_or_populate`) populates the pre-sized slices in place with zero
-/// heap allocations and publishes them in `ready` for lock-free subsequent reads.
+/// On platforms such as macOS where `std::sync::Mutex` lazily heap-allocates its OS lock
+/// on first acquisition, `staging` is eagerly primed once during mutation (or unread
+/// `clone`) so the first read (`get_or_populate`) populates the pre-sized slices in place
+/// with strictly zero heap allocations and publishes them in `ready` for lock-free reads.
 pub(super) struct LazyCsrCache {
     staging: Mutex<Option<(Vec<usize>, Vec<usize>)>>,
     ready: OnceLock<(Vec<usize>, Vec<usize>)>,
+    staging_primed: bool,
+}
+
+fn prime_mutex<T>(mutex: &Mutex<T>) {
+    drop(mutex.lock().unwrap_or_else(PoisonError::into_inner));
 }
 
 impl LazyCsrCache {
@@ -21,10 +28,15 @@ impl LazyCsrCache {
         Self {
             staging: Mutex::new(Some((Vec::new(), Vec::new()))),
             ready: OnceLock::new(),
+            staging_primed: false,
         }
     }
 
     fn staging_mut(&mut self) -> &mut (Vec<usize>, Vec<usize>) {
+        if !self.staging_primed {
+            prime_mutex(&self.staging);
+            self.staging_primed = true;
+        }
         let slot = self
             .staging
             .get_mut()
@@ -56,6 +68,9 @@ impl LazyCsrCache {
     /// Returns cached `(row_ptr, col_ind)` slices, populating them in place on first read.
     #[verified_engine::verified]
     pub(super) fn get_or_populate(&self, adj: &[Vec<(usize, usize)>]) -> (&[usize], &[usize]) {
+        if adj.is_empty() {
+            return (&[0usize][..], &[]);
+        }
         let (row_ptr, col_ind) = self.ready.get_or_init(|| {
             let mut guard = self.staging.lock().unwrap_or_else(PoisonError::into_inner);
             let (mut row_ptr, mut col_ind) = guard.take().unwrap_or_default();
@@ -94,6 +109,7 @@ impl Clone for LazyCsrCache {
             return Self {
                 staging: Mutex::new(None),
                 ready: cloned_ready,
+                staging_primed: false,
             };
         }
         let cloned_staging = {
@@ -101,9 +117,15 @@ impl Clone for LazyCsrCache {
             guard.clone()
         };
         if let Some(staging) = cloned_staging {
+            let needs_prime = !staging.0.is_empty();
+            let mutex = Mutex::new(Some(staging));
+            if needs_prime {
+                prime_mutex(&mutex);
+            }
             Self {
-                staging: Mutex::new(Some(staging)),
+                staging: mutex,
                 ready: OnceLock::new(),
+                staging_primed: needs_prime,
             }
         } else {
             let cloned_ready = OnceLock::new();
@@ -111,6 +133,7 @@ impl Clone for LazyCsrCache {
             Self {
                 staging: Mutex::new(None),
                 ready: cloned_ready,
+                staging_primed: false,
             }
         }
     }
