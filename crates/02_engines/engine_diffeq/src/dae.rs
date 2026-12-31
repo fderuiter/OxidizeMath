@@ -60,6 +60,8 @@ pub struct DaeSolver<T> {
     max_iters: usize,
     last_dt: T,
     initialized: bool,
+    #[cfg_attr(feature = "serde", serde(default))]
+    slope_initialized: bool,
 }
 
 impl<T: Scalar> DaeSolver<T> {
@@ -83,6 +85,7 @@ impl<T: Scalar> DaeSolver<T> {
             max_iters: max_iters.max(1),
             last_dt: T::ZERO,
             initialized: false,
+            slope_initialized: false,
         })
     }
 
@@ -110,6 +113,7 @@ impl<T: Scalar> DaeSolver<T> {
         self.order = 1;
         self.last_dt = T::ZERO;
         self.initialized = false;
+        self.slope_initialized = false;
     }
 
     /// Projects `y` onto the index-1 algebraic manifold $f_{\text{alg}}(t_0, y) = 0$ while holding
@@ -242,6 +246,7 @@ impl<T: Scalar> DaeSolver<T> {
         self.order = 1;
         self.last_dt = dt;
         self.initialized = true;
+        self.slope_initialized = false;
         Ok(())
     }
 
@@ -354,10 +359,12 @@ impl<T: Scalar> DaeSolver<T> {
             self.max_iters,
             &mut newton_ws,
         )?;
+        let had_slope = self.slope_initialized;
         nordsieck_commit_step(
             &mut self.initialized,
             &mut self.order,
             self.max_order,
+            had_slope,
             &mut self.last_dt,
             d,
             req,
@@ -371,7 +378,12 @@ impl<T: Scalar> DaeSolver<T> {
             history,
             y,
         );
-        let error_norm = scaled_rms_norm(&y[..d], corr, self.rtol, self.atol);
+        self.slope_initialized = true;
+        let error_norm = if had_slope {
+            scaled_rms_norm(&y[..d], corr, self.rtol, self.atol)
+        } else {
+            T::ZERO
+        };
         Ok(StepOutcome {
             dt_used: dt,
             dt_next: dt,
