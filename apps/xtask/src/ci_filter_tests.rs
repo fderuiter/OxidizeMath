@@ -1,5 +1,6 @@
 use crate::ci_matrix::{ScopedChangeFlags, evaluate_changed_paths};
 use crate::staged::parse_workspace_members;
+use std::collections::{BTreeSet, VecDeque};
 use std::fs;
 use std::path::Path;
 use workspace_manifest::discover_gui_crates_std;
@@ -250,6 +251,106 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool, bool, bool, bool, bool)] = &[
         false,
         false,
     ),
+    (
+        ".github/actions/ci-binary-cache/action.yml",
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+    ),
+    (
+        ".github/actions/ci-binary-cache/checksums.sha256",
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+    ),
+    ("biome.json", false, true, true, false, false, false),
+    (
+        "scripts/ci/lint_wasm_sdk_js.sh",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/install_pinned_binary.sh",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/install_brotli_cli.sh",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/brotli_cli.py",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/pip_install_locked.sh",
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/requirements-brotli.txt",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/requirements-playwright.txt",
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/requirements-wheel.txt",
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+    ),
+    (
+        "scripts/ci/requirements-lint.txt",
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+    ),
 ];
 
 pub(super) fn assert_scoped_triggers_and_skips() {
@@ -314,6 +415,77 @@ fn test_agents_md_scoped_trigger_parity() {
         assert!(
             agents_md.contains(expected_doc_token),
             "AGENTS.md missing scoped trigger note: {expected_doc_token}"
+        );
+    }
+}
+
+const EXCLUDED_SHARED_CI_SCRIPTS: &[&str] = &["scripts/ci/prune_cargo_target.sh"];
+
+fn collect_workflow_tooling_refs(ws_root: &Path, workflow_rel: &str) -> BTreeSet<String> {
+    let mut visited = BTreeSet::new();
+    let mut queue = VecDeque::from([workflow_rel.to_string()]);
+    let mut refs = BTreeSet::new();
+    while let Some(rel) = queue.pop_front() {
+        if !visited.insert(rel.clone()) {
+            continue;
+        }
+        let body = fs::read_to_string(ws_root.join(&rel))
+            .unwrap_or_else(|e| panic!("failed to read {rel}: {e}"));
+        for raw in body.split(|c: char| {
+            c.is_whitespace() || matches!(c, '\'' | '"' | ',' | '(' | ')' | '{' | '}' | '[' | ']')
+        }) {
+            let token = raw.trim_end_matches(['.', ':', ';']);
+            if token == "biome" || token == "biome.json" {
+                refs.insert("biome.json".to_string());
+                continue;
+            }
+            let norm = token.strip_prefix("./").unwrap_or(token);
+            if norm.starts_with("scripts/ci/") && !EXCLUDED_SHARED_CI_SCRIPTS.contains(&norm) {
+                refs.insert(norm.to_string());
+            } else if let Some(rest) = norm.strip_prefix(".github/actions/") {
+                let target = if rest.contains('/') {
+                    norm.to_string()
+                } else {
+                    format!("{norm}/action.yml")
+                };
+                if target.ends_with("/action.yml") {
+                    queue.push_back(target.clone());
+                }
+                refs.insert(target);
+            }
+        }
+    }
+    refs
+}
+
+#[test]
+fn test_wasm_and_bindings_workflow_tooling_parity() {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let wasm_refs = collect_workflow_tooling_refs(&ws_root, ".github/workflows/ci-wasm.yml");
+    assert!(
+        wasm_refs.contains(".github/actions/ci-binary-cache/checksums.sha256")
+            && wasm_refs.contains("scripts/ci/pip_install_locked.sh")
+            && wasm_refs.contains("biome.json"),
+        "expected ci-wasm.yml tooling refs to include binary cache, pip installer, and biome.json"
+    );
+    for path in &wasm_refs {
+        assert!(
+            evaluate_changed_paths(&[path.as_str()]).wasm_changed,
+            "ci-wasm.yml tooling path {path} must trigger wasm_changed"
+        );
+    }
+
+    let bindings_refs = collect_workflow_tooling_refs(&ws_root, ".github/workflows/bindings.yml");
+    assert!(
+        bindings_refs.contains("scripts/ci/pip_install_locked.sh")
+            && bindings_refs.contains("scripts/ci/requirements-wheel.txt")
+            && bindings_refs.contains("scripts/ci/requirements-lint.txt"),
+        "expected bindings.yml tooling refs to include pip installer and requirements files"
+    );
+    for path in &bindings_refs {
+        assert!(
+            evaluate_changed_paths(&[path.as_str()]).bindings_changed,
+            "bindings.yml tooling path {path} must trigger bindings_changed"
         );
     }
 }
