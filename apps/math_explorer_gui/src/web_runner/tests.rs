@@ -10,11 +10,11 @@ use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::wasm_bindgen_test;
 use web_sys::{Event, HtmlCanvasElement, HtmlInputElement};
 
-fn set_prop(obj: &js_sys::Object, key: &str, val: &JsValue) {
+pub(super) fn set_prop(obj: &js_sys::Object, key: &str, val: &JsValue) {
     let _ = js_sys::Reflect::set(obj.as_ref(), &key.into(), val);
 }
 
-fn construct_event(ctor_name: &str, event_type: &str, init: &js_sys::Object) -> Event {
+pub(super) fn construct_event(ctor_name: &str, event_type: &str, init: &js_sys::Object) -> Event {
     let win = web_sys::window().expect("window");
     let ctor: js_sys::Function = js_sys::Reflect::get(win.as_ref(), &ctor_name.into())
         .expect("event constructor")
@@ -66,7 +66,7 @@ fn make_paste_event(text: &str) -> Event {
     construct_event("ClipboardEvent", "paste", init.unchecked_ref())
 }
 
-async fn sleep_ms(ms: i32) {
+pub(super) async fn sleep_ms(ms: i32) {
     let promise = js_sys::Promise::new(&mut |resolve, _| {
         if let Some(win) = web_sys::window() {
             let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
@@ -75,7 +75,7 @@ async fn sleep_ms(ms: i32) {
     let _ = JsFuture::from(promise).await;
 }
 
-async fn start_test_runner() -> (WebRunner, HtmlCanvasElement, HtmlInputElement) {
+pub(super) async fn start_test_runner() -> (WebRunner, HtmlCanvasElement, HtmlInputElement) {
     let window = web_sys::window().expect("window");
     let doc = window.document().expect("document");
     let body = doc.body().expect("body");
@@ -104,7 +104,7 @@ async fn start_test_runner() -> (WebRunner, HtmlCanvasElement, HtmlInputElement)
     (runner, canvas, input)
 }
 
-fn drain_events(runner: &WebRunner) -> Vec<egui::Event> {
+pub(super) fn drain_events(runner: &WebRunner) -> Vec<egui::Event> {
     let mut guard = runner.core.borrow_mut();
     let core = guard.as_mut().expect("RunnerCore must exist");
     std::mem::take(&mut core.input.raw.events)

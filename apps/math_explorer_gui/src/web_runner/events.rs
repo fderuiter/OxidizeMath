@@ -95,7 +95,7 @@ pub(crate) fn install_dom_listeners(
     core: &Rc<RefCell<Option<RunnerCore>>>,
 ) -> Result<Vec<ListenerHandle>, JsValue> {
     let mut handles = Vec::with_capacity(20);
-    install_pointer_and_wheel_listeners(canvas, core, &mut handles)?;
+    install_pointer_and_wheel_listeners(window, canvas, core, &mut handles)?;
     install_touch_listeners(canvas, core, &mut handles)?;
     install_clipboard_listeners(window, core, &mut handles)?;
     install_window_lifecycle_listeners(window, canvas, core, &mut handles)?;
@@ -109,13 +109,23 @@ fn push_pointer_moved(
 ) {
     if let Ok(mut guard) = core.try_borrow_mut() {
         if let Some(runner) = guard.as_mut() {
+            let on_canvas = ev
+                .target()
+                .is_some_and(|t| js_sys::Object::is(t.as_ref(), canvas.as_ref()));
+            if !on_canvas && !runner.input.any_mouse_button_down() {
+                return;
+            }
             let pos = pos_from_client(
                 canvas,
                 f64::from(ev.client_x()),
                 f64::from(ev.client_y()),
                 runner.egui_ctx.zoom_factor(),
             );
-            runner.input.set_modifiers(modifiers_from_mouse(ev));
+            let modifiers = modifiers_from_mouse(ev);
+            runner.input.set_modifiers(modifiers);
+            runner
+                .input
+                .reconcile_mouse_buttons(pos, ev.buttons(), modifiers);
             runner.input.raw.events.push(egui::Event::PointerMoved(pos));
             runner.request_repaint();
         }
@@ -123,13 +133,14 @@ fn push_pointer_moved(
 }
 
 fn install_pointer_and_wheel_listeners(
+    window: &Window,
     canvas: &HtmlCanvasElement,
     core: &Rc<RefCell<Option<RunnerCore>>>,
     handles: &mut Vec<ListenerHandle>,
 ) -> Result<(), JsValue> {
     let target: EventTarget = canvas.clone().into();
-    let canvas_down = canvas.clone();
-    let core_down = Rc::clone(core);
+    let win_target: EventTarget = window.clone().into();
+    let (canvas_down, core_down) = (canvas.clone(), Rc::clone(core));
     handles.push(add_listener(
         &target,
         "mousedown",
@@ -141,18 +152,20 @@ fn install_pointer_and_wheel_listeners(
         },
     )?);
 
-    let canvas_up = canvas.clone();
-    let core_up = Rc::clone(core);
-    handles.push(add_listener(&target, "mouseup", move |ev: MouseEvent| {
-        if let Some(btn) = pointer_button_from_dom(ev.button()) {
-            push_pointer_button(&core_up, &canvas_up, &ev, btn, false);
-        }
-    })?);
-
-    let canvas_move = canvas.clone();
-    let core_move = Rc::clone(core);
+    let (canvas_up, core_up) = (canvas.clone(), Rc::clone(core));
     handles.push(add_listener(
-        &target,
+        &win_target,
+        "mouseup",
+        move |ev: MouseEvent| {
+            if let Some(btn) = pointer_button_from_dom(ev.button()) {
+                push_pointer_button(&core_up, &canvas_up, &ev, btn, false);
+            }
+        },
+    )?);
+
+    let (canvas_move, core_move) = (canvas.clone(), Rc::clone(core));
+    handles.push(add_listener(
+        &win_target,
         "mousemove",
         move |ev: MouseEvent| push_pointer_moved(&core_move, &canvas_move, &ev),
     )?);
@@ -196,14 +209,12 @@ fn push_pointer_button(
                 runner.egui_ctx.zoom_factor(),
             );
             let modifiers = modifiers_from_mouse(ev);
-            runner.input.set_modifiers(modifiers);
-            runner.input.raw.events.push(egui::Event::PointerButton {
-                pos,
-                button,
-                pressed,
-                modifiers,
-            });
-            runner.request_repaint();
+            if runner
+                .input
+                .record_mouse_button(pos, button, pressed, modifiers)
+            {
+                runner.request_repaint();
+            }
         }
     }
 }

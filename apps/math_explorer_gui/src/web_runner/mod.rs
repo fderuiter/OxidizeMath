@@ -16,6 +16,8 @@ mod a11y_dom_wasm_tests;
 mod events;
 mod input;
 mod painter;
+#[cfg(all(test, target_arch = "wasm32"))]
+mod pointer_clipboard_wasm_tests;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -436,10 +438,7 @@ fn apply_cursor_icon(canvas: &HtmlCanvasElement, icon: egui::CursorIcon) {
 }
 
 fn copy_text_to_clipboard(text: &str) {
-    if let Some(win) = web_sys::window() {
-        let clipboard = win.navigator().clipboard();
-        let _ = clipboard.write_text(text);
-    }
+    let _ = plot_workbench::export::copy_text_to_clipboard(text);
 }
 
 fn open_browser_url(url: &str, new_tab: bool) {
