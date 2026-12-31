@@ -13,8 +13,7 @@ use walkdir::WalkDir;
 pub const MAX_WORKFLOW_LINES: usize = 500;
 /// Maximum permitted line count for any individual inline `run:` script block.
 pub const MAX_RUN_SCRIPT_LINES: usize = 25;
-/// Maximum permitted `timeout-minutes` value for any workflow job.
-pub const MAX_JOB_TIMEOUT_MINUTES: u64 = 60;
+pub use timeouts::{MAX_JOB_TIMEOUT_MINUTES, MAX_WINDOWS_JOB_TIMEOUT_MINUTES};
 
 /// Loads configured job-level permission exceptions from `verification_whitelist.toml`.
 pub fn load_workflow_exceptions(path: Option<&Path>) -> Vec<JobPermissionException> {
@@ -186,54 +185,7 @@ pub(crate) fn validate_concurrency_block(yaml: &Value) -> Result<(), String> {
 /// Validates job-level `timeout-minutes` settings, exempting `jobs.<id>.uses` reusable workflow
 /// callers and rejecting schema-invalid `timeout-minutes` on `uses` jobs.
 pub(crate) fn validate_job_timeouts(yaml: &Value) -> Result<(), String> {
-    let jobs = match yaml.get("jobs") {
-        Some(Value::Object(map)) => map,
-        Some(_) => return Err("Workflow 'jobs' block must be a mapping.".to_string()),
-        None => return Err("Workflow is missing a 'jobs' block.".to_string()),
-    };
-
-    for (job_name, job_val) in jobs {
-        let job_map = match job_val {
-            Value::Object(map) => map,
-            _ => return Err(format!("Job '{}' must be a mapping.", job_name)),
-        };
-
-        if job_map.contains_key("uses") {
-            if job_map.contains_key("timeout-minutes") {
-                return Err(format!(
-                    "Job '{}' calls a reusable workflow via 'uses' and must not specify 'timeout-minutes'.",
-                    job_name
-                ));
-            }
-            continue;
-        }
-
-        match job_map.get("timeout-minutes") {
-            Some(Value::Number(num))
-                if num
-                    .as_u64()
-                    .is_some_and(|m| (1..=MAX_JOB_TIMEOUT_MINUTES).contains(&m)) => {}
-            Some(Value::Number(num))
-                if num.as_u64().is_some_and(|m| m > MAX_JOB_TIMEOUT_MINUTES) =>
-            {
-                return Err(format!(
-                    "Job '{job_name}' timeout-minutes ({num}) exceeds the maximum allowed {MAX_JOB_TIMEOUT_MINUTES} minutes."
-                ));
-            }
-            Some(_) => {
-                return Err(format!(
-                    "Job '{job_name}' timeout-minutes must be a positive integer."
-                ));
-            }
-            None => {
-                return Err(format!(
-                    "Job '{job_name}' is missing a 'timeout-minutes' specification."
-                ));
-            }
-        }
-    }
-
-    Ok(())
+    timeouts::validate_job_timeouts(yaml)
 }
 
 /// Validates that pull-request-runnable matrix jobs do not hardcode `strategy.fail-fast: false`.
@@ -493,5 +445,6 @@ mod supply_chain;
 mod supply_chain_tests;
 #[cfg(test)]
 mod tests;
+mod timeouts;
 #[cfg(test)]
 mod workflow_contract_tests;
