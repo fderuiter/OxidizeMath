@@ -3,12 +3,32 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 
+const MOUSE_BUTTON_MASKS: [(egui::PointerButton, u16); 5] = [
+    (egui::PointerButton::Primary, 1),
+    (egui::PointerButton::Middle, 4),
+    (egui::PointerButton::Secondary, 2),
+    (egui::PointerButton::Extra1, 8),
+    (egui::PointerButton::Extra2, 16),
+];
+
+fn mouse_button_index(button: egui::PointerButton) -> usize {
+    match button {
+        egui::PointerButton::Primary => 0,
+        egui::PointerButton::Middle => 1,
+        egui::PointerButton::Secondary => 2,
+        egui::PointerButton::Extra1 => 3,
+        egui::PointerButton::Extra2 => 4,
+    }
+}
+
 /// Accumulates DOM input events between animation frames.
 pub(crate) struct WebInputState {
     pub(crate) raw: egui::RawInput,
     pub(crate) modifiers: egui::Modifiers,
     pub(crate) primary_touch_id: Option<i32>,
     pub(crate) last_touch_pos: Option<egui::Pos2>,
+    pub(crate) pressed_mouse_buttons: [bool; 5],
+    pub(crate) last_pointer_pos: Option<egui::Pos2>,
 }
 
 impl Default for WebInputState {
@@ -21,6 +41,8 @@ impl Default for WebInputState {
             modifiers: egui::Modifiers::NONE,
             primary_touch_id: None,
             last_touch_pos: None,
+            pressed_mouse_buttons: [false; 5],
+            last_pointer_pos: None,
         }
     }
 }
@@ -48,8 +70,82 @@ impl WebInputState {
         self.raw.take()
     }
 
+    /// Returns `true` when at least one mouse button initiated on the canvas is still pressed.
+    pub(crate) fn any_mouse_button_down(&self) -> bool {
+        self.pressed_mouse_buttons.iter().any(|&down| down)
+    }
+
+    /// Records a mouse button press or release and queues `egui::Event::PointerButton`.
+    ///
+    /// Returns `false` when releasing a button that was not tracked as pressed on the canvas.
+    pub(crate) fn record_mouse_button(
+        &mut self,
+        pos: egui::Pos2,
+        button: egui::PointerButton,
+        pressed: bool,
+        modifiers: egui::Modifiers,
+    ) -> bool {
+        let idx = mouse_button_index(button);
+        if !pressed && !self.pressed_mouse_buttons[idx] {
+            return false;
+        }
+        self.last_pointer_pos = Some(pos);
+        self.pressed_mouse_buttons[idx] = pressed;
+        self.set_modifiers(modifiers);
+        self.raw.events.push(egui::Event::PointerButton {
+            pos,
+            button,
+            pressed,
+            modifiers,
+        });
+        true
+    }
+
+    /// Reconciles tracked pressed mouse buttons against the DOM `MouseEvent.buttons` bitmask.
+    pub(crate) fn reconcile_mouse_buttons(
+        &mut self,
+        pos: egui::Pos2,
+        buttons_mask: u16,
+        modifiers: egui::Modifiers,
+    ) {
+        self.last_pointer_pos = Some(pos);
+        if self.primary_touch_id.is_some() {
+            return;
+        }
+        for (idx, (button, mask)) in MOUSE_BUTTON_MASKS.iter().enumerate() {
+            if self.pressed_mouse_buttons[idx] && (buttons_mask & mask) == 0 {
+                self.pressed_mouse_buttons[idx] = false;
+                self.raw.events.push(egui::Event::PointerButton {
+                    pos,
+                    button: *button,
+                    pressed: false,
+                    modifiers,
+                });
+            }
+        }
+    }
+
+    /// Emits release events for every tracked pressed mouse button at the last known position.
+    pub(crate) fn release_all_mouse_buttons(&mut self) {
+        let pos = self.last_pointer_pos.unwrap_or(egui::Pos2::ZERO);
+        for (idx, (button, _)) in MOUSE_BUTTON_MASKS.iter().enumerate() {
+            if self.pressed_mouse_buttons[idx] {
+                self.pressed_mouse_buttons[idx] = false;
+                self.raw.events.push(egui::Event::PointerButton {
+                    pos,
+                    button: *button,
+                    pressed: false,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+        }
+    }
+
     /// Updates tracked focus state and emits `egui::Event::WindowFocused`.
     pub(crate) fn set_focus(&mut self, focused: bool) {
+        if !focused {
+            self.release_all_mouse_buttons();
+        }
         if self.raw.focused != focused {
             self.raw.focused = focused;
             // `egui` drops held modifiers on focus loss, so mirror that here.
