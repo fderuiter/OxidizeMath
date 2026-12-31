@@ -108,3 +108,50 @@ fn test_adjgraph_lazy_csr_invalidation_self_loop_traits_and_zero_alloc() {
     let (d2, _) = VerifiedEngine::run_verified(|| diameter(&path));
     assert_eq!((cd2, d2), (Some(16), 16));
 }
+
+fn build_path_ungraph(n: usize) -> UnGraph<(), ()> {
+    let mut g = UnGraph::new_undirected();
+    let ns: Vec<NodeIndex> = (0..n).map(|_| g.add_node(())).collect();
+    for i in 0..n.saturating_sub(1) {
+        g.add_edge(ns[i], ns[i + 1], ());
+    }
+    g
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_adjgraph_lazy_csr_zero_alloc_after_construction_mutation_and_clone() {
+    let empty: Graph<(), ()> = Graph::new();
+    let (empty_rows, empty_m) = VerifiedEngine::run_verified(|| empty.csr_structure_view().nrows());
+    assert_eq!((empty_rows, empty_m.heap_allocations), (0, 0));
+
+    let mut path = Graph {
+        graph: build_path_ungraph(12),
+    };
+    let unread_clone = Graph {
+        graph: path.graph.clone(),
+    };
+
+    let (cd_orig, m_orig) = VerifiedEngine::run_verified(|| checked_diameter(&path));
+    assert_eq!((cd_orig, m_orig.heap_allocations), (Some(11), 0));
+
+    let (cd_unread, m_unread) = VerifiedEngine::run_verified(|| checked_diameter(&unread_clone));
+    assert_eq!((cd_unread, m_unread.heap_allocations), (Some(11), 0));
+
+    let mut ready_clone = Graph {
+        graph: path.graph.clone(),
+    };
+    let (cd_ready, m_ready) = VerifiedEngine::run_verified(|| checked_diameter(&ready_clone));
+    assert_eq!((cd_ready, m_ready.heap_allocations), (Some(11), 0));
+
+    let n12_a = path.add_node(());
+    path.add_edge(NodeIndex::new(11), n12_a, ());
+    let (cd_mut, m_mut) = VerifiedEngine::run_verified(|| checked_diameter(&path));
+    assert_eq!((cd_mut, m_mut.heap_allocations), (Some(12), 0));
+
+    let n12_b = ready_clone.add_node(());
+    ready_clone.add_edge(NodeIndex::new(11), n12_b, ());
+    let (cd_clone_mut, m_clone_mut) =
+        VerifiedEngine::run_verified(|| checked_diameter(&ready_clone));
+    assert_eq!((cd_clone_mut, m_clone_mut.heap_allocations), (Some(12), 0));
+}
