@@ -228,3 +228,16 @@ fn diffeq_event_and_stiff_solvers_roundtrip_no_std() {
         );
     }
 }
+
+#[cfg(feature = "linalg")]
+#[test]
+fn dae_solver_legacy_json_defaults_slope_initialized() {
+    use crate::DaeSolver;
+
+    let dae = DaeSolver::try_new(3, 1e-10_f64, 12).unwrap();
+    let legacy_dae_json = r#"{"max_order":3,"order":1,"tol":1e-10,"rtol":1e-6,"atol":1e-9,"max_iters":12,"last_dt":0.0,"initialized":false}"#;
+    assert_eq!(
+        serde_json::from_str::<DaeSolver<f64>>(legacy_dae_json).unwrap(),
+        dae
+    );
+}
