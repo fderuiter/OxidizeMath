@@ -184,3 +184,96 @@ fn test_lbm_obstacles_nan_prefill_and_init_validation_zero_alloc() {
         Err(PdeError::InvalidGridDimension { .. })
     ));
 }
+
+fn assert_lbm_clean_row_parity(stepper: D2Q9BgkStepper, width: usize, height: usize) {
+    let cells = width * height;
+    let mut f_fast = vec![0.0_f64; 9 * cells];
+    let mut f_ref = vec![0.0_f64; 9 * cells];
+    for y in 0..height {
+        for x in 0..width {
+            let idx = flatten_2d_index(x, y, width);
+            let ux = 0.03 * ((x as f64 + 1.0) / width as f64);
+            let uy = -0.02 * ((y as f64 + 1.0) / height as f64);
+            let eq = engine_pde::d2q9_equilibrium(1.0 + 0.01 * (x as f64), ux, uy);
+            for (k, &val) in eq.iter().enumerate() {
+                let off = flatten_2d_index(idx, k, cells);
+                f_fast[off] = val;
+                f_ref[off] = val;
+            }
+        }
+    }
+    let mut f_dst_fast = vec![0.0_f64; 9 * cells];
+    let mut f_dst_ref = vec![0.0_f64; 9 * cells];
+    let no_obs = vec![false; cells];
+    let (mut r_f, mut ux_f, mut uy_f) = (vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]);
+    let (mut r_r, mut ux_r, mut uy_r) = (vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]);
+
+    let (rep_fast, metrics) = VerifiedEngine::run_verified(|| {
+        stepper
+            .step_soa(
+                width,
+                height,
+                &f_fast,
+                &mut f_dst_fast,
+                None,
+                &mut r_f,
+                &mut ux_f,
+                &mut uy_f,
+            )
+            .unwrap()
+    });
+    assert_eq!(metrics.heap_allocations, 0);
+    let rep_ref = stepper
+        .step_soa(
+            width,
+            height,
+            &f_ref,
+            &mut f_dst_ref,
+            Some(&no_obs),
+            &mut r_r,
+            &mut ux_r,
+            &mut uy_r,
+        )
+        .unwrap();
+    assert!(rep_fast.all_finite && rep_ref.all_finite);
+    for i in 0..cells {
+        assert!((r_f[i] - r_r[i]).abs() < 1e-13);
+        assert!((ux_f[i] - ux_r[i]).abs() < 1e-13);
+        assert!((uy_f[i] - uy_r[i]).abs() < 1e-13);
+    }
+    for (a, b) in f_dst_fast.iter().zip(&f_dst_ref) {
+        assert!((a - b).abs() < 1e-13);
+    }
+}
+
+#[test]
+fn test_lbm_clean_row_fast_path_remainders_and_boundary_y_parity_zero_alloc() {
+    for boundary_y in [LbmBoundaryY::BounceBack, LbmBoundaryY::Periodic] {
+        let stepper = D2Q9BgkStepper::try_new(0.72, boundary_y).unwrap();
+        for &(width, height) in &[(2, 2), (2, 5), (6, 2), (6, 6), (7, 6), (8, 6), (9, 6)] {
+            assert_lbm_clean_row_parity(stepper, width, height);
+        }
+    }
+}
+
+#[test]
+fn test_lbm_clean_row_fast_path_nan_and_inf_propagation() {
+    let (width, height) = (9, 6);
+    let cells = width * height;
+    let stepper = D2Q9BgkStepper::try_new(0.8, LbmBoundaryY::Periodic).unwrap();
+    for &(x, y) in &[(2_usize, 3_usize), (7, 3)] {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let mut f_src = vec![0.0_f64; 9 * cells];
+            let mut f_dst = vec![0.0_f64; 9 * cells];
+            D2Q9BgkStepper::init_equilibrium(width, height, 1.0, 0.0, 0.0, &mut f_src).unwrap();
+            f_src[flatten_2d_index(x, y, width)] = bad;
+            let (mut rho, mut ux, mut uy) = (vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]);
+            let rep = stepper
+                .step_soa(
+                    width, height, &f_src, &mut f_dst, None, &mut rho, &mut ux, &mut uy,
+                )
+                .unwrap();
+            assert!(!rep.all_finite);
+        }
+    }
+}

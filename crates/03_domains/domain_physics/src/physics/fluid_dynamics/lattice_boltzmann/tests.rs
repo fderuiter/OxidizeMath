@@ -181,6 +181,86 @@ mod tests {
             assert!((a - b).abs() < 1e-13);
         }
     }
+
+    struct ReferenceBgk {
+        tau: f64,
+    }
+
+    impl CollisionModel<9, D2Q9> for ReferenceBgk {
+        fn apply(&self, f: &mut [f64; 9], rho: f64, ux: f64, uy: f64) {
+            let eq = D2Q9::equilibrium(rho, ux, uy);
+            engine_pde::lbm::bgk_relax(f, &eq, self.tau);
+        }
+    }
+
+    #[test]
+    fn test_d2q9_clean_row_inner_remainders_0_to_3_and_small_grids() {
+        for &(width, height) in &[(2, 2), (2, 5), (6, 2), (6, 6), (7, 6), (8, 6), (9, 6)] {
+            let mut bgk = LatticeBoltzmannD2Q9::new(width, height, 0.72);
+            let mut custom =
+                LatticeBoltzmannD2Q9::new_with_model(width, height, ReferenceBgk { tau: 0.72 });
+            bgk.set_inlet(0, 0, 1, height, 0.06, -0.02);
+            custom.set_inlet(0, 0, 1, height, 0.06, -0.02);
+            for _ in 0..5 {
+                bgk.step();
+                custom.step();
+            }
+            assert!(bgk.state.is_finite);
+            assert!(custom.state.is_finite);
+            for i in 0..width * height {
+                assert!((bgk.state.rho[i] - custom.state.rho[i]).abs() < 1e-12);
+                assert!((bgk.state.ux[i] - custom.state.ux[i]).abs() < 1e-12);
+                assert!((bgk.state.uy[i] - custom.state.uy[i]).abs() < 1e-12);
+            }
+        }
+    }
+
+    #[test]
+    fn test_d2q9_clean_row_nan_and_inf_in_vector_and_tail_lanes() {
+        for &(x, y) in &[(2_usize, 3_usize), (7, 3)] {
+            for bad_val in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                let mut solver = LatticeBoltzmannD2Q9::new(9, 6, 0.8);
+                let idx = solver.state.cell_index(x, y);
+                let mut pop = D2Q9::equilibrium(1.0, 0.0, 0.0);
+                pop[0] = bad_val;
+                solver.state.set_f(idx, pop);
+                solver.step();
+                assert!(!solver.state.is_finite);
+                assert!(solver.state.last_drag_force.is_nan());
+                assert!(solver.state.last_lift_force.is_nan());
+            }
+        }
+    }
+
+    #[test]
+    fn test_d2q9_mixed_clean_and_obstacle_adjacent_rows_parity() {
+        let (width, height) = (11, 9);
+        let mut bgk = LatticeBoltzmannD2Q9::new(width, height, 0.7);
+        let mut custom =
+            LatticeBoltzmannD2Q9::new_with_model(width, height, ReferenceBgk { tau: 0.7 });
+        bgk.set_obstacle(5, 4, true);
+        custom.set_obstacle(5, 4, true);
+        bgk.set_inlet(0, 1, 1, height - 2, 0.07, 0.01);
+        custom.set_inlet(0, 1, 1, height - 2, 0.07, 0.01);
+
+        let ((), metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+            for _ in 0..6 {
+                bgk.step();
+            }
+        });
+        assert_eq!(metrics.heap_allocations, 0);
+        for _ in 0..6 {
+            custom.step();
+        }
+        assert!(bgk.state.is_finite);
+        assert!((bgk.state.last_drag_force - custom.state.last_drag_force).abs() < 1e-12);
+        assert!((bgk.state.last_lift_force - custom.state.last_lift_force).abs() < 1e-12);
+        for i in 0..width * height {
+            assert!((bgk.state.rho[i] - custom.state.rho[i]).abs() < 1e-12);
+            assert!((bgk.state.ux[i] - custom.state.ux[i]).abs() < 1e-12);
+            assert!((bgk.state.uy[i] - custom.state.uy[i]).abs() < 1e-12);
+        }
+    }
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

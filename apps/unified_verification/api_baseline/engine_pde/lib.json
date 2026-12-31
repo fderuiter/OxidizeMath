@@ -96,6 +96,9 @@
         "signature": "pub use lbm :: d2q9_bgk_collide_with_forcing"
       },
       {
+        "signature": "pub use lbm :: d2q9_bgk_step_clean_rows"
+      },
+      {
         "signature": "pub use lbm :: d2q9_equilibrium"
       },
       {
