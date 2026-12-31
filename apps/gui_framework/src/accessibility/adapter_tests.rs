@@ -305,6 +305,64 @@ fn test_tree_adapter_maps_all_extended_aria_roles_and_selected_states() {
 }
 
 #[test]
+fn test_tree_adapter_maps_disclosure_triangle_to_button_with_expanded_state() {
+    use super::tree_adapter::map_role_to_dom;
+
+    let mapped = map_role_to_dom(Role::DisclosureTriangle);
+    assert_eq!(mapped.tag, "button");
+    assert_eq!(mapped.input_type, None);
+    assert_eq!(mapped.aria_role, None);
+
+    let (root_id, hdr_id, btn_id) = (NodeId(1), NodeId(2), NodeId(3));
+    let mut root = Node::new(Role::Window);
+    root.set_children(vec![hdr_id, btn_id]);
+
+    let mut hdr = Node::new(Role::DisclosureTriangle);
+    hdr.set_label("Solver Options");
+    hdr.set_expanded(false);
+    hdr.add_action(Action::Focus);
+    hdr.add_action(Action::Click);
+
+    let mut btn = Node::new(Role::Button);
+    btn.set_label("Run");
+
+    let mut adapter = AccessKitTreeAdapter::new(true);
+    let initial = adapter.process_update(make_tree_update(
+        root_id,
+        vec![(root_id, root), (hdr_id, hdr.clone()), (btn_id, btn)],
+        hdr_id,
+    ));
+
+    assert!(initial.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n)
+            if n.id == hdr_id
+                && n.mapping.tag == "button"
+                && n.mapping.aria_role.is_none()
+                && n.expanded == Some(false)
+                && !n.disabled
+    )));
+    assert!(initial.iter().any(|p| matches!(
+        p,
+        DomPatch::Create(n)
+            if n.id == btn_id && n.mapping.tag == "button" && n.expanded.is_none()
+    )));
+
+    hdr.set_expanded(true);
+    hdr.set_disabled();
+    let delta = adapter.process_update(TreeUpdate {
+        nodes: vec![(hdr_id, hdr)],
+        tree: None,
+        tree_id: TreeId::ROOT,
+        focus: hdr_id,
+    });
+    assert!(delta.iter().any(|p| matches!(
+        p,
+        DomPatch::Update(n) if n.id == hdr_id && n.expanded == Some(true) && n.disabled
+    )));
+}
+
+#[test]
 fn test_speech_controller_silent_cold_boot_gain_scaling_ducking_and_mute() {
     reset_speech_controller_for_test();
 

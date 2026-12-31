@@ -341,3 +341,31 @@ fn test_explicit_play_under_reduced_motion_does_not_repause() {
         assert_eq!(next, None);
     }
 }
+
+#[test]
+fn test_space_suppressed_when_collapsing_header_focused() {
+    let ctx = egui::Context::default();
+    let run_frame = |input: egui::RawInput, is_playing: bool, focus_header: bool| {
+        let mut action = None;
+        let _ = crate::headless::run_central(&ctx, input, |ui| {
+            action = PlaybackTransport::in_thread("hdr_sim", "Header Sim", is_playing).show(ui);
+            let collapsing = egui::CollapsingHeader::new("Solver Options").show(ui, |ui| {
+                ui.label("Hidden option");
+            });
+            if focus_header {
+                collapsing.header_response.request_focus();
+            }
+            super::record_focused_widget_type_from_output(ui.ctx());
+        });
+        action
+    };
+
+    // Frame 1 requests focus; Frame 2 delivers FocusGained(Role::DisclosureTriangle).
+    assert_eq!(run_frame(egui::RawInput::default(), false, true), None);
+    assert_eq!(run_frame(egui::RawInput::default(), false, false), None);
+    assert!(super::is_button_activation_focused(&ctx));
+
+    // Space while focused on CollapsingHeader must not trigger Play or Pause.
+    assert_eq!(run_frame(key_input(egui::Key::Space), false, false), None);
+    assert_eq!(run_frame(key_input(egui::Key::Space), true, false), None);
+}
