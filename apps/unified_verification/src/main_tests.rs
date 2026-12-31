@@ -78,7 +78,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             mode: ReportMode::Check,
             auto_fix: false,
             coverage_only: false,
-            output_cert: None,
+            output_report_path: None,
             update_trust: false,
             allow_local_dev: false,
         }
@@ -89,7 +89,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             mode: ReportMode::Check,
             auto_fix: false,
             coverage_only: true,
-            output_cert: None,
+            output_report_path: None,
             update_trust: false,
             allow_local_dev: false,
         }
@@ -105,7 +105,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             mode: ReportMode::Check,
             auto_fix: false,
             coverage_only: true,
-            output_cert: Some(PathBuf::from(
+            output_report_path: Some(PathBuf::from(
                 "target/verification/Verification_Certificate.json"
             )),
             update_trust: false,
@@ -126,7 +126,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             mode: ReportMode::Write,
             auto_fix: true,
             coverage_only: true,
-            output_cert: Some(PathBuf::from("target/cert.json")),
+            output_report_path: Some(PathBuf::from("target/cert.json")),
             update_trust: true,
             allow_local_dev: true,
         }

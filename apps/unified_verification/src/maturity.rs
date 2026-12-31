@@ -13,19 +13,21 @@ fn count_tier<'a>(tiers: impl Iterator<Item = &'a MaturityTier>, target: Maturit
 /// Prints a formatted summary and any qualification violations for `report`, returning `report.passed()`.
 pub fn print_maturity_gate_report(report: &MaturityGateReport) -> bool {
     println!("=== Maturity Tier Qualification Gate ===");
-    let c_cert = count_tier(report.registry.crates.values(), MaturityTier::Certified);
+    let qualified_crate_count =
+        count_tier(report.registry.crates.values(), MaturityTier::Certified);
     let c_val = count_tier(report.registry.crates.values(), MaturityTier::Validated);
     let c_exp = count_tier(report.registry.crates.values(), MaturityTier::Experimental);
-    let m_cert = count_tier(report.registry.modules.values(), MaturityTier::Certified);
+    let qualified_module_count =
+        count_tier(report.registry.modules.values(), MaturityTier::Certified);
     let m_val = count_tier(report.registry.modules.values(), MaturityTier::Validated);
     let m_exp = count_tier(report.registry.modules.values(), MaturityTier::Experimental);
     println!(
         "Crates:  {} Certified | {} Validated | {} Experimental",
-        c_cert, c_val, c_exp
+        qualified_crate_count, c_val, c_exp
     );
     println!(
         "Modules: {} Certified | {} Validated | {} Experimental",
-        m_cert, m_val, m_exp
+        qualified_module_count, m_val, m_exp
     );
 
     if report.passed() {

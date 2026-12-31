@@ -220,7 +220,7 @@ fn render_parameter_inputs(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool 
                 .add(
                     AnimatedSlider::new(&mut tool.params.param_k, -5.0..=5.0)
                         .text("k (Rate / Parameter)")
-                        .id_salt("ode_param_k_exp"),
+                        .widget_id("ode_param_k_exp"),
                 )
                 .changed();
         }
@@ -235,7 +235,7 @@ fn render_parameter_inputs(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool 
                 .add(
                     AnimatedSlider::new(&mut tool.params.param_k, 0.1..=10.0)
                         .text("k (Spring Constant)")
-                        .id_salt("ode_param_k_osc"),
+                        .widget_id("ode_param_k_osc"),
                 )
                 .changed();
         }
@@ -244,14 +244,14 @@ fn render_parameter_inputs(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool 
                 .add(
                     AnimatedSlider::new(&mut tool.params.param_r, 0.0..=5.0)
                         .text("r (Growth Rate)")
-                        .id_salt("ode_param_r"),
+                        .widget_id("ode_param_r"),
                 )
                 .changed();
             changed |= ui
                 .add(
                     AnimatedSlider::new(&mut tool.params.param_cap_k, 1.0..=100.0)
                         .text("K (Carrying Capacity)")
-                        .id_salt("ode_param_cap_k"),
+                        .widget_id("ode_param_cap_k"),
                 )
                 .changed();
         }

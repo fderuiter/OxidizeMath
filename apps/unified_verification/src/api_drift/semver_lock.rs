@@ -71,7 +71,7 @@ fn is_apps_tier_entry(path: &str, apps_crates: &BTreeSet<String>) -> bool {
 }
 
 /// Collects breaking signature or file removals on `Certified` modules (excluding expired deprecations and `TierKind::Apps` crates).
-pub fn collect_certified_breaking_removals(
+pub fn collect_locked_breaking_removals(
     current_apis: &BTreeMap<String, Vec<ApiItem>>,
     baseline_apis: &BTreeMap<String, Vec<ApiItem>>,
     registry: &MaturityRegistry,
@@ -167,7 +167,7 @@ pub fn check_regenerate_baseline_semver_lock(
     }
     let registry = MaturityRegistry::load_or_embedded(Some(workspace_root));
     let apps_crates = collect_apps_tier_crates(workspace_root);
-    let breaking = collect_certified_breaking_removals(
+    let breaking = collect_locked_breaking_removals(
         current_apis,
         baseline_apis,
         &registry,

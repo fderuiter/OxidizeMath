@@ -16,7 +16,7 @@ fn test_animated_slider_state_toggle() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Toggle")
-                .id_salt("test_toggle_slider"),
+                .widget_id("test_toggle_slider"),
         );
     });
 
@@ -41,7 +41,7 @@ fn test_animated_slider_state_toggle() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Toggle")
-                .id_salt("test_toggle_slider"),
+                .widget_id("test_toggle_slider"),
         );
     });
 
@@ -80,7 +80,7 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Ping Pong")
-                .id_salt("test_ping_pong")
+                .widget_id("test_ping_pong")
                 .speed(10.0), // speed = 10 units/s -> delta = 1.0
         );
     });
@@ -96,7 +96,7 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Ping Pong")
-                .id_salt("test_ping_pong")
+                .widget_id("test_ping_pong")
                 .speed(10.0),
         );
     });
@@ -110,7 +110,7 @@ fn test_animated_slider_ping_pong_reversal_and_clamping() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Ping Pong")
-                .id_salt("test_ping_pong")
+                .widget_id("test_ping_pong")
                 .speed(10.0),
         );
     });
@@ -144,7 +144,7 @@ fn test_animated_slider_focus_loss_pause() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Focus")
-                .id_salt("test_focus_loss"),
+                .widget_id("test_focus_loss"),
         );
     });
 
@@ -184,7 +184,7 @@ fn test_animated_slider_zero_range_no_division() {
         let resp = ui.add(
             AnimatedSlider::new(&mut val, 5.0..=5.0)
                 .text("Zero Range")
-                .id_salt("zero_range_slider"),
+                .widget_id("zero_range_slider"),
         );
         assert!(!resp.changed());
     });
@@ -224,7 +224,7 @@ fn test_animated_slider_manual_drag_pause() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Test Drag")
-                .id_salt("test_drag_pause"),
+                .widget_id("test_drag_pause"),
         );
     });
 
@@ -293,7 +293,7 @@ fn run_slider_events(
             ui.add(
                 AnimatedSlider::new(val, 0.0..=10.0)
                     .text(label)
-                    .id_salt(id_salt),
+                    .widget_id(id_salt),
             );
         },
     );

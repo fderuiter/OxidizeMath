@@ -25,7 +25,7 @@ impl BifurcationDiagram {
                 .add(
                     AnimatedSlider::new(&mut self.r_min, lo_bound..=(hi_bound - 0.01))
                         .text("Min r")
-                        .id_salt("bifurcation_r_min"),
+                        .widget_id("bifurcation_r_min"),
                 )
                 .changed();
             if self.r_max <= self.r_min {
@@ -38,7 +38,7 @@ impl BifurcationDiagram {
                         (self.r_min + 0.01).min(hi_bound)..=hi_bound,
                     )
                     .text("Max r")
-                    .id_salt("bifurcation_r_max"),
+                    .widget_id("bifurcation_r_max"),
                 )
                 .changed();
             sweep_changed |= ui
@@ -81,7 +81,7 @@ impl BifurcationDiagram {
             .add(
                 AnimatedSlider::new(&mut self.selected_r, self.r_min..=self.r_max)
                     .text("Selected r")
-                    .id_salt("bifurcation_probe_r"),
+                    .widget_id("bifurcation_probe_r"),
             )
             .changed();
         if r_changed {

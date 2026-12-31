@@ -278,11 +278,16 @@ pub(crate) fn sample_ntt(rho: &[u8; 32], col_j: u8, row_i: u8, out: &mut [u16; M
 
 /// NIST FIPS 203 Algorithm 8 (`SamplePolyCBD_eta`) for $\eta \in \{2, 3\}$.
 #[verified_engine::verified]
-pub(crate) fn sample_poly_cbd(sigma: &[u8; 32], nonce: u8, eta: usize, out: &mut [u16; ML_KEM_N]) {
+pub(crate) fn sample_poly_cbd(
+    sigma: &[u8; 32],
+    prf_counter: u8,
+    eta: usize,
+    out: &mut [u16; ML_KEM_N],
+) {
     assert!(eta == 2 || eta == 3, "ML-KEM CBD eta must be 2 or 3");
     let mut sponge = KeccakSponge::new_shake256();
     sponge.absorb(sigma);
-    sponge.absorb(&[nonce]);
+    sponge.absorb(&[prf_counter]);
     let mut prf_buf = [0_u8; 192];
     let prf_len = 64 * eta;
     sponge.squeeze(&mut prf_buf[..prf_len]);

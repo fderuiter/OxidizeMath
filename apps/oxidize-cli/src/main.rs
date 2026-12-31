@@ -75,17 +75,17 @@ fn execute_command(cmd: CliCommand) -> Result<(), String> {
             handle_check_fixtures(dir.as_deref(), solver.as_deref())
         }
         CliCommand::VerifyCertificate {
-            cert,
+            report_path,
             manifest,
             sums,
             base_dir,
-            public_key,
-        } => handle_verify_certificate(
-            cert.as_deref(),
+            expected_pk,
+        } => handle_verify_report(
+            report_path.as_deref(),
             manifest.as_deref(),
             sums.as_deref(),
             base_dir.as_deref(),
-            public_key.as_deref(),
+            expected_pk.as_deref(),
         ),
     }
 }
@@ -105,19 +105,19 @@ fn handle_run(
     write_output(output, &rendered)
 }
 
-fn handle_verify_certificate(
-    cert: Option<&Path>,
+fn handle_verify_report(
+    report_path: Option<&Path>,
     manifest: Option<&Path>,
     sums: Option<&Path>,
     base_dir: Option<&Path>,
-    public_key: Option<&str>,
+    expected_pk: Option<&str>,
 ) -> Result<(), String> {
-    let summary = run_offline_verification(cert, manifest, sums, base_dir, public_key)?;
+    let summary = run_offline_verification(report_path, manifest, sums, base_dir, expected_pk)?;
+    let verified_count = summary.verified_reports;
+    let manifest_count = summary.checked_manifest_files;
+    let checksum_count = summary.verified_checksum_files;
     println!(
-        "Offline verification passed: {} certificate(s), {} manifest(s), {} SHA-256 file(s).",
-        summary.checked_certificates,
-        summary.checked_manifest_files,
-        summary.verified_checksum_files
+        "Offline verification passed: {verified_count} certificate(s), {manifest_count} manifest(s), {checksum_count} SHA-256 file(s)."
     );
     Ok(())
 }

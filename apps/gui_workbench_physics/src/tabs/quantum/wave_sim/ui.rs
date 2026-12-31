@@ -426,7 +426,7 @@ fn draw_bounded_slider(
         .hard_bounds(range)
         .step_by(step)
         .text(label)
-        .id_salt(("wave_sim_param", label));
+        .widget_id(("wave_sim_param", label));
     let resp = ui.add(slider);
     let _ = resp.clone().accessible_hover_text(hover_desc);
     resp.changed() && (*value - prev).abs() > 1.0e-9

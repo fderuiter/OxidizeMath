@@ -42,7 +42,7 @@ impl GaussianSplattingTool {
                         .speed(1.8)
                         .sweep_mode(SweepMode::Oscillate)
                         .text("Scale")
-                        .id_salt("gaussian_splatting_scale"),
+                        .widget_id("gaussian_splatting_scale"),
                 )
                 .changed()
             {
@@ -76,7 +76,7 @@ impl GaussianSplattingTool {
                 )
                 .hard_bounds(GRAD_THRESHOLD_MIN..=GRAD_THRESHOLD_MAX)
                 .text("Gradient Threshold")
-                .id_salt("gaussian_splatting_grad_threshold"),
+                .widget_id("gaussian_splatting_grad_threshold"),
             )
             .changed()
         {
@@ -98,7 +98,7 @@ impl GaussianSplattingTool {
                 )
                 .hard_bounds(OPACITY_THRESHOLD_MIN..=OPACITY_THRESHOLD_MAX)
                 .text("Opacity Threshold")
-                .id_salt("gaussian_splatting_opacity_threshold"),
+                .widget_id("gaussian_splatting_opacity_threshold"),
             )
             .changed()
         {

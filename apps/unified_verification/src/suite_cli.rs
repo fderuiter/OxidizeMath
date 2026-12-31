@@ -10,12 +10,12 @@ pub(crate) struct VerifySuiteOptions {
     pub mode: report::ReportMode,
     pub auto_fix: bool,
     pub coverage_only: bool,
-    pub output_cert: Option<PathBuf>,
+    pub output_report_path: Option<PathBuf>,
     pub update_trust: bool,
     pub allow_local_dev: bool,
 }
 
-pub(crate) fn parse_non_empty_cert_path(raw: &str) -> Result<PathBuf, String> {
+pub(crate) fn parse_non_empty_output_path(raw: &str) -> Result<PathBuf, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("--output-cert requires a non-empty file path".to_string());
@@ -28,7 +28,7 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
     let mut saw_write = false;
     let mut auto_fix = false;
     let mut coverage_only = false;
-    let mut output_cert = None;
+    let mut output_report_path = None;
     let mut update_trust = false;
     let mut allow_local_dev = false;
 
@@ -47,11 +47,11 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
                 let Some(next) = args.get(idx) else {
                     return Err("Missing value for --output-cert <path>".to_string());
                 };
-                output_cert = Some(parse_non_empty_cert_path(next)?);
+                output_report_path = Some(parse_non_empty_output_path(next)?);
             }
             _ if arg.starts_with("--output-cert=") => {
                 let raw = &arg["--output-cert=".len()..];
-                output_cert = Some(parse_non_empty_cert_path(raw)?);
+                output_report_path = Some(parse_non_empty_output_path(raw)?);
             }
             other => {
                 return Err(format!(
@@ -79,7 +79,7 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
         mode,
         auto_fix,
         coverage_only,
-        output_cert,
+        output_report_path,
         update_trust,
         allow_local_dev,
     })
@@ -203,7 +203,7 @@ where
         &debt,
         report::ReportRunOptions {
             mode: opts.mode,
-            output_cert: opts.output_cert.as_deref(),
+            output_report_path: opts.output_report_path.as_deref(),
             update_trust: opts.update_trust,
             allow_local_dev: opts.allow_local_dev,
         },

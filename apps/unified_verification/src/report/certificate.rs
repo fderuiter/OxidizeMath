@@ -1,7 +1,7 @@
 #[cfg(all(test, any(target_arch = "wasm32", feature = "scientific")))]
 use super::trust::check_interval_bounds_parity;
 use super::trust::{
-    DEFAULT_OUTPUT_CERT_REL, TRUST_FILE_NAME, VerificationTrustManifest, load_trust_manifest,
+    DEFAULT_OUTPUT_REPORT_REL, TRUST_FILE_NAME, VerificationTrustManifest, load_trust_manifest,
     validate_trust_manifest_bounds, verify_static_workspace_against_trust, write_trust_manifest,
 };
 use super::{
@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-pub const DEFAULT_CERT_PATH: &str = DEFAULT_OUTPUT_CERT_REL;
+pub const DEFAULT_CERT_PATH: &str = DEFAULT_OUTPUT_REPORT_REL;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CheckCertificateOptions {
@@ -47,13 +47,13 @@ pub(super) const REQUIRED_CERT_KEYS: [&str; 21] = [
 ];
 
 #[cfg(test)]
-pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Result<(), String> {
-    write_certificate_only_with_mode(report, cert_path, false)
+pub fn write_certificate_only(report: &IntegrityReport, output_path: &Path) -> Result<(), String> {
+    write_certificate_only_with_mode(report, output_path, false)
 }
 
 pub fn write_certificate_only_with_mode(
     report: &IntegrityReport,
-    cert_path: &Path,
+    output_path: &Path,
     allow_local_dev: bool,
 ) -> Result<(), String> {
     let mut signed = report.clone();
@@ -63,7 +63,7 @@ pub fn write_certificate_only_with_mode(
     {
         super::signing::sign_integrity_report(&mut signed, Path::new("."), None, allow_local_dev)?;
     }
-    if let Some(parent) = cert_path.parent()
+    if let Some(parent) = output_path.parent()
         && !parent.as_os_str().is_empty()
     {
         fs::create_dir_all(parent).map_err(|err| {
@@ -76,22 +76,22 @@ pub fn write_certificate_only_with_mode(
     let mut json_report = serde_json::to_string_pretty(&signed)
         .map_err(|err| format!("Failed to serialize certificate: {err}"))?;
     json_report.push('\n');
-    fs::write(cert_path, json_report)
-        .map_err(|err| format!("Failed to write {}: {err}", cert_path.display()))?;
-    println!("Generated {}", cert_path.display());
+    fs::write(output_path, json_report)
+        .map_err(|err| format!("Failed to write {}: {err}", output_path.display()))?;
+    println!("Generated {}", output_path.display());
     Ok(())
 }
 
-pub fn parse_certificate_strict_keys(
+pub fn parse_report_strict_keys(
     raw: &str,
-    cert_path: &Path,
+    report_path: &Path,
 ) -> Result<IntegrityReport, Vec<String>> {
     let val: serde_json::Value = serde_json::from_str(raw)
-        .map_err(|err| vec![format!("Invalid JSON in {}: {err}", cert_path.display())])?;
+        .map_err(|err| vec![format!("Invalid JSON in {}: {err}", report_path.display())])?;
     let Some(obj) = val.as_object() else {
         return Err(vec![format!(
             "Invalid schema in {}: expected top-level JSON object",
-            cert_path.display()
+            report_path.display()
         )]);
     };
     let mut keys: Vec<&str> = obj.keys().map(String::as_str).collect();
@@ -99,13 +99,13 @@ pub fn parse_certificate_strict_keys(
     if keys != REQUIRED_CERT_KEYS {
         return Err(vec![format!(
             "Invalid 21-key signed schema in {}: expected keys {:?}, found {:?}",
-            cert_path.display(),
+            report_path.display(),
             REQUIRED_CERT_KEYS,
             keys
         )]);
     }
     serde_json::from_str::<IntegrityReport>(raw)
-        .map_err(|err| vec![format!("Invalid JSON in {}: {err}", cert_path.display())])
+        .map_err(|err| vec![format!("Invalid JSON in {}: {err}", report_path.display())])
 }
 
 pub fn validate_certificate_bounds(
@@ -183,7 +183,7 @@ pub fn validate_certificate_file_against_trust_with_mode(
             cert_path.display()
         )]
     })?;
-    let cert = parse_certificate_strict_keys(&raw, cert_path)?;
+    let cert = parse_report_strict_keys(&raw, cert_path)?;
     let expected_pk = (!allow_local_dev).then_some(trust.release_public_key.as_str());
     let mut diffs = Vec::new();
     validate_certificate_bounds(&cert, cert_path, expected_pk, &mut diffs);
@@ -239,7 +239,7 @@ fn evaluate_fast_static_floors(
         ),
         test_assertion_density: ratio(metrics.test_asserts, metrics.test_funcs),
         passed: false,
-        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
+        verified_solver_count: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
         max_interval_width: max_width,
         tier_counts,
         interval_bounds: trust.interval_bounds.clone(),
