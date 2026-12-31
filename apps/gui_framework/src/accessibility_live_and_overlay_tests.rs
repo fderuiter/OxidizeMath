@@ -176,6 +176,51 @@ fn test_dom_overlay_projects_dialog_and_alert_dialog_roles() {
 }
 
 #[test]
+fn test_dom_overlay_projects_disclosure_triangle_with_expanded_state() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+
+    let out = crate::headless::run_central(&ctx, screen_input(), |ui| {
+        let _ = ui.button("Run Solver");
+        egui::CollapsingHeader::new("Collapsed Section")
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.label("Hidden");
+            });
+        egui::CollapsingHeader::new("Expanded Section")
+            .default_open(true)
+            .show(ui, |ui| {
+                ui.label("Visible");
+            });
+    });
+
+    let ak = out
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .expect("AccessKit update expected");
+    let specs = project_accesskit_update(ak, out.pixels_per_point);
+
+    assert!(specs.iter().any(|s| {
+        s.tag == "button"
+            && s.input_type.is_none()
+            && s.aria_role.is_none()
+            && s.label.contains("Collapsed Section")
+            && s.expanded == Some(false)
+    }));
+    assert!(specs.iter().any(|s| {
+        s.tag == "button"
+            && s.input_type.is_none()
+            && s.aria_role.is_none()
+            && s.label.contains("Expanded Section")
+            && s.expanded == Some(true)
+    }));
+    assert!(specs
+        .iter()
+        .any(|s| { s.tag == "button" && s.label.contains("Run Solver") && s.expanded.is_none() }));
+}
+
+#[test]
 fn test_dom_overlay_plugin_queues_focus_click_and_value_actions() {
     let ctx = egui::Context::default();
     install_accesskit_dom_overlay(&ctx);

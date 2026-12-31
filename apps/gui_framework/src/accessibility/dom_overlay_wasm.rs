@@ -111,6 +111,7 @@ fn compute_specs_signature(specs: &[MirroredControlSpec], has_internal_focus: bo
         spec.min_value.map(f64::to_bits).hash(&mut hasher);
         spec.max_value.map(f64::to_bits).hash(&mut hasher);
         spec.checked.hash(&mut hasher);
+        spec.expanded.hash(&mut hasher);
         spec.disabled.hash(&mut hasher);
         spec.focusable.hash(&mut hasher);
         if let Some(b) = spec.bounds_css {
@@ -184,6 +185,11 @@ fn apply_spec_attributes(el: &web_sys::Element, spec: &MirroredControlSpec) {
         let _ = el.remove_attribute("aria-valuetext");
     }
     apply_numeric_and_toggle_attrs(el, spec);
+    if let Some(expanded) = spec.expanded {
+        let _ = el.set_attribute("aria-expanded", if expanded { "true" } else { "false" });
+    } else {
+        let _ = el.remove_attribute("aria-expanded");
+    }
     if spec.disabled {
         let _ = el.set_attribute("aria-disabled", "true");
         let _ = el.set_attribute("disabled", "");

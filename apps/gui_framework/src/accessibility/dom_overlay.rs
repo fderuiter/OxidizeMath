@@ -38,6 +38,8 @@ pub struct MirroredControlSpec {
     pub max_value: Option<f64>,
     /// Optional checked/pressed toggle state.
     pub checked: Option<bool>,
+    /// Optional expanded state (`aria-expanded`) for disclosure/menu controls.
+    pub expanded: Option<bool>,
     /// Whether the control is disabled.
     pub disabled: bool,
     /// Whether the control participates in keyboard focus.
@@ -103,7 +105,7 @@ fn map_role_to_html(
     role: Role,
 ) -> Option<(&'static str, Option<&'static str>, Option<&'static str>)> {
     match role {
-        Role::Button => Some(("button", None, None)),
+        Role::Button | Role::DisclosureTriangle => Some(("button", None, None)),
         Role::CheckBox => Some(("input", Some("checkbox"), None)),
         Role::RadioButton => Some(("input", Some("radio"), None)),
         Role::Switch => Some(("input", Some("checkbox"), Some("switch"))),
@@ -172,6 +174,7 @@ fn project_node(
         min_value: node.min_numeric_value(),
         max_value: node.max_numeric_value(),
         checked,
+        expanded: node.is_expanded(),
         disabled: node.is_disabled(),
         focusable,
         bounds_css: project_bounds_css(node, pixels_per_point),

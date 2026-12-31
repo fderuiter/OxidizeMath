@@ -173,7 +173,9 @@ const fn dom_map(
 #[must_use]
 pub const fn map_role_to_dom(role: Role) -> DomRoleMapping {
     match role {
-        Role::Button | Role::DefaultButton => dom_map("button", None, None),
+        Role::Button | Role::DefaultButton | Role::DisclosureTriangle => {
+            dom_map("button", None, None)
+        }
         Role::CheckBox => dom_map("input", Some("checkbox"), None),
         Role::Switch => dom_map("input", Some("checkbox"), Some("switch")),
         Role::RadioButton => dom_map("input", Some("radio"), None),

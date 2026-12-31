@@ -130,6 +130,7 @@ pub fn is_button_activation_focused(ctx: &egui::Context) -> bool {
                 | egui::Role::CheckBox
                 | egui::Role::RadioButton
                 | egui::Role::ComboBox
+                | egui::Role::DisclosureTriangle
                 | egui::Role::Link
                 | egui::Role::ColorWell
         );
