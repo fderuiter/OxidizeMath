@@ -424,3 +424,5 @@ fn test_checked_diameter_and_diameter_zero_allocation_64_nodes() {
     let (d, _) = VerifiedEngine::run_verified(|| diameter(&path));
     assert_eq!(d, 63);
 }
+
+mod adjgraph_csr;
