@@ -42,7 +42,7 @@ pub(crate) enum CliCommand {
         kind: String,
         input: Option<PathBuf>,
         output: Option<PathBuf>,
-        format: OutputFormat,
+        format: Option<OutputFormat>,
     },
     CheckFixtures {
         dir: Option<PathBuf>,
@@ -195,11 +195,44 @@ fn parse_calibrate(args: &[String]) -> Result<CliCommand, String> {
     })
 }
 
+/// Resolves the effective [`OutputFormat`] for an `export --kind <kind>` invocation
+/// and rejects unsupported explicit `--format` combinations.
+pub(crate) fn resolve_export_format(
+    kind: &str,
+    format: Option<OutputFormat>,
+) -> Result<OutputFormat, String> {
+    match kind {
+        "table" | "actuarial-audit" | "waterfall" => match format.unwrap_or(OutputFormat::Csv) {
+            fmt @ (OutputFormat::Csv | OutputFormat::Json) => Ok(fmt),
+            other => Err(format!(
+                "Export kind `{kind}` only supports `--format csv` or `--format json` (got {other:?})"
+            )),
+        },
+        "shader-domain-coloring" | "shader-fractal" | "shader-pde-compute" => {
+            match format.unwrap_or(OutputFormat::Wgsl) {
+                OutputFormat::Wgsl => Ok(OutputFormat::Wgsl),
+                other => Err(format!(
+                    "Export kind `{kind}` only supports `--format wgsl` (got {other:?})"
+                )),
+            }
+        }
+        "wav-sine" => match format.unwrap_or(OutputFormat::Wav) {
+            OutputFormat::Wav => Ok(OutputFormat::Wav),
+            other => Err(format!(
+                "Export kind `{kind}` only supports `--format wav` (got {other:?})"
+            )),
+        },
+        other => Err(format!(
+            "Unknown export kind `{other}`. Supported: table, shader-domain-coloring, shader-fractal, shader-pde-compute, wav-sine, actuarial-audit, waterfall"
+        )),
+    }
+}
+
 fn parse_export(args: &[String]) -> Result<CliCommand, String> {
     let mut kind = None;
     let mut input = None;
     let mut output = None;
-    let mut format = OutputFormat::Csv;
+    let mut format = None;
     let mut idx = 0;
     while idx < args.len() {
         match args[idx].as_str() {
@@ -208,13 +241,16 @@ fn parse_export(args: &[String]) -> Result<CliCommand, String> {
             "--output" | "-o" => {
                 output = Some(PathBuf::from(next_value(args, &mut idx, "--output")?))
             }
-            "--format" | "-f" => format = parse_format(next_value(args, &mut idx, "--format")?)?,
+            "--format" | "-f" => {
+                format = Some(parse_format(next_value(args, &mut idx, "--format")?)?)
+            }
             "-h" | "--help" => return Ok(CliCommand::Help),
             other => return Err(format!("Unexpected flag `{other}` for `export`")),
         }
         idx += 1;
     }
     let kind = kind.ok_or_else(|| "Missing required `--kind <id>` flag".to_string())?;
+    let _ = resolve_export_format(&kind, format)?;
     Ok(CliCommand::Export {
         kind,
         input,

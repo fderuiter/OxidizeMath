@@ -225,7 +225,7 @@ pub(crate) fn format_solver_output(
     }
 }
 
-fn format_csv_metric_value(v: &Value) -> String {
+pub(crate) fn format_csv_metric_value(v: &Value) -> String {
     match v {
         Value::Null => "null".to_string(),
         Value::Bool(b) => b.to_string(),
