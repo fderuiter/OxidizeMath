@@ -65,8 +65,8 @@ if [ ! -s "pages_dist/papers/index.html" ]; then
 fi
 
 html_src_dir=""
-if [ -d "compiled_papers/html" ]; then
-  html_src_dir="compiled_papers/html"
+if [ -d "compiled_papers/pages-html" ]; then
+  html_src_dir="compiled_papers/pages-html"
 elif [ -d "docs/papers" ]; then
   html_src_dir="docs/papers"
 fi

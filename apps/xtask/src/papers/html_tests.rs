@@ -1,6 +1,7 @@
 use super::bib_parser::parse_bibtex;
 use super::collect_tex_inputs;
 use super::html_compiler::{compile_all_papers_html, compile_tex_to_html};
+use super::index_html::IndexTarget;
 use super::latex_math::render_mathml;
 use super::paper_embed_js::PAPER_EMBED_JS;
 use std::fs;
@@ -68,7 +69,12 @@ See \cite{einstein1905}.
 \oxidizesim{quantum}{WavePacketTool}{tunneling}{k0=5.0}
 \end{document}
 "#;
-    let html_custom = compile_tex_to_html("quantum_mechanics", custom_tex, &bib);
+    let html_custom = compile_tex_to_html(
+        "quantum_mechanics",
+        custom_tex,
+        &bib,
+        IndexTarget::GitHubPages,
+    );
     assert!(html_custom.contains("<math "));
     assert!(html_custom.contains("href=\"#ref-1\""));
     assert!(html_custom.contains("Albert Einstein"));
@@ -86,10 +92,149 @@ See \cite{einstein1905}.
 Body text with \[ \int_0^1 x^2 \, dx = \frac{1}{3} \].
 \end{document}
 "#;
-    let html_fallback = compile_tex_to_html("chaos_theory", fallback_tex, &bib);
+    let html_fallback =
+        compile_tex_to_html("chaos_theory", fallback_tex, &bib, IndexTarget::GitHubPages);
     assert!(html_fallback.contains("data-tab=\"chaos\""));
     assert!(html_fallback.contains("data-tool=\"AttractorPlotter\""));
     assert!(html_fallback.contains("<mfrac>"));
+}
+
+#[test]
+fn test_target_aware_navigation_links_for_archive_and_github_pages() {
+    let bib = parse_bibtex("");
+    let tex = r#"
+\documentclass{article}
+\title{Target Links}
+\begin{document}
+\section{Intro}
+Hello.
+\end{document}
+"#;
+    let pages = compile_tex_to_html("target_links", tex, &bib, IndexTarget::GitHubPages);
+    assert!(pages.contains(r#"<a class="nav-link" href="./index.html">&larr; Papers Catalog</a>"#));
+    assert!(
+        pages.contains(r#"<a class="nav-link" href="../index.html">Launch Full Math Explorer</a>"#)
+    );
+    assert!(pages.contains(r#"<a class="nav-link" href="../target_links.pdf""#));
+
+    let archive = compile_tex_to_html("target_links", tex, &bib, IndexTarget::Archive);
+    assert!(
+        archive.contains(r#"<a class="nav-link" href="../index.html">&larr; Papers Catalog</a>"#)
+    );
+    assert!(archive.contains(
+        r#"<a class="nav-link" href="https://fderuiter.github.io/OxidizeMath/index.html">Launch Full Math Explorer</a>"#
+    ));
+    assert!(archive.contains(r#"<a class="nav-link" href="../target_links.pdf""#));
+}
+
+#[test]
+fn test_abstract_citations_number_first_and_include_abstract_only_references() {
+    let bib = parse_bibtex(
+        r#"
+@article{abs_only,
+  author = {Ada Lovelace},
+  title = {{Abstract-Only Study}},
+  journal = {Analytical Notes},
+  year = {1843},
+}
+@article{shared_key,
+  author = {Christian Komusiewicz},
+  title = {{Data-Driven Graph Parameters}},
+  journal = {Algorithmica},
+  year = {2020},
+}
+@article{body_key,
+  author = {Marek Cygan},
+  title = {{Parameterized Algorithms}},
+  journal = {Springer},
+  year = {2015},
+}
+"#,
+    );
+    let tex = r#"
+\documentclass{article}
+\title{Citation Ordering}
+\begin{document}
+\begin{abstract}
+Inspired by \cite{abs_only} and \cite{shared_key}.
+\end{abstract}
+\section{Introduction}
+Foundation \cite{body_key} and follow-up \cite{shared_key}.
+\end{document}
+"#;
+    let html = compile_tex_to_html("citation_order", tex, &bib, IndexTarget::GitHubPages);
+    assert!(
+        html.contains(
+            r##"Inspired by <a class="cite-ref" href="#ref-1">[1]</a> and <a class="cite-ref" href="#ref-2">[2]</a>."##
+        ),
+        "Abstract citations must be numbered [1] and [2] in reading order:\n{html}"
+    );
+    assert!(
+        html.contains(
+            r##"Foundation <a class="cite-ref" href="#ref-3">[3]</a> and follow-up <a class="cite-ref" href="#ref-2">[2]</a>."##
+        ),
+        "Body citations must follow abstract numbering:\n{html}"
+    );
+    assert!(
+        html.contains(r#"<li id="ref-1">"#) && html.contains("Ada Lovelace"),
+        "Abstract-only citation must appear in References as #ref-1"
+    );
+    assert!(
+        html.contains(r#"<li id="ref-2">"#) && html.contains("Christian Komusiewicz"),
+        "Shared abstract+body citation must appear in References as #ref-2"
+    );
+    assert!(
+        html.contains(r#"<li id="ref-3">"#) && html.contains("Marek Cygan"),
+        "Body-only citation must appear in References as #ref-3"
+    );
+}
+
+fn assert_compiled_paper_outputs(out1: &Path, out2: &Path, docs_out: &Path, stem: &str) {
+    let h1 = fs::read_to_string(out1.join(format!("html/{stem}.html"))).unwrap();
+    let h2 = fs::read_to_string(out2.join(format!("html/{stem}.html"))).unwrap();
+    let hp1 = fs::read_to_string(out1.join(format!("pages-html/{stem}.html"))).unwrap();
+    let hp2 = fs::read_to_string(out2.join(format!("pages-html/{stem}.html"))).unwrap();
+    let hd = fs::read_to_string(docs_out.join(format!("{stem}.html"))).unwrap();
+    assert_eq!(
+        h1, h2,
+        "Archive HTML output must be deterministic for {stem}"
+    );
+    assert_eq!(
+        hp1, hp2,
+        "GitHub Pages HTML output must be deterministic for {stem}"
+    );
+    assert_eq!(
+        hp1, hd,
+        "docs/papers HTML must match output/pages-html for {stem}"
+    );
+    assert!(
+        h1.contains(r#"href="../index.html">&larr; Papers Catalog</a>"#),
+        "archive HTML missing ../index.html catalog link in {stem}"
+    );
+    assert!(
+        hp1.contains(r#"href="./index.html">&larr; Papers Catalog</a>"#),
+        "pages HTML missing ./index.html catalog link in {stem}"
+    );
+    assert!(
+        h1.contains("class=\"sim-sandbox\""),
+        "missing sandbox in {stem}"
+    );
+    assert!(
+        h1.contains("paper-embed.js"),
+        "missing paper-embed.js in {stem}"
+    );
+    assert!(
+        !h1.contains("<mtext>\\"),
+        "raw LaTeX command leaked into <mtext> in compiled paper {stem}"
+    );
+    assert!(
+        h1.contains(r#"href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>"#),
+        "missing GitHub Repository .top-nav link in {stem}"
+    );
+    assert!(
+        h1.contains(r#"href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>"#),
+        "missing Quick Start .top-nav link in {stem}"
+    );
 }
 
 #[test]
@@ -116,37 +261,17 @@ fn test_compile_all_repo_papers_html_is_deterministic_and_complete() {
         PAPER_EMBED_JS
     );
     assert_eq!(
+        fs::read_to_string(out1.join("pages-html/paper-embed.js")).unwrap(),
+        PAPER_EMBED_JS
+    );
+    assert_eq!(
         fs::read_to_string(docs_out.join("paper-embed.js")).unwrap(),
         PAPER_EMBED_JS
     );
 
     for tex in &tex_files {
         let stem = tex.file_stem().unwrap().to_string_lossy();
-        let h1 = fs::read_to_string(out1.join(format!("html/{stem}.html"))).unwrap();
-        let h2 = fs::read_to_string(out2.join(format!("html/{stem}.html"))).unwrap();
-        let hd = fs::read_to_string(docs_out.join(format!("{stem}.html"))).unwrap();
-        assert_eq!(h1, h2, "HTML output must be deterministic for {stem}");
-        assert_eq!(h1, hd, "docs/papers HTML must match output/html for {stem}");
-        assert!(
-            h1.contains("class=\"sim-sandbox\""),
-            "missing sandbox in {stem}"
-        );
-        assert!(
-            h1.contains("paper-embed.js"),
-            "missing paper-embed.js in {stem}"
-        );
-        assert!(
-            !h1.contains("<mtext>\\"),
-            "raw LaTeX command leaked into <mtext> in compiled paper {stem}"
-        );
-        assert!(
-            h1.contains(r#"href="https://github.com/fderuiter/OxidizeMath" target="_blank" rel="noopener noreferrer">GitHub Repository</a>"#),
-            "missing GitHub Repository .top-nav link in {stem}"
-        );
-        assert!(
-            h1.contains(r#"href="https://github.com/fderuiter/OxidizeMath#quick-start" target="_blank" rel="noopener noreferrer">Quick Start</a>"#),
-            "missing Quick Start .top-nav link in {stem}"
-        );
+        assert_compiled_paper_outputs(&out1, &out2, &docs_out, &stem);
     }
 
     let quasiperfect = fs::read_to_string(out1.join("html/quasiperfect_alcf.html")).unwrap();

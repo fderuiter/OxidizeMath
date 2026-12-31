@@ -60,8 +60,8 @@ jobs:
           path: |
             papers/output/*.pdf
             papers/output/pages-index.html
-            papers/output/html/*.html
-            papers/output/html/paper-embed.js
+            papers/output/pages-html/*.html
+            papers/output/pages-html/paper-embed.js
           if-no-files-found: error
           retention-days: 7
       - name: Upload Papers Release Bundle

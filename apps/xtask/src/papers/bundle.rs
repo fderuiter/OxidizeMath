@@ -108,6 +108,49 @@ pub(super) fn build_checksum_args<'a>(cmd: &str, checksum_targets: &'a [String])
     cmd_args
 }
 
+fn resolve_unified_verification_bin() -> PathBuf {
+    if let Ok(bin) = std::env::var("UNIFIED_VERIFICATION_BIN") {
+        let trimmed = bin.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
+    }
+    let ws_root = crate::gates::workspace_root();
+    let target_dir = crate::gates::resolve_target_dir(&ws_root);
+    crate::gates::ensure_verification_built_in(&ws_root, &target_dir)
+}
+
+fn verify_bundle_certificate(cert_path: &Path) -> Result<(), String> {
+    let bin = resolve_unified_verification_bin();
+    let output = Command::new(&bin)
+        .arg("verify-certificate")
+        .arg("--cert")
+        .arg(cert_path)
+        .arg("--allow-local-dev")
+        .output()
+        .map_err(|err| {
+            format!(
+                "Failed to execute {} verify-certificate for {}: {err}",
+                bin.display(),
+                cert_path.display()
+            )
+        })?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if !stderr.trim().is_empty() {
+            stderr.trim()
+        } else {
+            stdout.trim()
+        };
+        return Err(format!(
+            "Certificate verification failed for {}: {detail}",
+            cert_path.display()
+        ));
+    }
+    Ok(())
+}
+
 /// Stages an optional `Verification_Certificate.json` into `output_dir` from an explicit
 /// `--cert-path` or `<target_dir>/verification/Verification_Certificate.json` without reading
 /// any tracked workspace-root certificate file.
@@ -139,6 +182,7 @@ pub(super) fn stage_bundle_certificate(
                 cert_path.display()
             ));
         }
+        verify_bundle_certificate(cert_path)?;
         if cert_path != dst {
             fs::copy(cert_path, &dst).map_err(|err| {
                 format!(
@@ -320,29 +364,128 @@ mod tests {
         );
     }
 
+    const UNSIGNED_TEST_CERT_JSON: &str = r#"{
+  "native_execution_coverage_pct": 85.0,
+  "wasm_path_coverage_pct": 80.0,
+  "total_assertion_density": 3.5,
+  "verified_modules_density": 3.5,
+  "unverified_modules_density": 0.0,
+  "total_production_assertion_density": 3.0,
+  "verified_production_assertion_density": 3.0,
+  "test_assertion_density": 4.0,
+  "passed": true,
+  "certified_solvers": 100,
+  "max_interval_width": 1e-12,
+  "tier_counts": {
+    "tier_1_static_contracts": 1,
+    "tier_2_property_tests": 1,
+    "tier_3_convergence_and_invariants": 1,
+    "tier_4_reference_oracles": 1,
+    "tier_5_interval_enclosures": 1,
+    "tier_6_formal_proofs": 1
+  },
+  "interval_bounds": { "pi": [3.141592653589793, 3.141592653589794] },
+  "lean4_proof_digests": {
+    "p1.lean": "0000000000000000000000000000000000000000000000000000000000000001",
+    "p2.lean": "0000000000000000000000000000000000000000000000000000000000000002",
+    "p3.lean": "0000000000000000000000000000000000000000000000000000000000000003",
+    "p4.lean": "0000000000000000000000000000000000000000000000000000000000000004",
+    "p5.lean": "0000000000000000000000000000000000000000000000000000000000000005",
+    "p6.lean": "0000000000000000000000000000000000000000000000000000000000000006"
+  },
+  "lean4_proof_bindings": {
+    "p1.lean": { "kernel_verified": true, "rust_modules": ["m1"], "theorems": ["t1"] },
+    "p2.lean": { "kernel_verified": true, "rust_modules": ["m2"], "theorems": ["t2"] },
+    "p3.lean": { "kernel_verified": true, "rust_modules": ["m3"], "theorems": ["t3"] },
+    "p4.lean": { "kernel_verified": true, "rust_modules": ["m4"], "theorems": ["t4"] },
+    "p5.lean": { "kernel_verified": true, "rust_modules": ["m5"], "theorems": ["t5"] },
+    "p6.lean": { "kernel_verified": true, "rust_modules": ["m6"], "theorems": ["t6"] }
+  },
+  "schema_version": 2,
+  "git_commit_sha": "0000000000000000000000000000000000000000",
+  "commit_timestamp": "1970-01-01T00:00:00Z",
+  "artifact_digests": {},
+  "public_key": "",
+  "signature": ""
+}"#;
+
+    fn write_signed_test_certificate(cert_path: &Path) {
+        fs::write(cert_path, UNSIGNED_TEST_CERT_JSON).unwrap();
+        let bin = resolve_unified_verification_bin();
+        let out = Command::new(&bin)
+            .env_remove("OXIDIZE_SIGNING_KEY_HEX")
+            .args(["sign-certificate", "--cert"])
+            .arg(cert_path)
+            .arg("--out")
+            .arg(cert_path)
+            .arg("--allow-local-dev")
+            .output()
+            .expect("sign-certificate should execute");
+        assert!(
+            out.status.success(),
+            "sign-certificate failed:\nstdout: {}\nstderr: {}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
     #[test]
     fn test_explicit_cert_staging_and_bundle_packaging() {
         let tmp =
             std::env::temp_dir().join(format!("oxidize_bundle_cert_stage_{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let out_dir = tmp.join("output");
-        fs::create_dir_all(&out_dir).unwrap();
+        fs::create_dir_all(out_dir.join("html")).unwrap();
+        fs::create_dir_all(out_dir.join("pages-html")).unwrap();
         fs::write(out_dir.join("sample.pdf"), b"%PDF-1.4\n").unwrap();
         fs::write(out_dir.join("index.html"), b"<html></html>").unwrap();
+        fs::write(out_dir.join("html/sample.html"), b"<html>archive</html>").unwrap();
+        fs::write(
+            out_dir.join("pages-html/sample.html"),
+            b"<html>pages</html>",
+        )
+        .unwrap();
 
-        let generated_cert = tmp.join("generated_cert.json");
-        fs::write(&generated_cert, br#"{"passed":true}"#).unwrap();
+        let invalid_cert = tmp.join("invalid_cert.json");
+        fs::write(&invalid_cert, br#"{"passed":true}"#).unwrap();
 
         assert!(stage_bundle_certificate(&out_dir, Some(&tmp.join("missing.json"))).is_err());
         assert!(stage_bundle_certificate(&out_dir, Some(Path::new("-bad.json"))).is_err());
+        assert!(
+            stage_bundle_certificate(&out_dir, Some(&invalid_cert)).is_err(),
+            "malformed/incomplete certificate JSON must be rejected"
+        );
+        assert!(!out_dir.join("Verification_Certificate.json").exists());
 
-        package_release_bundle_with_cert(&out_dir, Some(&generated_cert));
+        let signed_cert = tmp.join("signed_cert.json");
+        write_signed_test_certificate(&signed_cert);
+        let signed_raw = fs::read_to_string(&signed_cert).unwrap();
+
+        let tampered_cert = tmp.join("tampered_cert.json");
+        fs::write(
+            &tampered_cert,
+            signed_raw.replacen(
+                "\"certified_solvers\": 100",
+                "\"certified_solvers\": 101",
+                1,
+            ),
+        )
+        .unwrap();
+        assert!(
+            stage_bundle_certificate(&out_dir, Some(&tampered_cert)).is_err(),
+            "tampered Ed25519 certificate must be rejected"
+        );
+        assert!(!out_dir.join("Verification_Certificate.json").exists());
+
+        package_release_bundle_with_cert(&out_dir, Some(&signed_cert));
         assert_eq!(
             fs::read_to_string(out_dir.join("Verification_Certificate.json")).unwrap(),
-            r#"{"passed":true}"#
+            signed_raw
         );
         let sums = fs::read_to_string(out_dir.join("SHA256SUMS")).unwrap();
         assert!(sums.contains("Verification_Certificate.json"));
+        assert!(sums.contains("html/sample.html"));
+        assert!(!sums.contains("pages-html/"));
         let _ = fs::remove_dir_all(&tmp);
     }
 }
