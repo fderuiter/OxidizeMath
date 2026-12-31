@@ -84,8 +84,12 @@ impl AnimatedSliderSettings {
 
 /// Resolves the pane- and owner-scoped `egui::Id` used by [`super::AnimatedSlider`].
 #[must_use]
-pub fn resolve_scoped_slider_id(ui: &egui::Ui, id_salt: Option<egui::Id>, label: &str) -> egui::Id {
-    match id_salt {
+pub fn resolve_scoped_slider_id(
+    ui: &egui::Ui,
+    widget_id: Option<egui::Id>,
+    label: &str,
+) -> egui::Id {
+    match widget_id {
         Some(raw_id) => {
             let scope_key = ui.ctx().data(|d| {
                 let pane = d.get_temp::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE"));

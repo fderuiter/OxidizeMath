@@ -125,14 +125,14 @@ fn k_pke_encrypt(
             .expect("256 coeffs");
         byte_decode_d(&ek[384 * i..384 * (i + 1)], 12, slot)?;
     }
-    let mut nonce = 0_u8;
+    let mut prf_counter = 0_u8;
     for i in 0..k {
         let slot: &mut [u16; ML_KEM_N] = (&mut r_hat[i * ML_KEM_N..(i + 1) * ML_KEM_N])
             .try_into()
             .expect("256 coeffs");
-        sample_poly_cbd(coins, nonce, eta1, slot);
+        sample_poly_cbd(coins, prf_counter, eta1, slot);
         ntt_in_place(slot);
-        nonce += 1;
+        prf_counter += 1;
     }
     for i in 0..k {
         let u_slot: &mut [u16; ML_KEM_N] = (&mut u_vec[i * ML_KEM_N..(i + 1) * ML_KEM_N])
@@ -149,15 +149,25 @@ fn k_pke_encrypt(
         }
         intt_in_place(u_slot);
         let e1: &mut [u16; ML_KEM_N] = tmp_poly.try_into().expect("256");
-        sample_poly_cbd(coins, nonce, 2, e1);
-        nonce += 1;
+        sample_poly_cbd(coins, prf_counter, 2, e1);
+        prf_counter += 1;
         for idx in 0..ML_KEM_N {
             u_slot[idx] = compress_d(add_q(u_slot[idx], e1[idx]), du as u32);
         }
         byte_encode_d(u_slot, du, &mut ct_out[32 * du * i..32 * du * (i + 1)]);
     }
     k_pke_encrypt_v(
-        k, du, dv, nonce, coins, m, t_hat, r_hat, tmp_poly, a_poly, ct_out,
+        k,
+        du,
+        dv,
+        prf_counter,
+        coins,
+        m,
+        t_hat,
+        r_hat,
+        tmp_poly,
+        a_poly,
+        ct_out,
     )?;
     Ok(())
 }
@@ -168,7 +178,7 @@ fn k_pke_encrypt_v(
     k: usize,
     du: usize,
     dv: usize,
-    nonce: u8,
+    prf_counter: u8,
     coins: &[u8; 32],
     m: &[u8; 32],
     t_hat: &[u16],
@@ -191,7 +201,7 @@ fn k_pke_encrypt_v(
         mac_ntts(v_arr, ti, ri);
     }
     intt_in_place(v_arr);
-    sample_poly_cbd(coins, nonce, 2, tmp_arr);
+    sample_poly_cbd(coins, prf_counter, 2, tmp_arr);
     for idx in 0..ML_KEM_N {
         v_arr[idx] = add_q(v_arr[idx], tmp_arr[idx]);
     }
@@ -282,21 +292,21 @@ pub fn ml_kem_keygen_derand_in_place(
     let a_poly = cursor.alloc_slice::<u16>(ML_KEM_N)?;
     let t_poly = cursor.alloc_slice::<u16>(ML_KEM_N)?;
 
-    let mut nonce = 0_u8;
+    let mut prf_counter = 0_u8;
     for i in 0..k {
         let s_slot: &mut [u16; ML_KEM_N] = (&mut s_hat[i * ML_KEM_N..(i + 1) * ML_KEM_N])
             .try_into()
             .expect("256");
-        sample_poly_cbd(&sigma, nonce, eta1, s_slot);
+        sample_poly_cbd(&sigma, prf_counter, eta1, s_slot);
         ntt_in_place(s_slot);
         byte_encode_d(s_slot, 12, &mut dk_out[384 * i..384 * (i + 1)]);
-        nonce += 1;
+        prf_counter += 1;
     }
     for i in 0..k {
         let t_arr: &mut [u16; ML_KEM_N] = t_poly.try_into().expect("256");
-        sample_poly_cbd(&sigma, nonce, eta1, t_arr);
+        sample_poly_cbd(&sigma, prf_counter, eta1, t_arr);
         ntt_in_place(t_arr);
-        nonce += 1;
+        prf_counter += 1;
         for j in 0..k {
             let a_arr: &mut [u16; ML_KEM_N] = a_poly.try_into().expect("256");
             sample_ntt(&rho, j as u8, i as u8, a_arr);

@@ -45,11 +45,11 @@ pub(crate) fn print_dashboard(eval: &GateEvaluation) {
         "Test Assertion Density: {:.2} asserts/fn",
         r.test_assertion_density
     );
+    let solver_count = r.verified_solver_count;
+    let max_width = r.max_interval_width;
+    let proof_count = r.lean4_proof_digests.len();
     println!(
-        "Scientific Pyramid: {} certified solvers, {:.3e} max interval width, {} Lean 4 proofs",
-        r.certified_solvers,
-        r.max_interval_width,
-        r.lean4_proof_digests.len()
+        "Scientific Pyramid: {solver_count} certified solvers, {max_width:.3e} max interval width, {proof_count} Lean 4 proofs"
     );
     println!(
         "Authorized whitelist exemptions: {} opt-outs, {} non-domain crates",

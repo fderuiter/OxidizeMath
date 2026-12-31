@@ -73,7 +73,7 @@ impl CurvatureHeatmap {
                         AnimatedSlider::new(&mut self.sphere_radius, 0.1..=5.0)
                             .hard_bounds(0.1..=5.0)
                             .text("Radius")
-                            .id_salt("curvature_heatmap_sphere_radius"),
+                            .widget_id("curvature_heatmap_sphere_radius"),
                     );
                 }
                 SurfaceType::Torus => {
@@ -81,13 +81,13 @@ impl CurvatureHeatmap {
                         AnimatedSlider::new(&mut self.torus_major_radius, 1.0..=5.0)
                             .hard_bounds(1.0..=5.0)
                             .text("Major Radius (R)")
-                            .id_salt("curvature_heatmap_torus_major"),
+                            .widget_id("curvature_heatmap_torus_major"),
                     );
                     ui.add(
                         AnimatedSlider::new(&mut self.torus_minor_radius, 0.1..=2.0)
                             .hard_bounds(0.1..=2.0)
                             .text("Minor Radius (r)")
-                            .id_salt("curvature_heatmap_torus_minor"),
+                            .widget_id("curvature_heatmap_torus_minor"),
                     );
                 }
                 SurfaceType::KleinBottle => {
@@ -95,7 +95,7 @@ impl CurvatureHeatmap {
                         AnimatedSlider::new(&mut self.klein_radius, 0.5..=5.0)
                             .hard_bounds(0.5..=5.0)
                             .text("Radius")
-                            .id_salt("curvature_heatmap_klein_radius"),
+                            .widget_id("curvature_heatmap_klein_radius"),
                     );
                 }
                 SurfaceType::CustomHeightfield | SurfaceType::CustomParametric => {

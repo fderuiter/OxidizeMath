@@ -314,7 +314,7 @@ impl ParameterSliderBank {
             AnimatedSlider::new(&mut val, lo..=hi)
                 .hard_bounds(HARD_PARAM_MIN..=HARD_PARAM_MAX)
                 .text(&display_label)
-                .id_salt(salt),
+                .widget_id(salt),
         );
 
         let after_settings = load_slider_settings(ui.ctx(), slider_id);

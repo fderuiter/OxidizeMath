@@ -32,7 +32,7 @@ fn test_unclamped_soft_entry_and_finite_hard_bounds() {
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .hard_bounds(-50.0..=50.0)
                 .text("Gain")
-                .id_salt("unclamped_soft_test"),
+                .widget_id("unclamped_soft_test"),
         );
         assert!(!resp.changed());
     });
@@ -45,7 +45,7 @@ fn test_unclamped_soft_entry_and_finite_hard_bounds() {
             AnimatedSlider::new(&mut over_val, 0.0..=10.0)
                 .hard_bounds(-50.0..=50.0)
                 .text("Gain")
-                .id_salt("hard_upper_clamp_test"),
+                .widget_id("hard_upper_clamp_test"),
         );
         assert!(resp.changed());
     });
@@ -58,7 +58,7 @@ fn test_unclamped_soft_entry_and_finite_hard_bounds() {
             AnimatedSlider::new(&mut under_val, 0.0..=10.0)
                 .hard_bounds(-50.0..=50.0)
                 .text("Gain")
-                .id_salt("hard_lower_clamp_test"),
+                .widget_id("hard_lower_clamp_test"),
         );
     });
     assert_eq!(under_val, -50.0);
@@ -70,7 +70,7 @@ fn test_unclamped_soft_entry_and_finite_hard_bounds() {
             AnimatedSlider::new(&mut nan_val, 2.0..=8.0)
                 .hard_bounds(0.5..=20.0)
                 .text("Safe")
-                .id_salt("nan_guard_test"),
+                .widget_id("nan_guard_test"),
         );
     });
     assert!(nan_val.is_finite());
@@ -103,7 +103,7 @@ fn run_single_sweep_step(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .speed(10.0)
                 .sweep_mode(mode)
-                .id_salt(salt),
+                .widget_id(salt),
         );
     });
     (val, load_slider_state(ctx, id, mode).playing)
@@ -161,7 +161,7 @@ fn test_persisted_state_and_soft_bounds_scoped_by_pane_and_owner() {
         ui.add(
             AnimatedSlider::new(&mut v_pane0, -5.0..=5.0)
                 .text("k")
-                .id_salt("shared_k"),
+                .widget_id("shared_k"),
         );
 
         ui.ctx()
@@ -170,7 +170,7 @@ fn test_persisted_state_and_soft_bounds_scoped_by_pane_and_owner() {
         ui.add(
             AnimatedSlider::new(&mut v_pane1, -5.0..=5.0)
                 .text("k")
-                .id_salt("shared_k"),
+                .widget_id("shared_k"),
         );
         ui.ctx()
             .data_mut(|d| d.remove::<usize>(egui::Id::unique("CURRENT_RENDERING_PANE")));
@@ -224,7 +224,7 @@ fn test_settings_popover_accessibility_open_and_narrow_sidebar() {
                             .hard_bounds(0.0..=20.0)
                             .step_by(0.1)
                             .text("Sodium Conductance (mS/cm²)")
-                            .id_salt("narrow_gear_slider"),
+                            .widget_id("narrow_gear_slider"),
                     );
                 })
         });
@@ -261,7 +261,7 @@ fn test_settings_popover_accessibility_open_and_narrow_sidebar() {
                         AnimatedSlider::new(&mut val, 0.0..=20.0)
                             .hard_bounds(0.0..=20.0)
                             .text("Sodium Conductance (mS/cm²)")
-                            .id_salt("narrow_gear_slider"),
+                            .widget_id("narrow_gear_slider"),
                     );
                 })
         });
@@ -281,7 +281,7 @@ fn test_settings_popover_gear_click_announces_aria_status() {
         ui.add(
             AnimatedSlider::new(&mut val, 0.0..=10.0)
                 .text("Omega")
-                .id_salt("click_gear_slider"),
+                .widget_id("click_gear_slider"),
         );
     });
 
@@ -314,7 +314,7 @@ fn test_settings_popover_gear_click_announces_aria_status() {
                 ui.add(
                     AnimatedSlider::new(&mut val, 0.0..=10.0)
                         .text("Omega")
-                        .id_salt("click_gear_slider"),
+                        .widget_id("click_gear_slider"),
                 );
             },
         );

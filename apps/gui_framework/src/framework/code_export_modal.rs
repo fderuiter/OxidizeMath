@@ -276,10 +276,10 @@ pub(in crate::framework) fn render_code_modal_footer(
     close_clicked
 }
 
-fn render_readonly_code_box(ui: &mut egui::Ui, salt: &str, code: &str) {
+fn render_readonly_code_box(ui: &mut egui::Ui, scroll_id: &str, code: &str) {
     let max_h = (ui.ctx().content_rect().height() * 0.40).clamp(80.0, 240.0);
     egui::ScrollArea::vertical()
-        .id_salt(salt)
+        .id_salt(scroll_id)
         .max_height(max_h)
         .show(ui, |ui| {
             let mut preview = code.to_string();

@@ -201,7 +201,7 @@ fn test_write_certificate_only_emits_15_key_schema_without_touching_tracked_file
         &VerifySuiteConfig::default(),
     );
     assert_eq!(
-        eval.report.certified_solvers,
+        eval.report.verified_solver_count,
         oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT
     );
     assert_eq!(eval.report.tier_counts.len(), 6);
@@ -259,7 +259,7 @@ fn sample_cli_report() -> IntegrityReport {
         verified_production_assertion_density: 0.14,
         test_assertion_density: 3.1,
         passed: true,
-        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
+        verified_solver_count: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
         max_interval_width: 1e-14,
         tier_counts,
         interval_bounds,

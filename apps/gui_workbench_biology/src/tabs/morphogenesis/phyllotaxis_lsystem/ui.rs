@@ -74,14 +74,14 @@ impl PhyllotaxisLSystemTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.divergence_deg, 10.0..=350.0)
                 .text("Divergence Angle α (°)")
-                .id_salt("phyl_alpha_deg"),
+                .widget_id("phyl_alpha_deg"),
         );
         let mut count_f64 = self.state.primordia_count as f64;
         if ui
             .add(
                 AnimatedSlider::new(&mut count_f64, 8.0..=(MAX_PRIMORDIA as f64))
                     .text("Primordia Count N")
-                    .id_salt("phyl_primordia_n"),
+                    .widget_id("phyl_primordia_n"),
             )
             .changed()
         {
@@ -90,7 +90,7 @@ impl PhyllotaxisLSystemTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.radial_scale, 0.2..=5.0)
                 .text("Radial Scale c")
-                .id_salt("phyl_scale_c"),
+                .widget_id("phyl_scale_c"),
         );
         ui.checkbox(
             &mut self.state.show_parastichies,
@@ -135,7 +135,7 @@ impl PhyllotaxisLSystemTool {
             .add(
                 AnimatedSlider::new(&mut gen_f64, 1.0..=11.0)
                     .text("Derivation Depth n")
-                    .id_salt("lsys_gen_n"),
+                    .widget_id("lsys_gen_n"),
             )
             .changed()
         {
@@ -144,17 +144,17 @@ impl PhyllotaxisLSystemTool {
         ui.add(
             AnimatedSlider::new(&mut self.state.branch_angle_deg, 5.0..=120.0)
                 .text("Branch Angle δ (°)")
-                .id_salt("lsys_angle_deg"),
+                .widget_id("lsys_angle_deg"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.contraction_r1, 0.35..=0.95)
                 .text("Primary Contraction r₁")
-                .id_salt("lsys_r1"),
+                .widget_id("lsys_r1"),
         );
         ui.add(
             AnimatedSlider::new(&mut self.state.contraction_r2, 0.35..=0.95)
                 .text("Lateral Contraction r₂")
-                .id_salt("lsys_r2"),
+                .widget_id("lsys_r2"),
         );
 
         let after = (

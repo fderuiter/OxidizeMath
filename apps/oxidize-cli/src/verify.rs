@@ -35,20 +35,20 @@ const REQUIRED_CERT_KEYS: [&str; 21] = [
 /// Summary emitted after offline verification succeeds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct VerifySummary {
-    pub(crate) checked_certificates: usize,
+    pub(crate) verified_reports: usize,
     pub(crate) checked_manifest_files: usize,
     pub(crate) verified_checksum_files: usize,
 }
 
 /// Runs air-gapped verification on any combination of certificate, manifest, and `SHA256SUMS`.
 pub(crate) fn run_offline_verification(
-    cert_path: Option<&Path>,
+    report_path: Option<&Path>,
     manifest_path: Option<&Path>,
     sums_path: Option<&Path>,
     base_dir: Option<&Path>,
-    public_key: Option<&str>,
+    expected_pk_override: Option<&str>,
 ) -> Result<VerifySummary, String> {
-    let expected_pk = public_key.unwrap_or(PINNED_RELEASE_PUBLIC_KEY_HEX);
+    let expected_pk = expected_pk_override.unwrap_or(PINNED_RELEASE_PUBLIC_KEY_HEX);
     if !is_lowercase_hex_len(expected_pk, 64) {
         return Err(
             "Invalid `--public-key`: expected 64 lowercase hexadecimal Ed25519 key characters"
@@ -56,26 +56,26 @@ pub(crate) fn run_offline_verification(
         );
     }
     let mut summary = VerifySummary {
-        checked_certificates: 0,
+        verified_reports: 0,
         checked_manifest_files: 0,
         verified_checksum_files: 0,
     };
     let mut errors = Vec::new();
 
-    if let Some(path) = cert_path {
-        match verify_standalone_certificate(path, expected_pk, base_dir) {
+    if let Some(path) = report_path {
+        match verify_standalone_report(path, expected_pk, base_dir) {
             Ok(digests) => {
-                summary.checked_certificates += 1;
+                summary.verified_reports += 1;
                 summary.verified_checksum_files += digests;
             }
             Err(errs) => errors.extend(errs),
         }
     }
     if let Some(path) = manifest_path {
-        match verify_manifest_certificate(path, expected_pk, base_dir) {
+        match verify_manifest_report(path, expected_pk, base_dir) {
             Ok(digests) => {
                 summary.checked_manifest_files += 1;
-                summary.checked_certificates += 1;
+                summary.verified_reports += 1;
                 summary.verified_checksum_files += digests;
             }
             Err(errs) => errors.extend(errs),
@@ -99,7 +99,7 @@ pub(crate) fn run_offline_verification(
     }
 }
 
-fn verify_standalone_certificate(
+fn verify_standalone_report(
     path: &Path,
     expected_pk: &str,
     base_dir: Option<&Path>,
@@ -109,16 +109,16 @@ fn verify_standalone_certificate(
     let val: serde_json::Value = serde_json::from_str(&raw)
         .map_err(|e| vec![format!("Invalid JSON in `{}`: {e}", path.display())])?;
     validate_cert_json_keys(&val, path)?;
-    let cert: VerificationCertificate = serde_json::from_value(val).map_err(|e| {
+    let report: VerificationCertificate = serde_json::from_value(val).map_err(|e| {
         vec![format!(
             "Certificate schema mismatch in `{}`: {e}",
             path.display()
         )]
     })?;
-    validate_certificate_invariants(&cert, path, expected_pk, base_dir)
+    validate_report_invariants(&report, path, expected_pk, base_dir)
 }
 
-fn verify_manifest_certificate(
+fn verify_manifest_report(
     path: &Path,
     expected_pk: &str,
     base_dir: Option<&Path>,
@@ -127,26 +127,26 @@ fn verify_manifest_certificate(
         .map_err(|e| vec![format!("Failed to read `{}`: {e}", path.display())])?;
     let val: serde_json::Value = serde_json::from_str(&raw)
         .map_err(|e| vec![format!("Invalid JSON in `{}`: {e}", path.display())])?;
-    let cert_val = val.get("certificate").ok_or_else(|| {
+    let report_val = val.get("certificate").ok_or_else(|| {
         vec![format!(
             "Manifest `{}` does not contain an embedded `certificate` object",
             path.display()
         )]
     })?;
-    validate_cert_json_keys(cert_val, path)?;
+    validate_cert_json_keys(report_val, path)?;
     let payload: TraceabilityManifestPayload = serde_json::from_value(val).map_err(|e| {
         vec![format!(
             "Manifest schema mismatch in `{}`: {e}",
             path.display()
         )]
     })?;
-    let cert = payload.certificate.ok_or_else(|| {
+    let report = payload.certificate.ok_or_else(|| {
         vec![format!(
             "Manifest `{}` decoded without an embedded certificate",
             path.display()
         )]
     })?;
-    validate_certificate_invariants(&cert, path, expected_pk, base_dir)
+    validate_report_invariants(&report, path, expected_pk, base_dir)
 }
 
 fn validate_cert_json_keys(val: &serde_json::Value, path: &Path) -> Result<(), Vec<String>> {
@@ -169,19 +169,19 @@ fn validate_cert_json_keys(val: &serde_json::Value, path: &Path) -> Result<(), V
     Ok(())
 }
 
-fn validate_certificate_invariants(
-    cert: &VerificationCertificate,
+fn validate_report_invariants(
+    report: &VerificationCertificate,
     path: &Path,
     expected_pk: &str,
     base_dir: Option<&Path>,
 ) -> Result<usize, Vec<String>> {
     let mut errors = Vec::new();
-    if !cert.passed {
+    if !report.passed {
         errors.push(format!("`{}` records passed=false", path.display()));
     }
-    validate_numeric_floors(cert, &mut errors);
-    validate_pyramid_fields(cert, &mut errors);
-    if let Err(err) = verify_certificate_signature(cert, Some(expected_pk)) {
+    validate_numeric_floors(report, &mut errors);
+    validate_pyramid_fields(report, &mut errors);
+    if let Err(err) = verify_certificate_signature(report, Some(expected_pk)) {
         errors.push(format!(
             "Ed25519 signature verification failed for `{}`: {err}",
             path.display()
@@ -189,8 +189,8 @@ fn validate_certificate_invariants(
     }
     let mut verified_digests = 0;
     if let Some(dir) = base_dir {
-        match verify_certificate_artifact_digests(cert, dir) {
-            Ok(()) => verified_digests = cert.artifact_digests.len(),
+        match verify_certificate_artifact_digests(report, dir) {
+            Ok(()) => verified_digests = report.artifact_digests.len(),
             Err(digest_errs) => errors.extend(digest_errs),
         }
     }

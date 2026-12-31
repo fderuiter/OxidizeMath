@@ -106,7 +106,7 @@ fn draw_parameter_sliders(tool: &mut AttractorPlotter, ui: &mut egui::Ui) {
             .add(
                 crate::reflective_ui::AnimatedSlider::new(&mut tool.system.sigma, 0.0..=50.0)
                     .text("Prandtl Number (σ)")
-                    .id_salt("lorenz_sigma"),
+                    .widget_id("lorenz_sigma"),
             )
             .changed()
         {
@@ -116,7 +116,7 @@ fn draw_parameter_sliders(tool: &mut AttractorPlotter, ui: &mut egui::Ui) {
             .add(
                 crate::reflective_ui::AnimatedSlider::new(&mut tool.system.rho, 0.0..=100.0)
                     .text("Rayleigh Number (ρ)")
-                    .id_salt("lorenz_rho"),
+                    .widget_id("lorenz_rho"),
             )
             .changed()
         {
@@ -126,7 +126,7 @@ fn draw_parameter_sliders(tool: &mut AttractorPlotter, ui: &mut egui::Ui) {
             .add(
                 crate::reflective_ui::AnimatedSlider::new(&mut tool.system.beta, 0.0..=10.0)
                     .text("Geometric Factor (β)")
-                    .id_salt("lorenz_beta"),
+                    .widget_id("lorenz_beta"),
             )
             .changed()
         {

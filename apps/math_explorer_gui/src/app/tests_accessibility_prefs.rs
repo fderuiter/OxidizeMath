@@ -184,7 +184,7 @@ fn run_animated_slider_frame(ctx: &egui::Context, value: &mut f64, salt: &str) -
         |ui| {
             ui.add(
                 crate::reflective_ui::AnimatedSlider::new(value, 0.0..=10.0)
-                    .id_salt(salt)
+                    .widget_id(salt)
                     .speed(2.0),
             );
         },

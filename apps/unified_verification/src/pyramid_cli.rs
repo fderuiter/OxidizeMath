@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Default)]
 pub struct PyramidTelemetry {
     /// Count of numerical solvers certified under Tier 1 MMS convergence.
-    pub certified_solvers: usize,
+    pub verified_solver_count: usize,
     /// Maximum IEEE-754 outward-rounded interval enclosure width across Tier 5 kernels.
     pub max_interval_width: f64,
     /// Pass counts across all 6 pyramid tiers (`Tier1_Convergence` .. `Tier6_Formal`).
@@ -72,13 +72,13 @@ where
             for (tier, count) in &summary.tier_counts {
                 println!("  [OK] {tier}: {count} checks certified");
             }
+            let solver_count = summary.verified_solver_count;
+            let max_width = summary.max_interval_width;
+            let proof_count = summary.lean4_proof_digests.len();
             println!(
-                "Certified Solvers: {} | Max Interval Width: {:.3e} | Lean 4 Proofs: {}",
-                summary.certified_solvers,
-                summary.max_interval_width,
-                summary.lean4_proof_digests.len()
+                "Certified Solvers: {solver_count} | Max Interval Width: {max_width:.3e} | Lean 4 Proofs: {proof_count}"
             );
-            summary.certified_solvers >= oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT
+            solver_count >= oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT
                 && summary.tier_counts.len() == 6
                 && summary.tier_counts.values().all(|&c| c > 0)
         }
@@ -118,7 +118,7 @@ mod imp {
         CACHED_PYRAMID
             .get_or_init(|| {
                 run_full_pyramid().map(|s| PyramidTelemetry {
-                    certified_solvers: s.certified_solvers,
+                    verified_solver_count: s.certified_solvers,
                     max_interval_width: s.max_interval_width,
                     tier_counts: s.tier_counts,
                     tier_crate_counts: s.tier_crate_counts,
@@ -239,7 +239,7 @@ mod imp {
             tier_counts.insert(key.to_string(), 1);
         }
         Ok(PyramidTelemetry {
-            certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
+            verified_solver_count: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
             max_interval_width: 0.0,
             tier_counts,
             interval_bounds: std::collections::BTreeMap::new(),
@@ -281,10 +281,10 @@ pub(crate) fn validate_pyramid_certificate_bounds(
     diffs: &mut Vec<String>,
 ) {
     let min_solvers = oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT;
-    if cert.certified_solvers < min_solvers {
+    if cert.verified_solver_count < min_solvers {
         diffs.push(format!(
             "Certificate certified_solvers {} is below required {}",
-            cert.certified_solvers, min_solvers
+            cert.verified_solver_count, min_solvers
         ));
     }
     if !cert.max_interval_width.is_finite() || !(0.0..1e-9).contains(&cert.max_interval_width) {

@@ -8,7 +8,7 @@ use std::path::Path;
 #[derive(Clone, Copy, Debug)]
 pub struct ReportRunOptions<'a> {
     pub mode: ReportMode,
-    pub output_cert: Option<&'a Path>,
+    pub output_report_path: Option<&'a Path>,
     pub update_trust: bool,
     pub allow_local_dev: bool,
 }
@@ -59,11 +59,11 @@ pub fn run_report_in_dir_with_options(
     {
         return false;
     }
-    let resolved_cert = resolve_cert_path(ws_root, options.mode, options.output_cert);
-    if let Some(cert_path) = resolved_cert
+    let resolved_output = resolve_output_path(ws_root, options.mode, options.output_report_path);
+    if let Some(output_path) = resolved_output
         && let Err(err) = certificate::write_certificate_only_with_mode(
             &eval.report,
-            &cert_path,
+            &output_path,
             options.allow_local_dev,
         )
     {
@@ -73,12 +73,12 @@ pub fn run_report_in_dir_with_options(
     true
 }
 
-fn resolve_cert_path(
+fn resolve_output_path(
     ws_root: &Path,
     mode: ReportMode,
-    output_cert: Option<&Path>,
+    output_report_path: Option<&Path>,
 ) -> Option<std::path::PathBuf> {
-    output_cert
+    output_report_path
         .map(|p| {
             if p.is_absolute() {
                 p.to_path_buf()
@@ -90,7 +90,7 @@ fn resolve_cert_path(
             (mode == ReportMode::Write).then(|| {
                 crate::manifest_cache::resolve_workspace_path_from(
                     ws_root,
-                    trust::DEFAULT_OUTPUT_CERT_REL,
+                    trust::DEFAULT_OUTPUT_REPORT_REL,
                 )
             })
         })

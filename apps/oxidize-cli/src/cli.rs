@@ -49,11 +49,11 @@ pub(crate) enum CliCommand {
         solver: Option<String>,
     },
     VerifyCertificate {
-        cert: Option<PathBuf>,
+        report_path: Option<PathBuf>,
         manifest: Option<PathBuf>,
         sums: Option<PathBuf>,
         base_dir: Option<PathBuf>,
-        public_key: Option<String>,
+        expected_pk: Option<String>,
     },
 }
 
@@ -71,7 +71,7 @@ pub(crate) fn parse_args(args: &[String]) -> Result<CliCommand, String> {
         "calibrate" => parse_calibrate(&args[1..]),
         "export" => parse_export(&args[1..]),
         "check-fixtures" => parse_check_fixtures(&args[1..]),
-        "verify-certificate" => parse_verify_certificate(&args[1..]),
+        "verify-certificate" => parse_verify_report_args(&args[1..]),
         other => Err(format!(
             "Unknown subcommand `{other}`. Run `oxidize-cli --help` for usage."
         )),
@@ -239,16 +239,18 @@ fn parse_check_fixtures(args: &[String]) -> Result<CliCommand, String> {
     Ok(CliCommand::CheckFixtures { dir, solver })
 }
 
-fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
-    let mut cert = None;
+fn parse_verify_report_args(args: &[String]) -> Result<CliCommand, String> {
+    let mut report_path = None;
     let mut manifest = None;
     let mut sums = None;
     let mut base_dir = None;
-    let mut public_key = None;
+    let mut expected_pk = None;
     let mut idx = 0;
     while idx < args.len() {
         match args[idx].as_str() {
-            "--cert" | "-c" => cert = Some(PathBuf::from(next_value(args, &mut idx, "--cert")?)),
+            "--cert" | "-c" => {
+                report_path = Some(PathBuf::from(next_value(args, &mut idx, "--cert")?))
+            }
             "--manifest" | "-m" => {
                 manifest = Some(PathBuf::from(next_value(args, &mut idx, "--manifest")?))
             }
@@ -257,7 +259,7 @@ fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
                 base_dir = Some(PathBuf::from(next_value(args, &mut idx, "--base-dir")?))
             }
             "--public-key" => {
-                public_key = Some(
+                expected_pk = Some(
                     next_value(args, &mut idx, "--public-key")?
                         .trim()
                         .to_ascii_lowercase(),
@@ -272,18 +274,18 @@ fn parse_verify_certificate(args: &[String]) -> Result<CliCommand, String> {
         }
         idx += 1;
     }
-    if cert.is_none() && manifest.is_none() && sums.is_none() {
+    if report_path.is_none() && manifest.is_none() && sums.is_none() {
         return Err(
             "Provide at least one of `--cert <path>`, `--manifest <path>`, or `--sums <path>`"
                 .to_string(),
         );
     }
     Ok(CliCommand::VerifyCertificate {
-        cert,
+        report_path,
         manifest,
         sums,
         base_dir,
-        public_key,
+        expected_pk,
     })
 }
 

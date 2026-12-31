@@ -322,7 +322,7 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
                 .hard_bounds(constraint.min..=constraint.max)
                 .step_by(constraint.step)
                 .text(&label)
-                .id_salt(("unified_sim_param", M::name(), name));
+                .widget_id(("unified_sim_param", M::name(), name));
             let resp = ui.add(slider);
             let changed = resp.changed();
             let resp = if let Some(desc) = hover_desc {

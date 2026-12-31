@@ -161,7 +161,7 @@ fn is_excluded_token(candidate: &str) -> bool {
 struct SecurityVisitor<'a> {
     aliases: HashMap<String, String>,
     entropy_violations: Vec<(String, usize)>,
-    secret_warnings: Vec<(String, usize)>,
+    rule_findings: Vec<(String, usize)>,
     scanner: &'a SecretScanner,
 }
 
@@ -288,7 +288,7 @@ impl<'a, 'ast> Visit<'ast> for SecurityVisitor<'a> {
         let value = lit.value();
         let line = lit.span().start().line;
         if let Some(kind) = self.scanner.classify(&value) {
-            self.secret_warnings.push((kind.to_string(), line));
+            self.rule_findings.push((kind.to_string(), line));
         }
         syn::visit::visit_lit_str(self, lit);
     }
@@ -299,7 +299,7 @@ impl<'a, 'ast> Visit<'ast> for SecurityVisitor<'a> {
             &self.aliases,
             self.scanner,
             &mut self.entropy_violations,
-            &mut self.secret_warnings,
+            &mut self.rule_findings,
         );
         syn::visit::visit_macro(self, i);
     }
@@ -334,7 +334,7 @@ fn scan_rust_file(
     let mut visitor = SecurityVisitor {
         aliases: HashMap::new(),
         entropy_violations: Vec::new(),
-        secret_warnings: Vec::new(),
+        rule_findings: Vec::new(),
         scanner,
     };
     visitor.visit_file(ast);
@@ -350,7 +350,7 @@ fn scan_rust_file(
         println!("[WARNING] {}", msg);
     }
 
-    for (kind, line_num) in visitor.secret_warnings {
+    for (kind, line_num) in visitor.rule_findings {
         let msg = format!(
             "Raw credential ({}) found in {} at line {}",
             kind,
