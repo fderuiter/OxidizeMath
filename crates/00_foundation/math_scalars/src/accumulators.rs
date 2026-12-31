@@ -213,10 +213,16 @@ impl<T: RealField> CompensatedDot<T> {
         let (p, q) = self.sum.two_sum(h_u.ldexp(diff));
         self.comp += q + r_u.ldexp(diff);
         self.sum = p;
-        if self.sum != T::ZERO && self.sum.ilogb_exp() > half_max {
-            self.sum = self.sum.ldexp(-256);
-            self.comp = self.comp.ldexp(-256);
-            self.scale_exp += 256;
+        if self.sum != T::ZERO {
+            let sum_exp = self.sum.ilogb_exp();
+            if sum_exp > half_max {
+                let shift = sum_exp & !1;
+                if shift > 0 {
+                    self.sum = self.sum.ldexp(-shift);
+                    self.comp = self.comp.ldexp(-shift);
+                    self.scale_exp += shift;
+                }
+            }
         }
     }
 
