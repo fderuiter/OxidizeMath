@@ -67,6 +67,9 @@
       },
       {
         "signature": "pub struct LbmStepReport"
+      },
+      {
+        "signature": "pub use crate :: lbm_kernels :: d2q9_bgk_step_clean_rows"
       }
     ]
   }

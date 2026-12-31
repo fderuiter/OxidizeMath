@@ -53,6 +53,7 @@ pub mod fused_stepper;
 pub mod fvm;
 /// `#![no_std]` zero-allocation D2Q9 BGK Lattice Boltzmann collision and streaming kernels.
 pub mod lbm;
+mod lbm_kernels;
 /// `#![no_std]` zero-allocation geometric V-cycle multigrid 2D Poisson solver.
 pub mod multigrid;
 mod multigrid_kernels;
@@ -96,7 +97,7 @@ pub use fvm::{FluxLimiter, FvmConservationStepper};
 pub use lbm::{
     D2Q9_CX, D2Q9_CY, D2Q9_OPPOSITE, D2Q9_WEIGHTS, D2Q9BgkStepper, LbmBoundaryY, LbmStepReport,
     bgk_relax, d2q9_bgk_collide, d2q9_bgk_collide_omega, d2q9_bgk_collide_with_forcing,
-    d2q9_equilibrium, d2q9_macroscopic, d2q9_macroscopic_branchless,
+    d2q9_bgk_step_clean_rows, d2q9_equilibrium, d2q9_macroscopic, d2q9_macroscopic_branchless,
 };
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;

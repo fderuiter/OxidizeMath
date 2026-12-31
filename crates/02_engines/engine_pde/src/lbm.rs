@@ -3,7 +3,8 @@
 //! promoted from `domain_physics` per ADR 20261127.
 
 use crate::error::{PdeError, carve_f64};
-use math_commons::math_kernel::types::flatten_2d_index;
+pub use crate::lbm_kernels::d2q9_bgk_step_clean_rows;
+use crate::lbm_kernels::{step_soa_clean_boundaries, step_soa_general};
 use math_memory::SolverWorkspace;
 
 /// D2Q9 quadrature weights $w_i$ satisfying $\sum_{i=0}^8 w_i = 1$.
@@ -309,47 +310,52 @@ impl D2Q9BgkStepper {
         )?;
         let has_forcing = self.fx != 0.0 || self.fy != 0.0;
         let omega = 1.0 / self.tau;
-        let mut drag = 0.0;
-        let mut lift = 0.0;
-        let mut all_finite = true;
-
-        for y in 0..height {
-            let mut row_finite_acc = 0.0;
-            for x in 0..width {
-                let idx = flatten_2d_index(x, y, width);
-                if obstacles.is_some_and(|obs| obs[idx]) {
-                    rho_out[idx] = 0.0;
-                    ux_out[idx] = 0.0;
-                    uy_out[idx] = 0.0;
-                    continue;
-                }
-                let (mut p, cd, cl) = pull_cell(
+        let (drag, lift, mut all_finite) =
+            if width > 2 && height > 2 && obstacles.is_none() && !has_forcing {
+                let interior_fin = d2q9_bgk_step_clean_rows(
+                    width,
+                    height,
+                    1,
+                    height - 1,
+                    omega,
                     f_src,
-                    obstacles,
+                    f_dst,
+                    rho_out,
+                    ux_out,
+                    uy_out,
+                );
+                let boundary_fin = step_soa_clean_boundaries(
                     width,
                     height,
                     cells,
-                    x,
-                    y,
+                    omega,
                     self.boundary_y,
+                    f_src,
+                    f_dst,
+                    rho_out,
+                    ux_out,
+                    uy_out,
                 );
-                drag += cd;
-                lift += cl;
-                let (rho, ux, uy) = if has_forcing {
-                    d2q9_bgk_collide_with_forcing(&mut p, self.tau, self.fx, self.fy)
-                } else {
-                    d2q9_bgk_collide_omega(&mut p, omega)
-                };
-                rho_out[idx] = rho;
-                ux_out[idx] = ux;
-                uy_out[idx] = uy;
-                row_finite_acc += rho + ux + uy;
-                for (k, &val) in p.iter().enumerate() {
-                    f_dst[flatten_2d_index(idx, k, cells)] = val;
-                }
-            }
-            all_finite &= row_finite_acc.is_finite();
-        }
+                (0.0, 0.0, interior_fin & boundary_fin)
+            } else {
+                step_soa_general(
+                    width,
+                    height,
+                    cells,
+                    self.tau,
+                    omega,
+                    self.fx,
+                    self.fy,
+                    has_forcing,
+                    self.boundary_y,
+                    f_src,
+                    f_dst,
+                    obstacles,
+                    rho_out,
+                    ux_out,
+                    uy_out,
+                )
+            };
         all_finite &= drag.is_finite() && lift.is_finite();
         Ok(LbmStepReport {
             drag_force: drag,
@@ -451,45 +457,4 @@ fn validate_lbm_buffers(
         });
     }
     Ok(cells)
-}
-
-#[allow(clippy::too_many_arguments)]
-#[inline(always)]
-fn pull_cell(
-    f_src: &[f64],
-    obstacles: Option<&[bool]>,
-    width: usize,
-    height: usize,
-    cells: usize,
-    x: usize,
-    y: usize,
-    boundary_y: LbmBoundaryY,
-) -> ([f64; 9], f64, f64) {
-    let idx = flatten_2d_index(x, y, width);
-    let mut p = [0.0; 9];
-    let mut drag = 0.0;
-    let mut lift = 0.0;
-    let wi = width as isize;
-    let hi = height as isize;
-    for k in 0..9 {
-        let sx = (x as isize - D2Q9_CX[k] as isize).rem_euclid(wi) as usize;
-        let raw_y = y as isize - D2Q9_CY[k] as isize;
-        let out_of_y = raw_y < 0 || raw_y >= hi;
-        if out_of_y && matches!(boundary_y, LbmBoundaryY::BounceBack) {
-            p[k] = f_src[flatten_2d_index(idx, D2Q9_OPPOSITE[k], cells)];
-        } else {
-            let sy = raw_y.rem_euclid(hi) as usize;
-            let s_idx = flatten_2d_index(sx, sy, width);
-            if obstacles.is_some_and(|obs| obs[s_idx]) {
-                let opp = D2Q9_OPPOSITE[k];
-                let bounce = f_src[flatten_2d_index(idx, opp, cells)];
-                p[k] = bounce;
-                drag += 2.0 * bounce * (D2Q9_CX[opp] as f64);
-                lift += 2.0 * bounce * (D2Q9_CY[opp] as f64);
-            } else {
-                p[k] = f_src[flatten_2d_index(s_idx, k, cells)];
-            }
-        }
-    }
-    (p, drag, lift)
 }
