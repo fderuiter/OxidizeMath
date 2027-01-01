@@ -409,14 +409,33 @@ impl<S: FitnessStrategy> OdeSystem<DVector<f64>> for ReplicatorDynamics<S> {
         self.strategy.fitness(x, out);
         let xs = x.as_slice();
         let os = out.as_mut_slice();
-        let mut average_fitness = 0.0;
-        for (&xi, &fi) in xs.iter().zip(os.iter()) {
-            average_fitness += xi * fi;
-        }
+        let average_fitness = dot_product_4way(xs, os);
         for (&xi, oi) in xs.iter().zip(os.iter_mut()) {
             *oi = xi * (*oi - average_fitness);
         }
     }
+}
+
+#[inline]
+#[verified_engine::verified]
+fn dot_product_4way(xs: &[f64], os: &[f64]) -> f64 {
+    let (x_chunks, x_rem) = xs.as_chunks::<4>();
+    let (o_chunks, o_rem) = os.as_chunks::<4>();
+    let mut s0 = 0.0;
+    let mut s1 = 0.0;
+    let mut s2 = 0.0;
+    let mut s3 = 0.0;
+    for (xc, oc) in x_chunks.iter().zip(o_chunks.iter()) {
+        s0 += xc[0] * oc[0];
+        s1 += xc[1] * oc[1];
+        s2 += xc[2] * oc[2];
+        s3 += xc[3] * oc[3];
+    }
+    let mut sum = (s0 + s1) + (s2 + s3);
+    for (&xi, &fi) in x_rem.iter().zip(o_rem.iter()) {
+        sum += xi * fi;
+    }
+    sum
 }
 
 #[cfg(test)]
