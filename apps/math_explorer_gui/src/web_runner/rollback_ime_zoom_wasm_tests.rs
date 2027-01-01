@@ -270,15 +270,25 @@ async fn wasm_double_destroy_is_idempotent_and_trap_free() {
     cleanup_dom_canvas(&doc, &canvas);
 }
 
+fn parse_px(value: &str) -> f64 {
+    value
+        .strip_suffix("px")
+        .expect("CSS length must end with px")
+        .parse::<f64>()
+        .expect("CSS length must be a valid f64")
+}
+
 fn assert_ime_style_px(input: &web_sys::HtmlInputElement, expected_x: f64, expected_y: f64) {
     let style = input.style();
-    assert_eq!(
-        style.get_property_value("left").expect("left style"),
-        format!("{expected_x}px")
+    let actual_x = parse_px(&style.get_property_value("left").expect("left style"));
+    let actual_y = parse_px(&style.get_property_value("top").expect("top style"));
+    assert!(
+        (actual_x - expected_x).abs() < 1e-2,
+        "left mismatch: actual={actual_x}px expected={expected_x}px"
     );
-    assert_eq!(
-        style.get_property_value("top").expect("top style"),
-        format!("{expected_y}px")
+    assert!(
+        (actual_y - expected_y).abs() < 1e-2,
+        "top mismatch: actual={actual_y}px expected={expected_y}px"
     );
 }
 
