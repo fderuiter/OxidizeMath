@@ -135,12 +135,10 @@ impl ShadowDomA11yAdapter {
             .is_some_and(|ime| active == *ime.as_ref())
     }
 
-    /// Unsubscribes delegated listeners and clears projected Shadow DOM nodes.
+    /// Unsubscribes delegated listeners and clears projected Shadow DOM nodes (idempotent).
     pub(crate) fn destroy(&mut self) {
         self.is_composing.set(false);
-        for handle in self.listeners.drain(..) {
-            handle.unsubscribe();
-        }
+        self.listeners.clear();
         self.nodes.clear();
         self.tree_root.set_inner_html("");
     }
@@ -241,6 +239,12 @@ impl ShadowDomA11yAdapter {
         if self.shadow_active_element().is_some() {
             let _ = self.canvas.focus();
         }
+    }
+}
+
+impl Drop for ShadowDomA11yAdapter {
+    fn drop(&mut self) {
+        self.destroy();
     }
 }
 

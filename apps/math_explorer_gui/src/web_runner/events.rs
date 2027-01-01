@@ -17,7 +17,7 @@ use super::input::{
 };
 use super::RunnerCore;
 
-/// Owns a DOM event listener closure and unsubscribes it cleanly on [`Self::unsubscribe`].
+/// Owns a DOM event listener closure and unsubscribes it cleanly on [`Self::unsubscribe`] or drop.
 pub(crate) struct ListenerHandle {
     target: EventTarget,
     event_name: &'static str,
@@ -27,9 +27,17 @@ pub(crate) struct ListenerHandle {
 
 impl ListenerHandle {
     pub(crate) fn unsubscribe(self) {
-        let _ = self
-            .target
-            .remove_event_listener_with_callback(self.event_name, self.closure.unchecked_ref());
+        drop(self);
+    }
+}
+
+impl Drop for ListenerHandle {
+    fn drop(&mut self) {
+        if let Some(func) = self.closure.dyn_ref::<js_sys::Function>() {
+            let _ = self
+                .target
+                .remove_event_listener_with_callback(self.event_name, func);
+        }
     }
 }
 
@@ -54,7 +62,7 @@ where
     })
 }
 
-/// Holds the active `ResizeObserver` and its JS closure for clean disconnection.
+/// Holds the active `ResizeObserver` and its JS closure for clean disconnection on drop.
 pub(crate) struct ResizeHandle {
     observer: ResizeObserver,
     _closure: Closure<dyn FnMut(js_sys::Array)>,
@@ -62,6 +70,12 @@ pub(crate) struct ResizeHandle {
 
 impl ResizeHandle {
     pub(crate) fn disconnect(self) {
+        drop(self);
+    }
+}
+
+impl Drop for ResizeHandle {
+    fn drop(&mut self) {
         self.observer.disconnect();
     }
 }

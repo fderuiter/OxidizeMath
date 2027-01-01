@@ -11,6 +11,7 @@ use web_sys::HtmlCanvasElement;
 pub(crate) struct WebGlPainter {
     canvas: HtmlCanvasElement,
     painter: egui_glow::Painter,
+    destroyed: bool,
 }
 
 impl WebGlPainter {
@@ -22,7 +23,11 @@ impl WebGlPainter {
         let gl = Arc::new(gl);
         let painter = egui_glow::Painter::new(gl, shader_prefix, None, true)
             .map_err(|err| JsValue::from_str(&format!("Error starting glow painter: {err}")))?;
-        Ok(Self { canvas, painter })
+        Ok(Self {
+            canvas,
+            painter,
+            destroyed: false,
+        })
     }
 
     /// Returns the maximum texture side supported by the active WebGL context.
@@ -72,9 +77,18 @@ impl WebGlPainter {
         }
     }
 
-    /// Releases GPU shaders, buffers, and textures.
+    /// Releases GPU shaders, buffers, and textures (idempotent).
     pub(crate) fn destroy(&mut self) {
-        self.painter.destroy();
+        if !self.destroyed {
+            self.destroyed = true;
+            self.painter.destroy();
+        }
+    }
+}
+
+impl Drop for WebGlPainter {
+    fn drop(&mut self) {
+        self.destroy();
     }
 }
 
