@@ -210,6 +210,12 @@ fn run_fast_preflight_gates() {
 
     println!("\n--- Step 2c: Unused Dependency Check (cargo machete) ---");
     crate::external_lints::check_machete(&[]);
+
+    println!("\n--- Step 2d: Browser & Contract JavaScript Linting (biome) ---");
+    crate::external_lints::run_js_lint();
+
+    println!("\n--- Step 2e: External CI Workflow Linting (actionlint & zizmor) ---");
+    crate::external_lints::run_workflows_external();
 }
 
 fn run_compile_and_doc_gates() {
@@ -286,6 +292,8 @@ pub fn traceability() {
 pub fn lint_workflows() {
     println!("=== Lint CI Workflows ===");
     run_verification("lint-workflows");
+    println!("\n--- External Workflow Linting (actionlint & zizmor) ---");
+    crate::external_lints::run_workflows_external();
 }
 
 pub fn check_docs() {

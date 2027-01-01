@@ -1,8 +1,16 @@
-use crate::external_lints::{run_ruff_on_files, run_shellcheck_on_files};
+use crate::external_lints::{
+    is_ci_biome_js_target, run_biome_on_files, run_ruff_on_files, run_shellcheck_on_files,
+};
 use crate::gates::run_cmd_in_dir_with_env;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
+
+pub(super) struct StagedScriptTargets {
+    pub ruff_files: Vec<String>,
+    pub shellcheck_files: Vec<String>,
+    pub biome_files: Vec<String>,
+}
 
 pub(super) fn run_git_lines(repo_root: &Path, args: &[&str]) -> Result<Vec<String>, String> {
     let cmd_desc = format!("git {}", args.join(" "));
@@ -52,9 +60,7 @@ pub(crate) fn git_staged_paths_in(
     run_git_lines(repo_root, &args)
 }
 
-pub(super) fn collect_staged_script_targets(
-    existing_staged: &[String],
-) -> (Vec<String>, Vec<String>) {
+pub(super) fn collect_staged_script_targets(existing_staged: &[String]) -> StagedScriptTargets {
     let ruff_files = existing_staged
         .iter()
         .filter(|p| p.starts_with("scripts/") && p.ends_with(".py"))
@@ -65,7 +71,16 @@ pub(super) fn collect_staged_script_targets(
         .filter(|p| p.ends_with(".sh") || p.starts_with(".githooks/"))
         .cloned()
         .collect();
-    (ruff_files, shellcheck_files)
+    let biome_files = existing_staged
+        .iter()
+        .filter(|p| is_ci_biome_js_target(p))
+        .cloned()
+        .collect();
+    StagedScriptTargets {
+        ruff_files,
+        shellcheck_files,
+        biome_files,
+    }
 }
 
 pub(super) fn run_staged_format_gates(
@@ -96,6 +111,7 @@ pub(super) fn run_staged_format_gates(
 pub(super) fn run_staged_script_gates(
     ruff_files: &[String],
     shellcheck_files: &[String],
+    biome_files: &[String],
     snapshot_dir: &Path,
 ) {
     if !ruff_files.is_empty() {
@@ -105,5 +121,9 @@ pub(super) fn run_staged_script_gates(
     if !shellcheck_files.is_empty() {
         println!("\n--- Staged Shell & Hook Linting (shellcheck) ---");
         run_shellcheck_on_files(snapshot_dir, shellcheck_files);
+    }
+    if !biome_files.is_empty() {
+        println!("\n--- Staged JavaScript Linting (biome) ---");
+        run_biome_on_files(snapshot_dir, biome_files);
     }
 }

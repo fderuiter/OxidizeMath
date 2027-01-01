@@ -3,6 +3,9 @@ use super::graph::{expand_reverse_dependents, is_root_config_escalation, load_wo
 use super::{
     WorkspaceCrate, build_host_clippy_args, build_wasm_clippy_args, select_direct_touched_crates,
 };
+use crate::external_lints::{
+    is_ci_biome_js_target, run_js_lint_in_dir, run_workflows_external_in_dir,
+};
 use crate::gates::{
     CARGO_DOC_ARGS, HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, branch_records_base_sha_in_dir,
     run_cmd_in_dir_with_env, run_verification, run_verification_with_args,
@@ -32,6 +35,8 @@ pub(crate) struct PushLintPlan {
     pub rustdoc_args: Option<Vec<String>>,
     pub run_markdown_doctest_policy: bool,
     pub run_full_traceability: bool,
+    pub run_js_lint: bool,
+    pub run_workflows_external: bool,
 }
 
 fn build_doctest_args(packages: &[String]) -> Option<Vec<String>> {
@@ -226,6 +231,8 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
             rustdoc_args: Some(CARGO_DOC_ARGS.iter().map(|s| (*s).to_string()).collect()),
             run_markdown_doctest_policy: true,
             run_full_traceability: true,
+            run_js_lint: true,
+            run_workflows_external: true,
         };
     }
 
@@ -242,6 +249,12 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
     let touched_web: Vec<&WorkspaceCrate> =
         affected_crates.into_iter().filter(|c| c.is_web).collect();
     let run_markdown_doctest_policy = changed_paths.iter().any(|p| p.ends_with(".md"));
+    let run_js_lint = changed_paths
+        .iter()
+        .any(|p| is_ci_biome_js_target(p) || p == "biome.json" || p == "scripts/ci/lint_js.sh");
+    let run_workflows_external = changed_paths
+        .iter()
+        .any(|p| p.starts_with(".github/") || p == "scripts/ci/lint_workflows_external.sh");
 
     PushLintPlan {
         full_workspace: false,
@@ -253,6 +266,8 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
         rustdoc_args,
         run_markdown_doctest_policy,
         run_full_traceability: true,
+        run_js_lint,
+        run_workflows_external,
     }
 }
 
@@ -330,6 +345,17 @@ fn run_full_traceability_gates(repo_root: &Path) {
     run_verification("check-certificate");
 }
 
+fn run_push_external_lints(plan: &PushLintPlan, repo_root: &Path) {
+    if plan.run_js_lint {
+        println!("\n--- Pre-Push Browser & Contract JavaScript Linting (biome) ---");
+        run_js_lint_in_dir(repo_root);
+    }
+    if plan.run_workflows_external {
+        println!("\n--- Pre-Push External CI Workflow Linting (actionlint & zizmor) ---");
+        run_workflows_external_in_dir(repo_root);
+    }
+}
+
 pub fn lint_push(args: &[String]) {
     println!("=== Running Offline Pre-Push Verification Suite ===");
     let repo_root = workspace_root();
@@ -356,6 +382,7 @@ pub fn lint_push(args: &[String]) {
 
     let crates = load_workspace_crates(&repo_root);
     let plan = build_push_plan(&changed_paths, &crates);
+    run_push_external_lints(&plan, &repo_root);
     run_push_cargo_gates(&plan, &repo_root);
 
     if plan.run_markdown_doctest_policy {

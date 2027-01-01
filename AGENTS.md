@@ -35,21 +35,24 @@ cargo build --workspace --all-features
 # Run fast offline snapshot-backed pre-commit checks scoped to staged files and directly touched crates
 # (executed automatically by .githooks/pre-commit; fails closed on Git index errors, syncs
 # <target_dir>/lint-staged-snapshot, runs rustfmt, ruff on staged scripts/**/*.py, shellcheck on
-# staged *.sh and .githooks/*, scoped batch-staged checks on touched crates/staged guides/staged .rs
-# citations, single .github/ workflow lint, .md or deletion/rename link scans, and direct-crate host
-# Clippy + conditional GUI/wasm32 Clippy)
+# staged *.sh and .githooks/*, biome on staged CI JS/MJS targets, scoped batch-staged checks on
+# touched crates/staged guides/staged .rs citations, internal + external .github/ workflow lint
+# [actionlint & zizmor], .md or deletion/rename link scans, and direct-crate host Clippy +
+# conditional GUI/wasm32 Clippy)
 cargo run -p xtask -- lint-staged
 
 # Run offline pre-push checks across commits being pushed (executed automatically by .githooks/pre-push;
-# fails closed on Git diff errors, runs reverse-dependent host & web-reachable wasm32 Clippy,
-# verify-records, traceability, and check-certificate)
+# fails closed on Git diff errors, runs scripts/ci/lint_js.sh [biome] on JS changes,
+# scripts/ci/lint_workflows_external.sh [actionlint & zizmor] on .github/ changes, reverse-dependent
+# host & web-reachable wasm32 Clippy, verify-records, traceability, and check-certificate)
 cargo run -p xtask -- lint-push
 
 # Run the full PR verification suite before opening or updating a pull request (formatting, batched static
 # & single-parse AST checks across profiles, ADRs, file lengths, workflows, crate docs, AST clones, API drift,
 # in-process traceability, entropy, policy audit, and declarative verification_trust.json & [verify_suite] floors,
-# plus check-scripts [ruff & shellcheck including .githooks/*], check-machete, host & WASM clippy, rustdoc,
-# doctests, no_std, links, overview freshness, security, check-package-dry-run --allow-dirty, and verify-pyramid)
+# plus check-scripts [ruff & shellcheck including .githooks/*], check-machete, scripts/ci/lint_js.sh [biome],
+# scripts/ci/lint_workflows_external.sh [actionlint & zizmor], host & WASM clippy, rustdoc, doctests, no_std,
+# links, overview freshness, security, check-package-dry-run --allow-dirty, and verify-pyramid)
 cargo run -p xtask -- lint-all
 
 # Run the shared pre-flight external lint and packaging dry-run subcommands individually
@@ -58,12 +61,23 @@ cargo run -p xtask -- check-machete
 cargo run -p xtask -- check-package-dry-run --allow-dirty
 ```
 
-Install the local CLI prerequisites required by `check-scripts` (`ruff`, `shellcheck`), `check-machete` (`cargo-machete`), and `lint-all` (Ubuntu / Debian):
+Install the local CLI prerequisites required by `check-scripts` (`ruff`, `shellcheck`), `check-machete` (`cargo-machete`), `lint-staged`, `lint-push`, `lint-workflows`, `lint-all`, and `test-wasm` (`biome` `2.6.11`, `actionlint` `1.7.12`, `zizmor` `1.33.1`):
 
 ```bash
+# Python, shell, and unused-dependency linters (Ubuntu / Debian; macOS can use `brew install shellcheck`)
 python3 -m pip install --user ruff==0.17.6
 sudo apt-get update && sudo apt-get install -y shellcheck
 cargo binstall --no-confirm cargo-machete@0.9.1
+
+# JavaScript and GitHub Actions external linters (cross-platform; macOS can also use `brew install biome actionlint zizmor`)
+npm install -g @biomejs/biome@2.6.11
+go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+cargo binstall --no-confirm zizmor@1.33.1
+
+# On Linux x86_64, you can alternatively install SHA-256 verified CI binaries via scripts/ci/install_pinned_binary.sh:
+# TOOL_NAME=biome TOOL_VERSION=2.6.11 BIN_DIR=~/.local/bin bash scripts/ci/install_pinned_binary.sh
+# TOOL_NAME=actionlint TOOL_VERSION=1.7.12 BIN_DIR=~/.local/bin bash scripts/ci/install_pinned_binary.sh
+# TOOL_NAME=zizmor TOOL_VERSION=1.33.1 BIN_DIR=~/.local/bin bash scripts/ci/install_pinned_binary.sh
 ```
 
 Before opening or updating a pull request, individual or batched quality gates defined in [.github/workflows/ci.yml](.github/workflows/ci.yml) can also be run directly:
@@ -143,12 +157,15 @@ RUNNER_OS=Linux UNIFIED_VERIFICATION_BIN=target/debug/unified_verification_scien
 cargo run -p unified_verification --release --features scientific --bin unified_verification_scientific -- check-certificate --write-trust
 cargo run -p xtask -- check-certificate --write-trust
 
-# Pre-flight dependency, security, packaging dry-run, overview freshness, script/hook lint, and no_std checks (.github/workflows/ci-preflight.yml)
+# Pre-flight dependency, security, packaging dry-run, overview freshness, script/hook, JS, workflow, and no_std checks (.github/workflows/ci-preflight.yml)
 cargo run -p xtask -- check-machete
 cargo run -p xtask -- check-security
 cargo run -p xtask -- check-package-dry-run --allow-dirty
 cargo run -p xtask -- generate-overview --check
 cargo run -p xtask -- check-scripts
+bash scripts/ci/lint_js.sh
+bash scripts/ci/lint_workflows_external.sh
+cargo run -p xtask -- lint-workflows
 cargo run -p xtask -- check-no-std --skip-std-default-docs
 
 # Native unit/integration tests, benchmark targets, CLI fixtures, example smoke suite, and WebAssembly target checks (.github/workflows/ci-native.yml)
@@ -218,8 +235,11 @@ cargo check --workspace --target wasm32-unknown-unknown --all-features --verbose
 cargo check --tests --workspace --target wasm32-unknown-unknown --all-features --verbose
 cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
 
-# 3. Run wasm32 browser unit tests, build apps/math_explorer_gui/dist (5.5 MB budget), package & wasm-opt oxidize_wasm (250 KB Brotli/Gzip --sdk budget), and run Playwright Chromium CSP & fault-injection smoke checks
+# 3. Run wasm32 browser unit tests, build apps/math_explorer_gui/dist (5.5 MB budget), package & wasm-opt oxidize_wasm (250 KB Brotli/Gzip --sdk budget), validate generated SDK JS/TS via Biome (scripts/ci/lint_wasm_sdk_js.sh), and run Playwright Chromium CSP & fault-injection smoke checks
 cargo run -p xtask -- test-wasm
+
+# 3b. Run Biome validation directly on generated oxidize_wasm JS/TS SDK artifacts (matching .github/workflows/ci-wasm.yml)
+bash scripts/ci/lint_wasm_sdk_js.sh
 
 # 4. Generate and verify a SHA256SUMS manifest across served web dist files (excluding local .gz/.br sidecars)
 (
@@ -257,6 +277,10 @@ Release versioning is centralized in `[workspace.package].version` in root [Carg
 Verify version synchronization, tag parity, and Release Cut workflow policies locally before cutting a release tag:
 
 ```bash
+# Atomically synchronize [workspace.package].version, member release path dependencies, polyglot bindings, and README.md pins (or dry-run verify with --check)
+cargo run -p xtask -- prepare-release --version 0.5.0 --check
+cargo run -p xtask -- prepare-release --version 0.6.0
+
 # Verify [workspace.package].version bounds, member version.workspace = true inheritance, packager config, and README.md parity
 cargo run -p unified_verification --release -- check-profiles
 cargo run -p xtask -- check-profiles

@@ -104,7 +104,69 @@ fn test_build_staged_plan_schedules_ruff_and_shellcheck_for_scripts_and_hooks() 
             ".githooks/pre-push".to_string(),
         ]
     );
+    assert!(plan.biome_files.is_empty());
     assert!(plan.host_clippy_packages.is_empty());
     assert!(plan.host_clippy_args.is_none());
     assert!(plan.wasm_clippy_args.is_none());
+}
+
+#[test]
+fn test_build_staged_plan_schedules_biome_for_ci_js_and_mjs_targets() {
+    let crates = sample_crates();
+    let all_staged = vec![
+        "apps/math_explorer_gui/bootstrap.js".to_string(),
+        "apps/math_explorer_gui/dist/generated.js".to_string(),
+        "docs/papers/paper-embed.js".to_string(),
+        "scripts/test_web_shell_contract.mjs".to_string(),
+        "scripts/test_web_shell_sw_contract.mjs".to_string(),
+        "apps/math_explorer_gui/deleted.js".to_string(),
+        "other/ignored.js".to_string(),
+    ];
+    let existing_staged = vec![
+        "apps/math_explorer_gui/bootstrap.js".to_string(),
+        "apps/math_explorer_gui/dist/generated.js".to_string(),
+        "docs/papers/paper-embed.js".to_string(),
+        "scripts/test_web_shell_contract.mjs".to_string(),
+        "scripts/test_web_shell_sw_contract.mjs".to_string(),
+        "other/ignored.js".to_string(),
+    ];
+
+    let plan = build_staged_plan_with_config_scope(
+        &all_staged,
+        &existing_staged,
+        &crates,
+        None,
+        false,
+        &BTreeSet::new(),
+    );
+
+    assert_eq!(
+        plan.biome_files,
+        vec![
+            "apps/math_explorer_gui/bootstrap.js".to_string(),
+            "docs/papers/paper-embed.js".to_string(),
+            "scripts/test_web_shell_contract.mjs".to_string(),
+            "scripts/test_web_shell_sw_contract.mjs".to_string(),
+        ]
+    );
+    assert!(plan.ruff_files.is_empty());
+    assert!(plan.shellcheck_files.is_empty());
+    assert!(!plan.run_workflows);
+}
+
+#[test]
+fn test_build_staged_plan_enables_workflows_for_github_actions_edits() {
+    let crates = sample_crates();
+    let staged = vec![".github/actions/ci-binary-cache/action.yml".to_string()];
+    let plan = build_staged_plan_with_config_scope(
+        &staged,
+        &staged,
+        &crates,
+        None,
+        false,
+        &BTreeSet::new(),
+    );
+
+    assert!(plan.run_workflows);
+    assert!(plan.biome_files.is_empty());
 }

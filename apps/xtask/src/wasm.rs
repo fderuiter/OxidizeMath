@@ -127,6 +127,7 @@ fn build_and_verify_wasm_sdk(ws_root: &Path) {
         ],
         ws_root,
     );
+    crate::external_lints::run_wasm_sdk_js_lint_in_dir(ws_root);
 }
 
 fn parse_test_wasm_args(args: &[String], caller_cwd: &Path) -> (bool, Option<PathBuf>) {
