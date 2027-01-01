@@ -24,7 +24,7 @@ mod host_sweeps {
     use proptest::collection::vec;
     use proptest::prelude::*;
     use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
-    use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y};
+    use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y, spherical_bessel_j};
     use std::collections::BTreeMap;
     use std::f64::consts::PI;
 
@@ -66,8 +66,33 @@ mod host_sweeps {
                 Ok(())
             })
             .map_err(|e| format!("Bessel proptest failed: {e}"))?;
+        sweep_bessel_edge_regimes()?;
         *counts.entry("pure_math".to_string()).or_insert(0) += 1;
 
+        Ok(())
+    }
+
+    fn sweep_bessel_edge_regimes() -> Result<(), String> {
+        let mut runner = seeded_runner(24);
+        runner
+            .run(&(1.0e-12f64..9.0e-9f64, 1u64..6u64), |(x, l)| {
+                let pos = spherical_bessel_j(l, x);
+                let neg = spherical_bessel_j(l, -x);
+                let sign = if l % 2 == 1 { -1.0 } else { 1.0 };
+                prop_assert!(pos.is_finite() && pos > 0.0);
+                prop_assert_eq!(neg, sign * pos);
+                Ok(())
+            })
+            .map_err(|e| format!("Spherical Bessel small-x proptest failed: {e}"))?;
+        if bessel_j(300.0, 0.1) != 0.0 || bessel_y(100.0, 0.01) != f64::NEG_INFINITY {
+            return Err("Bessel overflow regime failed".to_string());
+        }
+        if bessel_j(5_000_000.0, 1.0) != 0.0 || bessel_y(5_000_000.0, 1.0) != f64::NEG_INFINITY {
+            return Err("Bessel huge-order Debye regime failed".to_string());
+        }
+        if !bessel_y(2.0, 2.197_141_326_031_017).is_finite() {
+            return Err("Bessel Neumann zero returned non-finite value".to_string());
+        }
         Ok(())
     }
 

@@ -2,13 +2,37 @@
 //! High-precision Bessel functions $J_\nu(x)$, $Y_\nu(x)$, and $j_\ell(x)$ across small,
 //! intermediate (Steed CF1/CF2 + Temme), and asymptotic (Hankel) domains.
 
+mod asymptotics;
+
 use super::gamma_beta::gamma_function as gamma;
 use std::f64::consts::{EULER_GAMMA, PI};
 
 const STEED_EPS: f64 = 1e-16;
 const STEED_FPMIN: f64 = 1e-300;
 const STEED_MAX_ITERS: usize = 10_000;
+const LARGE_ORDER_NL_CAP: usize = 10_000;
 const TEMME_SPLIT_X: f64 = 2.0;
+
+#[inline]
+fn sin_cos_pi(x: f64) -> (f64, f64) {
+    let frac = x.rem_euclid(2.0);
+    if frac == 0.0 {
+        (0.0, 1.0)
+    } else if frac == 0.5 {
+        (1.0, 0.0)
+    } else if frac == 1.0 {
+        (0.0, -1.0)
+    } else if frac == 1.5 {
+        (-1.0, 0.0)
+    } else {
+        (frac * PI).sin_cos()
+    }
+}
+
+#[inline]
+fn scaled_term(val: f64, coeff: f64) -> f64 {
+    if coeff == 0.0 { 0.0 } else { val * coeff }
+}
 
 #[inline]
 fn clamp_fpmin(val: f64) -> f64 {
@@ -53,7 +77,6 @@ pub(crate) fn bessel_hankel_asymptotic(nu: f64, x: f64) -> (f64, f64) {
     let amp = (2.0 / (PI * x)).sqrt();
     let j_val = amp * (p_sum * cos_chi - q_sum * sin_chi);
     let y_val = amp * (p_sum * sin_chi + q_sum * cos_chi);
-    assert!(j_val.is_finite() && y_val.is_finite());
     (j_val, y_val)
 }
 
@@ -85,18 +108,22 @@ fn steed_cf1_and_downward(nu: f64, x: f64, nl: usize) -> (f64, f64, f64) {
 
     let mut ril = isign * STEED_FPMIN;
     let mut ripl = h * ril;
-    let ril1 = ril;
+    let mut ril1 = ril;
     let mut fact = nu * xi;
     for _ in 0..nl {
         let ritemp = fact * ril + ripl;
         fact -= xi;
         ripl = fact * ritemp - ril;
         ril = ritemp;
+        if ril.abs() > 1e250 || ripl.abs() > 1e250 {
+            ril *= STEED_FPMIN;
+            ripl *= STEED_FPMIN;
+            ril1 *= STEED_FPMIN;
+        }
     }
     if ril == 0.0 {
         ril = STEED_FPMIN;
     }
-    assert!(ril.is_finite());
     (ril, ril1, ripl / ril)
 }
 
@@ -162,7 +189,6 @@ fn temme_small_x(mu: f64, x: f64, f_ratio: f64) -> (f64, f64, f64) {
     let ry1 = -sum1 * xi2;
     let rymup = mu * xi * rymu - ry1;
     let rjmu = w / (rymup - f_ratio * rymu);
-    assert!(rjmu.is_finite() && rymu.is_finite());
     (rjmu, rymu, ry1)
 }
 
@@ -221,9 +247,8 @@ fn steed_cf2_large_x(mu: f64, x: f64, f_ratio: f64, ril_sign: f64) -> (f64, f64,
         rjmu = -rjmu;
     }
     let rymu = rjmu * gam;
-    let rymup = rymu * (p + q / gam);
+    let rymup = rjmu * (gam * p + q);
     let ry1 = mu * xi * rymu - rymup;
-    assert!(rjmu.is_finite() && rymu.is_finite());
     (rjmu, rymu, ry1)
 }
 
@@ -238,6 +263,9 @@ fn bessel_jy_nonneg(nu: f64, x: f64) -> (f64, f64) {
     } else {
         (nu - x + 1.5).floor().max(0.0) as usize
     };
+    if nl > LARGE_ORDER_NL_CAP {
+        return asymptotics::bessel_jy_large_order(nu, x);
+    }
     let mu = nu - nl as f64;
     let (ril, ril1, f_ratio) = steed_cf1_and_downward(nu, x, nl);
     let (rjmu, mut ry, mut ry_next) = if x < TEMME_SPLIT_X {
@@ -246,14 +274,27 @@ fn bessel_jy_nonneg(nu: f64, x: f64) -> (f64, f64) {
         steed_cf2_large_x(mu, x, f_ratio, ril)
     };
 
-    let rj = ril1 * (rjmu / ril);
+    let rj = if ril1 == 0.0 {
+        0.0
+    } else {
+        ril1 * (rjmu / ril)
+    };
     let xi2 = 2.0 / x;
-    for i in 1..=nl {
-        let ry_step = (mu + i as f64) * xi2 * ry_next - ry;
+    if nl > 0 && !ry_next.is_finite() {
         ry = ry_next;
-        ry_next = ry_step;
+    } else {
+        for i in 1..=nl {
+            let ry_step = (mu + i as f64) * xi2 * ry_next - ry;
+            ry = ry_next;
+            ry_next = ry_step;
+            if !ry_next.is_finite() {
+                if i < nl {
+                    ry = ry_next;
+                }
+                break;
+            }
+        }
     }
-    assert!(rj.is_finite());
     (rj, ry)
 }
 
@@ -278,11 +319,8 @@ pub fn bessel_j(nu: f64, x: f64) -> f64 {
         return f64::NAN;
     }
     let abs_x = x.abs();
-    let x_parity = if x < 0.0 && ((rounded as i64).unsigned_abs() % 2 == 1) {
-        -1.0
-    } else {
-        1.0
-    };
+    let is_odd = rounded.rem_euclid(2.0) == 1.0;
+    let x_parity = if x < 0.0 && is_odd { -1.0 } else { 1.0 };
     if nu >= 0.0 {
         let (j_val, _) = bessel_jy_nonneg(nu, abs_x);
         return x_parity * j_val;
@@ -290,11 +328,10 @@ pub fn bessel_j(nu: f64, x: f64) -> f64 {
     let abs_nu = -nu;
     let (j_pos, y_pos) = bessel_jy_nonneg(abs_nu, abs_x);
     let val = if is_int {
-        let k = (rounded as i64).unsigned_abs();
-        if k % 2 == 1 { -j_pos } else { j_pos }
+        if is_odd { -j_pos } else { j_pos }
     } else {
-        let (sin_p, cos_p) = (abs_nu * PI).sin_cos();
-        j_pos * cos_p - y_pos * sin_p
+        let (sin_p, cos_p) = sin_cos_pi(abs_nu);
+        scaled_term(j_pos, cos_p) - scaled_term(y_pos, sin_p)
     };
     x_parity * val
 }
@@ -319,11 +356,14 @@ pub fn bessel_y(nu: f64, x: f64) -> f64 {
     let (j_pos, y_pos) = bessel_jy_nonneg(abs_nu, x);
     let rounded = nu.round();
     if (nu - rounded).abs() < 1e-12 {
-        let k = (rounded as i64).unsigned_abs();
-        if k % 2 == 1 { -y_pos } else { y_pos }
+        if rounded.rem_euclid(2.0) == 1.0 {
+            -y_pos
+        } else {
+            y_pos
+        }
     } else {
-        let (sin_p, cos_p) = (abs_nu * PI).sin_cos();
-        j_pos * sin_p + y_pos * cos_p
+        let (sin_p, cos_p) = sin_cos_pi(abs_nu);
+        scaled_term(j_pos, sin_p) + scaled_term(y_pos, cos_p)
     }
 }
 
@@ -334,10 +374,14 @@ pub fn spherical_bessel_j(l: u64, x: f64) -> f64 {
         return f64::NAN;
     }
     if x.abs() < 1e-8 {
-        if l == 0 {
-            return 1.0 - (x * x) / 6.0;
+        let mut pref = 1.0_f64;
+        for k in 1..=l {
+            pref *= x / (2.0 * (k as f64) + 1.0);
+            if pref == 0.0 {
+                return 0.0;
+            }
         }
-        return 0.0;
+        return pref * (1.0 - (x * x) / (2.0 * (2.0 * (l as f64) + 3.0)));
     }
     let abs_x = x.abs();
     let val = (PI / (2.0 * abs_x)).sqrt() * bessel_j(l as f64 + 0.5, abs_x);
@@ -380,40 +424,5 @@ crate::interval_enclosure_verification!(
     }
 );
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
-mod proptest_suite {
-    use super::*;
-    use proptest::prelude::*;
-    use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
-
-    #[test]
-    #[verified_engine::verified]
-    fn proptest_bessel_wronskian_and_recurrence_across_all_regimes() {
-        let mut runner = TestRunner::new_with_rng(
-            Config::with_cases(80),
-            TestRng::deterministic_rng(RngAlgorithm::ChaCha),
-        );
-        let strategy = (0.25f64..5.5f64, 0.2f64..80.0f64);
-        let res = runner.run(&strategy, |(nu, x)| {
-            let j_nu = bessel_j(nu, x);
-            let j_p1 = bessel_j(nu + 1.0, x);
-            let j_m1 = bessel_j(nu - 1.0, x);
-            let y_nu = bessel_y(nu, x);
-            let y_p1 = bessel_y(nu + 1.0, x);
-
-            let wronskian = j_nu * y_p1 - j_p1 * y_nu;
-            let expected_w = -2.0 / (PI * x);
-            prop_assert!(
-                (wronskian - expected_w).abs() < 1e-11 * expected_w.abs().max(1.0),
-                "Wronskian mismatch at nu={nu}, x={x}: got {wronskian}, expected {expected_w}"
-            );
-            let rec = j_m1 + j_p1 - (2.0 * nu / x) * j_nu;
-            prop_assert!(
-                rec.abs() < 1e-11 * (2.0 * nu / x).max(1.0),
-                "Recurrence mismatch at nu={nu}, x={x}: residual={rec}"
-            );
-            Ok(())
-        });
-        assert!(res.is_ok());
-    }
-}
+#[cfg(test)]
+mod tests;
