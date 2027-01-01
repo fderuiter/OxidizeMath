@@ -2,6 +2,7 @@
 // OxidizeMath Interactive Paper Sandbox Controller
 // Enforces at most ONE active WebGL simulation iframe per document to prevent WebGL context loss.
 (function initOxidizePaperSandboxes() {
+  const HOSTED_MATH_EXPLORER_URL = 'https://fderuiter.github.io/OxidizeMath/index.html';
   let activeFigure = null;
 
   function announce(message) {
@@ -9,6 +10,25 @@
     if (live) {
       live.textContent = message;
     }
+  }
+
+  function buildEmbedHash(figure) {
+    const tab = (figure.getAttribute('data-tab') || '').trim();
+    const tool = (figure.getAttribute('data-tool') || '').trim();
+    const preset = (figure.getAttribute('data-preset') || '').trim();
+    const state = (figure.getAttribute('data-state') || '').trim();
+
+    const params = [];
+    if (tab) params.push('tab=' + encodeURIComponent(tab));
+    if (tool) params.push('tool=' + encodeURIComponent(tool));
+    if (preset && preset !== 'default') params.push('preset=' + encodeURIComponent(preset));
+    if (state) params.push('state=' + encodeURIComponent(state));
+    return params.join('&');
+  }
+
+  function buildHostedExplorerUrl(figure) {
+    const hash = buildEmbedHash(figure);
+    return hash ? HOSTED_MATH_EXPLORER_URL + '#' + hash : HOSTED_MATH_EXPLORER_URL;
   }
 
   function buildSameOriginEmbedUrl(figure) {
@@ -31,19 +51,49 @@
       throw new Error('Refusing cross-origin or non-HTTP(S) simulation URL');
     }
 
-    const tab = (figure.getAttribute('data-tab') || '').trim();
-    const tool = (figure.getAttribute('data-tool') || '').trim();
-    const preset = (figure.getAttribute('data-preset') || '').trim();
-    const state = (figure.getAttribute('data-state') || '').trim();
-
-    const params = [];
-    if (tab) params.push('tab=' + encodeURIComponent(tab));
-    if (tool) params.push('tool=' + encodeURIComponent(tool));
-    if (preset && preset !== 'default') params.push('preset=' + encodeURIComponent(preset));
-    if (state) params.push('state=' + encodeURIComponent(state));
-
-    resolved.hash = params.join('&');
+    resolved.hash = buildEmbedHash(figure);
     return resolved.href;
+  }
+
+  function renderLaunchFallback(figure, viewport, launchBtn, closeBtn) {
+    viewport.textContent = '';
+
+    const container = document.createElement('p');
+    container.className = 'sim-placeholder';
+
+    const message = document.createElement('span');
+    message.textContent =
+      'Inline WebAssembly simulation is unavailable from this origin (for example, when opened via file://). ';
+    container.appendChild(message);
+
+    const link = document.createElement('a');
+    link.className = 'sim-external-link';
+    link.href = buildHostedExplorerUrl(figure);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Open in Hosted Math Explorer';
+    container.appendChild(link);
+
+    viewport.appendChild(container);
+
+    if (launchBtn) {
+      launchBtn.disabled = false;
+      launchBtn.textContent = 'Launch Simulation';
+      launchBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (closeBtn) {
+      closeBtn.hidden = true;
+    }
+    figure.removeAttribute('data-sim-active');
+    if (activeFigure === figure) {
+      activeFigure = null;
+    }
+    const title = figure.querySelector('.sim-title')?.textContent || 'OxidizeMath Simulation';
+    announce(
+      'Inline simulation unavailable for ' +
+        title +
+        '. Use Open in Hosted Math Explorer link instead.',
+    );
   }
 
   function closeFigure(figure, options) {
@@ -88,7 +138,13 @@
     const closeBtn = figure.querySelector('.sim-close-btn');
     if (!viewport) return;
 
-    const url = buildSameOriginEmbedUrl(figure);
+    let url;
+    try {
+      url = buildSameOriginEmbedUrl(figure);
+    } catch {
+      renderLaunchFallback(figure, viewport, launchBtn, closeBtn);
+      return;
+    }
     viewport.innerHTML = '';
 
     const iframe = document.createElement('iframe');

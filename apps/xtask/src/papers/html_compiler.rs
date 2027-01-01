@@ -25,7 +25,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const PAPER_HTML_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'";
-const HOSTED_MATH_EXPLORER_URL: &str = "https://fderuiter.github.io/OxidizeMath/index.html";
+pub(super) const HOSTED_MATH_EXPLORER_URL: &str =
+    "https://fderuiter.github.io/OxidizeMath/index.html";
 
 fn init_html_output_dir(dir: &Path) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))?;
@@ -104,11 +105,11 @@ pub(super) fn compile_tex_to_html(
             render_inline(&abs, &mut state)
         )
     });
-    let body_html = render_body_blocks(&body_src, &mut state);
+    let body_html = render_body_blocks(&body_src, &mut state, target);
 
     let fallback_sim_html = if state.sim_count == 0 {
         state.sim_count += 1;
-        render_sim_sandbox_figure(&fallback_embed_for_stem(stem), state.sim_count)
+        render_sim_sandbox_figure(&fallback_embed_for_stem(stem), state.sim_count, target)
     } else {
         String::new()
     };
@@ -196,7 +197,7 @@ fn assemble_html_document(
     )
 }
 
-fn render_body_blocks(body: &str, state: &mut CompileState<'_>) -> String {
+fn render_body_blocks(body: &str, state: &mut CompileState<'_>, target: IndexTarget) -> String {
     let lines: Vec<&str> = body.lines().collect();
     let mut out = String::new();
     let mut para = Vec::<&str>::new();
@@ -216,7 +217,7 @@ fn render_body_blocks(body: &str, state: &mut CompileState<'_>) -> String {
         if let Some(spec) = parse_custom_sim_macro(trimmed) {
             flush_paragraph(&mut para, &mut out, state);
             state.sim_count += 1;
-            out.push_str(&render_sim_sandbox_figure(&spec, state.sim_count));
+            out.push_str(&render_sim_sandbox_figure(&spec, state.sim_count, target));
             idx += 1;
             continue;
         }
@@ -226,7 +227,7 @@ fn render_body_blocks(body: &str, state: &mut CompileState<'_>) -> String {
             idx += 1;
             continue;
         }
-        if let Some((env_html, next_idx)) = try_render_environment(&lines, idx, state) {
+        if let Some((env_html, next_idx)) = try_render_environment(&lines, idx, state, target) {
             flush_paragraph(&mut para, &mut out, state);
             out.push_str(&env_html);
             idx = next_idx;
@@ -294,6 +295,7 @@ fn try_render_environment(
     lines: &[&str],
     start_idx: usize,
     state: &mut CompileState<'_>,
+    target: IndexTarget,
 ) -> Option<(String, usize)> {
     let trimmed = lines[start_idx].trim();
     let rest = trimmed.strip_prefix("\\begin{")?;
@@ -305,7 +307,7 @@ fn try_render_environment(
     let first_after = rest[end_brace + 1..].trim();
     if let Some(pos) = first_after.find(&end_marker) {
         collected.push(first_after[..pos].trim());
-        let html = render_env_content(env, &collected.join("\n"), state);
+        let html = render_env_content(env, &collected.join("\n"), state, target);
         return Some((html, start_idx + 1));
     }
     if !first_after.is_empty() {
@@ -319,7 +321,7 @@ fn try_render_environment(
             if !before.is_empty() {
                 collected.push(before);
             }
-            let html = render_env_content(env, &collected.join("\n"), state);
+            let html = render_env_content(env, &collected.join("\n"), state, target);
             return Some((html, idx + 1));
         }
         collected.push(lines[idx]);
@@ -328,7 +330,12 @@ fn try_render_environment(
     None
 }
 
-fn render_env_content(env: &str, content: &str, state: &mut CompileState<'_>) -> String {
+fn render_env_content(
+    env: &str,
+    content: &str,
+    state: &mut CompileState<'_>,
+    target: IndexTarget,
+) -> String {
     match env {
         "abstract" | "figure" | "figure*" => String::new(),
         "equation" | "equation*" | "align" | "align*" | "gather" | "gather*" | "multline"
@@ -342,16 +349,16 @@ fn render_env_content(env: &str, content: &str, state: &mut CompileState<'_>) ->
             format!("<pre><code>{}</code></pre>\n", escape_html(content))
         }
         "tabular" => render_tabular(content, state),
-        "table" | "table*" => render_body_blocks(content, state),
+        "table" | "table*" => render_body_blocks(content, state, target),
         "theorem" | "lemma" | "proposition" | "corollary" | "definition" | "remark" | "example"
         | "proof" | "algorithm" => {
             let label = capitalize_first(env);
-            let inner = render_body_blocks(content, state);
+            let inner = render_body_blocks(content, state, target);
             format!(
                 "<section class=\"env-box\"><span class=\"env-label\">{label}</span>{inner}</section>\n"
             )
         }
-        _ => render_body_blocks(content, state),
+        _ => render_body_blocks(content, state, target),
     }
 }
 
