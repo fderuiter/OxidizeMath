@@ -98,3 +98,16 @@ fn test_promoted_exporters_and_calibrators_surface() {
     assert!(parse_calibration_csv("").is_err());
     assert!(parse_loss_triangle_payload("empty.csv", "").is_err());
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_graph_try_alloc_arena_handles_oom() {
+    use crate::graph_solvers::{GraphPyError, try_alloc_arena};
+
+    assert!(try_alloc_arena(64).is_ok());
+    let err = try_alloc_arena(usize::MAX).unwrap_err();
+    assert!(
+        matches!(err, GraphPyError::Allocation(ref msg) if msg.contains("failed to allocate")),
+        "expected GraphPyError::Allocation, got {err:?}"
+    );
+}
