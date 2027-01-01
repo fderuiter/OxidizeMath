@@ -18,7 +18,9 @@ impl<T: ComplexField + Copy> DenseMatrix<T> {
     /// Fallible matrix exponential $\exp(A)$ for a square matrix via scaling-and-squaring
     /// Taylor series ($\|A / 2^s\|_F \le 0.25$, degree 18).
     ///
-    /// Returns [`LinalgError::DimensionMismatch`] if `self` is not square.
+    /// Returns [`LinalgError::DimensionMismatch`] if `self` is not square,
+    /// [`LinalgError::InvalidInput`] if any entry is non-finite, or
+    /// [`LinalgError::NonConvergence`] if squaring overflows to non-finite entries.
     pub fn try_exp(&self) -> Result<Self, LinalgError> {
         if self.nrows() != self.ncols() {
             return Err(LinalgError::DimensionMismatch);
@@ -27,20 +29,28 @@ impl<T: ComplexField + Copy> DenseMatrix<T> {
         if n == 0 {
             return Ok(Self::zeros(0, 0));
         }
-        let norm = self.norm();
-        if !norm.is_finite() {
-            return Ok(Self::from_element(n, n, T::nan()));
+        if self.as_slice().iter().any(|v| !v.is_finite()) {
+            return Err(LinalgError::InvalidInput);
         }
-        let mut s: u32 = 0;
-        let mut scaled_norm = norm;
-        let half = <T::Real as ComplexField>::from_f64(0.5);
+        let mut scaled = self.clone();
+        let half_real = T::Real::HALF;
+        let half = T::from_real(half_real);
         let threshold = <T::Real as ComplexField>::from_f64(0.25);
-        while scaled_norm > threshold && s < 60 {
-            scaled_norm *= half;
+        let mut s: u32 = 0;
+        let mut scaled_norm = scaled.norm();
+        while !scaled_norm.is_finite() || scaled_norm > threshold {
+            scaled = &scaled * half;
             s += 1;
+            let next_norm = if scaled_norm.is_finite() {
+                scaled_norm * half_real
+            } else {
+                scaled.norm()
+            };
+            if next_norm == T::Real::ZERO || (scaled_norm.is_finite() && next_norm >= scaled_norm) {
+                break;
+            }
+            scaled_norm = next_norm;
         }
-        let scale = T::from_f64(0.5_f64.powi(s as i32));
-        let scaled = self * scale;
         let mut sum = Self::identity(n, n);
         let mut term = Self::identity(n, n);
         for k in 1..=18_u32 {
@@ -48,8 +58,14 @@ impl<T: ComplexField + Copy> DenseMatrix<T> {
             term = (&term * &scaled) * inv_k;
             sum = &sum + &term;
         }
+        if sum.as_slice().iter().any(|v| !v.is_finite()) {
+            return Err(LinalgError::NonConvergence);
+        }
         for _ in 0..s {
             sum = &sum * &sum;
+            if sum.as_slice().iter().any(|v| !v.is_finite()) {
+                return Err(LinalgError::NonConvergence);
+            }
         }
         Ok(sum)
     }
@@ -298,23 +314,56 @@ fn swap_matrix_rows<T: Copy>(m: &mut DenseMatrix<T>, r1: usize, r2: usize) {
     }
 }
 
+fn max_finite_abs<T: RealField + Copy>(slice: &[T]) -> Option<T> {
+    let mut scale = T::ZERO;
+    for &v in slice {
+        if !v.is_finite() {
+            return None;
+        }
+        scale = scale.max(v.abs());
+    }
+    Some(scale)
+}
+
+fn scaled_matrix<T: RealField + Copy>(m: &DenseMatrix<T>) -> Option<(T, DenseMatrix<T>)> {
+    let scale = max_finite_abs(m.as_slice())?;
+    if scale == T::ZERO {
+        return None;
+    }
+    let mut a = m.clone();
+    for v in a.as_mut_slice() {
+        *v /= scale;
+    }
+    Some((scale, a))
+}
+
 impl<T: RealField + Copy> DenseMatrix<T> {
     /// Solves the square linear system $A x = b$ via Gaussian elimination with partial pivoting.
     ///
-    /// Returns `None` if $A$ is non-square, empty, dimension-mismatched, or numerically singular.
+    /// Returns `None` if $A$ is non-square, empty, dimension-mismatched, non-finite,
+    /// numerically singular, or overflows during rescaling.
     #[must_use]
     pub fn solve_linear(&self, rhs: &DenseVector<T>) -> Option<DenseVector<T>> {
         let n = self.nrows();
         if n == 0 || n != self.ncols() || rhs.len() != n {
             return None;
         }
-        let mut a = self.clone();
+        let (scale, mut a) = scaled_matrix(self)?;
+        let raw_b_scale = max_finite_abs(rhs.as_slice())?;
+        let b_scale = if raw_b_scale == T::ZERO {
+            T::ONE
+        } else {
+            raw_b_scale
+        };
         let mut b = rhs.clone();
-        let eps = T::from_f64(1e-15);
+        for v in b.as_mut_slice() {
+            *v /= b_scale;
+        }
+        let tol = T::from_usize(n).rel_tol();
 
         for col in 0..n {
             let (pivot_row, max_val) = find_pivot_row(&a, col);
-            if !max_val.is_finite() || max_val <= eps {
+            if !max_val.is_finite() || max_val <= tol {
                 return None;
             }
             if pivot_row != col {
@@ -326,7 +375,7 @@ impl<T: RealField + Copy> DenseMatrix<T> {
             let pivot = a[(col, col)];
             for r in (col + 1)..n {
                 let factor = a[(r, col)] / pivot;
-                a[(r, col)] = T::zero();
+                a[(r, col)] = T::ZERO;
                 for c in (col + 1)..n {
                     let av = a[(col, c)];
                     a[(r, c)] -= factor * av;
@@ -337,6 +386,7 @@ impl<T: RealField + Copy> DenseMatrix<T> {
         }
 
         let mut x = DenseVector::zeros(n);
+        let ratio = b_scale / scale;
         for i in (0..n).rev() {
             let mut sum = b[i];
             for j in (i + 1)..n {
@@ -344,25 +394,36 @@ impl<T: RealField + Copy> DenseMatrix<T> {
             }
             x[i] = sum / a[(i, i)];
         }
+        for slot in x.as_mut_slice() {
+            *slot = if ratio.is_finite() && ratio != T::ZERO {
+                *slot * ratio
+            } else {
+                (*slot / scale) * b_scale
+            };
+            if !slot.is_finite() {
+                return None;
+            }
+        }
         Some(x)
     }
 
     /// Computes the inverse of a square matrix via Gauss-Jordan elimination with partial pivoting.
     ///
-    /// Returns `None` if `self` is non-square, empty, or numerically singular.
+    /// Returns `None` if `self` is non-square, empty, non-finite, numerically singular,
+    /// or overflows during rescaling.
     #[must_use]
     pub fn try_inverse(&self) -> Option<Self> {
         let n = self.nrows();
         if n == 0 || n != self.ncols() {
             return None;
         }
-        let mut a = self.clone();
+        let (scale, mut a) = scaled_matrix(self)?;
         let mut inv = Self::identity(n, n);
-        let eps = T::from_f64(1e-15);
+        let tol = T::from_usize(n).rel_tol();
 
         for col in 0..n {
             let (pivot_row, max_val) = find_pivot_row(&a, col);
-            if !max_val.is_finite() || max_val <= eps {
+            if !max_val.is_finite() || max_val <= tol {
                 return None;
             }
             swap_matrix_rows(&mut a, col, pivot_row);
@@ -383,6 +444,12 @@ impl<T: RealField + Copy> DenseMatrix<T> {
                     a[(r, c)] -= factor * av;
                     inv[(r, c)] -= factor * iv;
                 }
+            }
+        }
+        for v in inv.as_mut_slice() {
+            *v /= scale;
+            if !v.is_finite() {
+                return None;
             }
         }
         Some(inv)

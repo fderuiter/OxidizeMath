@@ -6,6 +6,7 @@
 
 /// Row-major owned dynamic matrix [`DenseMatrix`].
 pub mod matrix;
+mod matrix_index;
 /// Matrix-vector and matrix-matrix arithmetic operators.
 pub mod ops;
 #[cfg(feature = "serde")]

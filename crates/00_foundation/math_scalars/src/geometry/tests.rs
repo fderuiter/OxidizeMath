@@ -185,3 +185,56 @@ fn test_try_inverse_extreme_scales_and_non_finite() {
         assert!(Mat4::from_diagonal_element(bad).try_inverse().is_none());
     }
 }
+
+#[test]
+fn test_static_mat_try_inverse_scales_and_rejections() {
+    for scale in [1.0e-200_f64, 1.0e-16, 1.0e100, 1.0e200] {
+        let m = StaticMat::<_, 2>::new(4.0 * scale, 7.0 * scale, 2.0 * scale, 6.0 * scale);
+        let inv = m.try_inverse().expect("scaled f64 StaticMat invertible");
+        let id = m * inv;
+        assert!((id[(0, 0)] - 1.0).abs() < 1e-12);
+        assert!(id[(0, 1)].abs() < 1e-12);
+        assert!(id[(1, 0)].abs() < 1e-12);
+        assert!((id[(1, 1)] - 1.0).abs() < 1e-12);
+    }
+
+    for scale in [1.0e-30_f32, 1.0e-16, 1.0e20, 1.0e30] {
+        let m = StaticMat::<_, 2>::new(scale, 0.0_f32, 0.0_f32, 2.0 * scale);
+        let inv = m.try_inverse().expect("scaled f32 StaticMat invertible");
+        assert!((inv[(0, 0)] * scale - 1.0).abs() < 1e-5);
+        assert!((inv[(1, 1)] * (2.0 * scale) - 1.0).abs() < 1e-5);
+    }
+
+    assert!(StaticMat::<f64, 0>::zeros().try_inverse().is_none());
+    assert!(StaticMat::<f64, 2>::zeros().try_inverse().is_none());
+    assert!(
+        StaticMat::<_, 2>::new(1.0_f64, 2.0, 2.0, 4.0)
+            .try_inverse()
+            .is_none()
+    );
+    assert!(
+        StaticMat::<_, 2>::new(1.0_f32, 1.0 / 3.0, 3.0, 1.0)
+            .try_inverse()
+            .is_none()
+    );
+
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(
+            StaticMat::<_, 2>::new(bad, 0.0, 0.0, 1.0)
+                .try_inverse()
+                .is_none()
+        );
+    }
+
+    // Overflowing inverse on subnormal entries must return None.
+    assert!(
+        StaticMat::<_, 2>::new(1.0e-310_f64, 0.0, 0.0, 1.0e-310)
+            .try_inverse()
+            .is_none()
+    );
+    assert!(
+        StaticMat::<_, 2>::new(1.0e-40_f32, 0.0, 0.0, 1.0e-40)
+            .try_inverse()
+            .is_none()
+    );
+}
