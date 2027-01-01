@@ -9,12 +9,25 @@ use crate::{parse_boundary_condition, parse_fit_model};
 use numpy::{
     PyArray1, PyReadonlyArray1, PyReadonlyArray2, PyReadwriteArray1, PyUntypedArrayMethods,
 };
+use oxidizemath::error::{Error, LinalgError};
 use oxidizemath::solvers::{
     fft_1d_inplace_f64, fit_curve_f64, integrate_linear_ode_rk4_f64, solve_cholesky_f64,
     solve_lu_f32, solve_lu_f64, solve_qr_least_squares_f64, step_crank_nicolson_1d_f64,
 };
+use pyo3::exceptions::PyMemoryError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+
+fn try_alloc_vec<T: Clone>(len: usize, value: T, name: &str) -> PyResult<Vec<T>> {
+    let mut buf = Vec::new();
+    buf.try_reserve_exact(len).map_err(|_| {
+        PyMemoryError::new_err(format!(
+            "failed to allocate buffer '{name}' of length {len}"
+        ))
+    })?;
+    buf.resize(len, value);
+    Ok(buf)
+}
 
 fn borrow_1d_f64<'a>(
     py: Python<'_>,
@@ -149,7 +162,7 @@ pub fn lu_solve_f64<'py>(
             "matrix 'a' must be square for LU solve",
         ));
     }
-    let mut x = vec![0.0_f64; rows];
+    let mut x = try_alloc_vec(rows, 0.0_f64, "x")?;
     py.detach(|| solve_lu_f64(a_slice, b_slice, &mut x, rows))
         .map_err(|e| to_py_err(py, &e))?;
     Ok(PyArray1::from_vec(py, x))
@@ -199,7 +212,7 @@ pub fn lu_solve_f32<'py>(
             "matrix 'a' must be square for LU solve",
         ));
     }
-    let mut x = vec![0.0_f32; rows];
+    let mut x = try_alloc_vec(rows, 0.0_f32, "x")?;
     py.detach(|| solve_lu_f32(a_slice, b_slice, &mut x, rows))
         .map_err(|e| to_py_err(py, &e))?;
     Ok(PyArray1::from_vec(py, x))
@@ -221,7 +234,7 @@ pub fn cholesky_solve_f64<'py>(
             "matrix 'a' must be square for Cholesky solve",
         ));
     }
-    let mut x = vec![0.0_f64; rows];
+    let mut x = try_alloc_vec(rows, 0.0_f64, "x")?;
     py.detach(|| solve_cholesky_f64(a_slice, b_slice, &mut x, rows))
         .map_err(|e| to_py_err(py, &e))?;
     Ok(PyArray1::from_vec(py, x))
@@ -236,7 +249,10 @@ pub fn qr_least_squares_f64<'py>(
 ) -> PyResult<(Bound<'py, PyArray1<f64>>, usize)> {
     let (a_slice, m, n) = borrow_2d_f64(py, &a, "a")?;
     let b_slice = borrow_1d_f64(py, &b, "b")?;
-    let mut x = vec![0.0_f64; n];
+    if m == 0 || n == 0 || b_slice.len() != m {
+        return Err(to_py_err(py, &Error::from(LinalgError::DimensionMismatch)));
+    }
+    let mut x = try_alloc_vec(n, 0.0_f64, "x")?;
     let rank = py
         .detach(|| solve_qr_least_squares_f64(a_slice, m, n, b_slice, &mut x))
         .map_err(|e| to_py_err(py, &e))?;

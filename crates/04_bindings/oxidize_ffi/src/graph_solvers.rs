@@ -3,7 +3,8 @@
 
 use crate::ffi_safety::{
     MemorySpan, SliceLengthPolicy, catch_ffi_panic, check_spans_disjoint, raw_const_slice,
-    raw_mut_slice, validate_out_ptr_meta, validate_raw_slice_meta, write_solver_err,
+    raw_mut_slice, validate_out_ptr_meta, validate_raw_slice_meta, write_boundary_err,
+    write_solver_err,
 };
 use crate::solvers::oxidize_diagnostic_clear;
 use crate::types::{
@@ -19,6 +20,20 @@ use oxidizemath::engine_graph::{
 };
 use oxidizemath::error::Error;
 use oxidizemath::math_memory::OwnedByteArena;
+
+pub(crate) unsafe fn try_alloc_graph_arena(
+    byte_capacity: usize,
+    diag_out: *mut OxidizeDiagnosticBuffer,
+) -> Result<OwnedByteArena, OxidizeStatus> {
+    OwnedByteArena::try_with_capacity(byte_capacity).map_err(|_| unsafe {
+        write_boundary_err(
+            diag_out,
+            OxidizeStatus::InternalError,
+            "FFI-009",
+            "failed to allocate graph solver workspace arena",
+        )
+    })
+}
 
 type DijkstraBuffers<'a> = (
     &'a [usize],
@@ -102,7 +117,11 @@ pub unsafe extern "C" fn oxidize_graph_dijkstra_f64(
                     Ok(v) => v,
                     Err(e) => return write_solver_err(diag_out, &Error::from(e)),
                 };
-            let mut arena = OwnedByteArena::with_capacity(dijkstra_workspace_bytes(num_nodes));
+            let mut arena =
+                match try_alloc_graph_arena(dijkstra_workspace_bytes(num_nodes), diag_out) {
+                    Ok(a) => a,
+                    Err(st) => return st,
+                };
             match dijkstra_into(view, source, dist, parent, &mut arena) {
                 Ok(()) => {
                     oxidize_diagnostic_clear(diag_out);
@@ -174,7 +193,10 @@ pub unsafe extern "C" fn oxidize_graph_dinic_max_flow_f64(
                 Err(e) => return write_solver_err(diag_out, &Error::from(e)),
             };
             let mut arena =
-                OwnedByteArena::with_capacity(dinic_workspace_bytes(num_nodes, ci.len()));
+                match try_alloc_graph_arena(dinic_workspace_bytes(num_nodes, ci.len()), diag_out) {
+                    Ok(a) => a,
+                    Err(st) => return st,
+                };
             match dinic_max_flow_into(view, source, sink, None, &mut arena) {
                 Ok(flow) => {
                     *out = flow;
@@ -252,7 +274,11 @@ pub unsafe extern "C" fn oxidize_graph_tarjan_scc(
                 Err(e) => return write_solver_err(diag_out, &Error::from(e)),
             };
             let mut arena =
-                OwnedByteArena::with_capacity(sparse_tarjan_scc_workspace_bytes(num_nodes));
+                match try_alloc_graph_arena(sparse_tarjan_scc_workspace_bytes(num_nodes), diag_out)
+                {
+                    Ok(a) => a,
+                    Err(st) => return st,
+                };
             match sparse_tarjan_scc_into(view, comp, &mut arena) {
                 Ok(n_scc) => {
                     *count = n_scc;
@@ -365,7 +391,10 @@ pub unsafe extern "C" fn oxidize_graph_bipartite_matching(
                 Err(e) => return write_solver_err(diag_out, &Error::from(e)),
             };
             let mut arena =
-                OwnedByteArena::with_capacity(bipartite_matching_workspace_bytes(n_left));
+                match try_alloc_graph_arena(bipartite_matching_workspace_bytes(n_left), diag_out) {
+                    Ok(a) => a,
+                    Err(st) => return st,
+                };
             match bipartite_matching_into(view, ml, mr, &mut arena) {
                 Ok(card) => {
                     *matched = card;
@@ -442,10 +471,13 @@ pub unsafe extern "C" fn oxidize_graph_brandes_betweenness_f64(
                 Ok(v) => v,
                 Err(e) => return write_solver_err(diag_out, &Error::from(e)),
             };
-            let mut arena = OwnedByteArena::with_capacity(brandes_unweighted_workspace_bytes(
-                num_nodes,
-                ci.len(),
-            ));
+            let mut arena = match try_alloc_graph_arena(
+                brandes_unweighted_workspace_bytes(num_nodes, ci.len()),
+                diag_out,
+            ) {
+                Ok(a) => a,
+                Err(st) => return st,
+            };
             match brandes_betweenness_unweighted_into(view, undirected, normalized, out, &mut arena)
             {
                 Ok(()) => {

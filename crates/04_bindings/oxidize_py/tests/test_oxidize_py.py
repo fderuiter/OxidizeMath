@@ -292,3 +292,21 @@ def test_csr_graph_boundary_overflow_and_vertex_cap() -> None:
     assert cap_exc.value.severity == "ERROR"
     assert cap_exc.value.metadata.get("code") == "PY-002"
 
+
+def test_qr_least_squares_zero_dim_and_mismatch_rejected_before_alloc() -> None:
+    a_zero_rows = np.empty((0, 10**12), dtype=np.float64)
+    b_empty = np.empty(0, dtype=np.float64)
+    with pytest.raises(oxidize_py.LinalgError) as zero_rows_exc:
+        oxidize_py.qr_least_squares_f64(a_zero_rows, b_empty)
+    assert isinstance(zero_rows_exc.value, oxidize_py.OxidizeMathError)
+    assert zero_rows_exc.value.severity == "ERROR"
+
+    a_zero_cols = np.empty((2, 0), dtype=np.float64)
+    b_two = np.zeros(2, dtype=np.float64)
+    with pytest.raises(oxidize_py.LinalgError):
+        oxidize_py.qr_least_squares_f64(a_zero_cols, b_two)
+
+    a_tall = np.ones((3, 2), dtype=np.float64)
+    with pytest.raises(oxidize_py.LinalgError):
+        oxidize_py.qr_least_squares_f64(a_tall, b_two)
+

@@ -12,6 +12,7 @@ use oxidizemath::engine_graph::{
 };
 use oxidizemath::error::Error;
 use oxidizemath::math_memory::OwnedByteArena;
+use pyo3::exceptions::PyMemoryError;
 use pyo3::prelude::*;
 
 type ShortestPathResult<'py> = (Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<usize>>);
@@ -65,9 +66,11 @@ fn borrow_1d_f64<'a>(
 
 const MAX_GRAPH_VERTICES: usize = 1 << 24;
 
-enum GraphPyError {
+#[derive(Debug)]
+pub(crate) enum GraphPyError {
     Solver(Error),
     Validation(String),
+    Allocation(String),
 }
 
 impl From<Error> for GraphPyError {
@@ -86,6 +89,7 @@ fn map_graph_py_err(py: Python<'_>, err: GraphPyError) -> PyErr {
     match err {
         GraphPyError::Solver(e) => to_py_err(py, &e),
         GraphPyError::Validation(msg) => validation_py_err(py, "PY-002", &msg),
+        GraphPyError::Allocation(msg) => PyMemoryError::new_err(msg),
     }
 }
 
@@ -110,6 +114,14 @@ fn try_alloc_vec<T: Clone>(len: usize, value: T, name: &str) -> Result<Vec<T>, G
     Ok(buf)
 }
 
+pub(crate) fn try_alloc_arena(byte_capacity: usize) -> Result<OwnedByteArena, GraphPyError> {
+    OwnedByteArena::try_with_capacity(byte_capacity).map_err(|err| {
+        GraphPyError::Allocation(format!(
+            "failed to allocate graph workspace arena ({byte_capacity} bytes): {err}"
+        ))
+    })
+}
+
 /// Computes single-source shortest paths on a non-negative weighted CSR graph via Dijkstra.
 #[pyfunction]
 pub fn graph_dijkstra<'py>(
@@ -129,7 +141,7 @@ pub fn graph_dijkstra<'py>(
                 .map_err(oxidizemath::engine_graph::GraphError::from)?;
             let mut dist = try_alloc_vec(num_nodes, f64::INFINITY, "dist")?;
             let mut parent = try_alloc_vec(num_nodes, NO_VERTEX, "parent")?;
-            let mut arena = OwnedByteArena::with_capacity(dijkstra_workspace_bytes(num_nodes));
+            let mut arena = try_alloc_arena(dijkstra_workspace_bytes(num_nodes))?;
             dijkstra_into(view, source, &mut dist, &mut parent, &mut arena)?;
             Ok((dist, parent))
         })
@@ -156,7 +168,7 @@ pub fn graph_bellman_ford<'py>(
                 .map_err(oxidizemath::engine_graph::GraphError::from)?;
             let mut dist = try_alloc_vec(num_nodes, f64::INFINITY, "dist")?;
             let mut parent = try_alloc_vec(num_nodes, NO_VERTEX, "parent")?;
-            let mut arena = OwnedByteArena::with_capacity(bellman_ford_workspace_bytes(num_nodes));
+            let mut arena = try_alloc_arena(bellman_ford_workspace_bytes(num_nodes))?;
             bellman_ford_into(view, source, &mut dist, &mut parent, &mut arena)?;
             Ok((dist, parent))
         })
@@ -182,7 +194,7 @@ pub fn graph_dinic_max_flow<'py>(
         let view = CsrView::try_new(num_nodes, num_nodes, rp, ci, cap)
             .map_err(oxidizemath::engine_graph::GraphError::from)?;
         check_vertex_cap(num_nodes, "num_nodes")?;
-        let mut arena = OwnedByteArena::with_capacity(dinic_workspace_bytes(num_nodes, ci.len()));
+        let mut arena = try_alloc_arena(dinic_workspace_bytes(num_nodes, ci.len()))?;
         Ok(dinic_max_flow_into(view, source, sink, None, &mut arena)?)
     })
     .map_err(|e| map_graph_py_err(py, e))
@@ -206,8 +218,7 @@ pub fn graph_bipartite_matching<'py>(
                     .map_err(oxidizemath::engine_graph::GraphError::from)?;
                 let mut match_left = try_alloc_vec(n_left, NO_VERTEX, "match_left")?;
                 let mut match_right = try_alloc_vec(n_right, NO_VERTEX, "match_right")?;
-                let mut arena =
-                    OwnedByteArena::with_capacity(bipartite_matching_workspace_bytes(n_left));
+                let mut arena = try_alloc_arena(bipartite_matching_workspace_bytes(n_left))?;
                 let card =
                     bipartite_matching_into(view, &mut match_left, &mut match_right, &mut arena)?;
                 Ok((card, match_left, match_right))
@@ -236,8 +247,7 @@ pub fn graph_tarjan_scc<'py>(
             let view = CsrStructureView::try_new(num_nodes, num_nodes, rp, ci)
                 .map_err(oxidizemath::engine_graph::GraphError::from)?;
             let mut comp = try_alloc_vec(num_nodes, 0usize, "comp")?;
-            let mut arena =
-                OwnedByteArena::with_capacity(sparse_tarjan_scc_workspace_bytes(num_nodes));
+            let mut arena = try_alloc_arena(sparse_tarjan_scc_workspace_bytes(num_nodes))?;
             let count = sparse_tarjan_scc_into(view, &mut comp, &mut arena)?;
             Ok((count, comp))
         })
@@ -263,10 +273,8 @@ pub fn graph_brandes_betweenness<'py>(
             let view = CsrStructureView::try_new(num_nodes, num_nodes, rp, ci)
                 .map_err(oxidizemath::engine_graph::GraphError::from)?;
             let mut out = try_alloc_vec(num_nodes, 0.0, "out")?;
-            let mut arena = OwnedByteArena::with_capacity(brandes_unweighted_workspace_bytes(
-                num_nodes,
-                ci.len(),
-            ));
+            let mut arena =
+                try_alloc_arena(brandes_unweighted_workspace_bytes(num_nodes, ci.len()))?;
             brandes_betweenness_unweighted_into(
                 view, undirected, normalized, &mut out, &mut arena,
             )?;
@@ -295,7 +303,7 @@ pub fn graph_pagerank<'py>(
             let view = CsrStructureView::try_new(num_nodes, num_nodes, rp, ci)
                 .map_err(oxidizemath::engine_graph::GraphError::from)?;
             let mut ranks = try_alloc_vec(num_nodes, 0.0, "ranks")?;
-            let mut arena = OwnedByteArena::with_capacity(pagerank_workspace_bytes(num_nodes));
+            let mut arena = try_alloc_arena(pagerank_workspace_bytes(num_nodes))?;
             let report = pagerank_into(view, damping, tol, max_iters, &mut ranks, &mut arena)?;
             Ok((ranks, report.iterations, report.converged))
         })
