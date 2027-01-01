@@ -9,7 +9,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const FFI_SRC_REL: &str = "crates/04_bindings/oxidize_ffi/src";
+const PY_SRC_REL: &str = "crates/04_bindings/oxidize_py/src";
 const FORBIDDEN_LEGACY_HELPERS: [&str; 2] = ["fn validate_const_slice", "fn validate_out_ptr("];
+const FORBIDDEN_ARENA_CONSTRUCTORS: [&str; 2] = [
+    "OwnedByteArena::with_capacity(",
+    "OwnedByteArena::from_layout(",
+];
 const SPAN_VALIDATOR_TOKENS: [&str; 3] = [
     "check_spans_disjoint(",
     "validate_two_const_and_one_mut_slices(",
@@ -32,7 +37,11 @@ fn collect_ffi_prod_files(src_dir: &Path) -> Result<Vec<PathBuf>, String> {
         if !path.is_file() || path.extension().and_then(|e| e.to_str()) != Some("rs") {
             continue;
         }
-        if path.file_name().and_then(|n| n.to_str()) == Some("tests.rs") {
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n == "tests.rs" || n.ends_with("_tests.rs"))
+        {
             continue;
         }
         files.push(path);
@@ -126,12 +135,7 @@ fn parse_top_level_fns(clean_src: &str) -> Vec<ParsedFn> {
     fns
 }
 
-fn validate_ffi_file(path: &Path, violations: &mut Vec<String>) -> usize {
-    let Ok(raw) = fs::read_to_string(path) else {
-        violations.push(format!("[!] Failed to read FFI file {}", path.display()));
-        return 0;
-    };
-    let clean = strip_line_comments(strip_cfg_test_tail(&raw));
+fn check_forbidden_patterns(path: &Path, clean: &str, violations: &mut Vec<String>) {
     for forbidden in FORBIDDEN_LEGACY_HELPERS {
         if clean.contains(forbidden) {
             violations.push(format!(
@@ -140,6 +144,23 @@ fn validate_ffi_file(path: &Path, violations: &mut Vec<String>) -> usize {
             ));
         }
     }
+    for forbidden in FORBIDDEN_ARENA_CONSTRUCTORS {
+        if clean.contains(forbidden) {
+            violations.push(format!(
+                "[!] Infallible arena constructor `{forbidden}` found in {} (use `try_with_capacity` or `try_from_layout`)",
+                path.display()
+            ));
+        }
+    }
+}
+
+fn validate_ffi_file(path: &Path, violations: &mut Vec<String>) -> usize {
+    let Ok(raw) = fs::read_to_string(path) else {
+        violations.push(format!("[!] Failed to read FFI file {}", path.display()));
+        return 0;
+    };
+    let clean = strip_line_comments(strip_cfg_test_tail(&raw));
+    check_forbidden_patterns(path, &clean, violations);
 
     let fns = parse_top_level_fns(&clean);
     let mut span_checked_fns: HashSet<String> = fns
@@ -189,15 +210,17 @@ fn validate_ffi_file(path: &Path, violations: &mut Vec<String>) -> usize {
 }
 
 pub(crate) fn check_ffi_boundary_invariants(ws_root: &Path) -> Result<usize, Vec<String>> {
-    let src_dir = ws_root.join(FFI_SRC_REL);
-    if !src_dir.is_dir() {
-        return Ok(0);
-    }
-    let files = collect_ffi_prod_files(&src_dir).map_err(|e| vec![e])?;
     let mut violations = Vec::new();
     let mut total_entrypoints = 0usize;
-    for file in files {
-        total_entrypoints += validate_ffi_file(&file, &mut violations);
+    for rel_dir in [FFI_SRC_REL, PY_SRC_REL] {
+        let src_dir = ws_root.join(rel_dir);
+        if !src_dir.is_dir() {
+            continue;
+        }
+        let files = collect_ffi_prod_files(&src_dir).map_err(|e| vec![e])?;
+        for file in files {
+            total_entrypoints += validate_ffi_file(&file, &mut violations);
+        }
     }
     if violations.is_empty() {
         Ok(total_entrypoints)

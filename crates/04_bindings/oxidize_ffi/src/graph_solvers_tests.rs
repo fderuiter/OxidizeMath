@@ -454,3 +454,14 @@ fn test_ffi_csr_nonfinite_weights_return_csr_004() {
         assert_eq!(c_buf_to_str(&diag.code), "CSR-004");
     }
 }
+
+#[test]
+fn test_ffi_try_alloc_graph_arena_oom_returns_ffi_009() {
+    let mut diag = OxidizeDiagnosticBuffer::default();
+    assert!(unsafe { crate::graph_solvers::try_alloc_graph_arena(64, &mut diag) }.is_ok());
+    let err = unsafe { crate::graph_solvers::try_alloc_graph_arena(usize::MAX, &mut diag) }
+        .expect_err("usize::MAX arena allocation must fail cleanly");
+    assert_eq!(err, OxidizeStatus::InternalError);
+    assert_eq!(diag.status, OxidizeStatus::InternalError);
+    assert_eq!(c_buf_to_str(&diag.code), "FFI-009");
+}
