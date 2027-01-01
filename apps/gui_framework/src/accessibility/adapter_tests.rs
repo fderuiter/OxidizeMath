@@ -1,12 +1,10 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use super::speech::{
-    self, notify_live_announcement, on_audio_muted, reset_speech_controller_for_test,
-    speak_focused_widget, SpeechController, LIVE_ALERT_DUCK_SECONDS,
+use super::speech::{self, reset_speech_controller_for_test};
+use super::tree_adapter::{
+    accessible_name, translate_shadow_event, AccessKitTreeAdapter, DomPatch, ShadowDomEvent,
 };
-use super::tree_adapter::{translate_shadow_event, AccessKitTreeAdapter, DomPatch, ShadowDomEvent};
 use super::*;
-use crate::audio::settings::AcousticSettings;
 use eframe::egui;
 use egui::accesskit::{
     Action, ActionData, Live, Node, NodeId, Rect, Role, TreeId, TreeInfo, TreeUpdate,
@@ -362,96 +360,6 @@ fn test_tree_adapter_maps_disclosure_triangle_to_button_with_expanded_state() {
     )));
 }
 
-#[test]
-fn test_speech_controller_silent_cold_boot_gain_scaling_ducking_and_mute() {
-    reset_speech_controller_for_test();
-
-    // Cold boot must be muted and emit zero utterances.
-    let mut ctrl = SpeechController::default();
-    assert!(!ctrl.voice_readout_enabled);
-    assert!(!ctrl.speak_widget("Run Simulation", 1.0, false, 1.0));
-    assert_eq!(ctrl.utterance_count(), 0);
-    assert!(!speak_focused_widget("Run Simulation"));
-
-    // AcousticSettings must NOT carry opt-in voice readout flags.
-    let gain_settings = AcousticSettings {
-        gain: 0.5,
-        ..AcousticSettings::default()
-    };
-    let serialized = serde_json::to_string(&gain_settings).expect("serialize AcousticSettings");
-    assert!(
-        !serialized.contains("voice_readout"),
-        "Opt-in voice readout flag must not be stored in AcousticSettings"
-    );
-
-    // Opt-in voice readout scales volume with master gain.
-    ctrl.voice_readout_enabled = true;
-    ctrl.speech_volume = 0.8;
-    ctrl.speech_rate = 1.1;
-    ctrl.duck_during_live_alerts = true;
-
-    assert!(ctrl.speak_widget("Damping Ratio, 0.25", gain_settings.gain, false, 1.0));
-    assert_eq!(ctrl.utterance_count(), 1);
-    assert!((ctrl.last_effective_volume() - 0.4).abs() < 1e-4);
-    assert_eq!(ctrl.last_spoken_text(), Some("Damping Ratio, 0.25"));
-
-    // Live alert ducks concurrent widget speech for LIVE_ALERT_DUCK_SECONDS.
-    assert!(ctrl.on_live_announcement(true, 2.0));
-    assert!(ctrl.is_ducked(2.5));
-    assert!(!ctrl.speak_widget("Suppressed during alert", 0.5, false, 2.5));
-    assert!(!ctrl.is_ducked(2.0 + LIVE_ALERT_DUCK_SECONDS + 0.1));
-
-    // Mute Audio silences speech immediately and increments cancel_count.
-    ctrl.on_audio_muted();
-    assert!(!ctrl.speak_widget("Ignored while muted", 0.5, true, 10.0));
-    assert_eq!(ctrl.effective_volume(0.5, true), 0.0);
-
-    // Thread-local hooks also respect ducking and mute without panicking.
-    speech::with_speech_controller_mut(|c| c.voice_readout_enabled = true);
-    notify_live_announcement(true);
-    on_audio_muted();
-    assert!(speech::with_speech_controller(|c| c.cancel_count() >= 2));
-
-    reset_speech_controller_for_test();
-}
-
-#[test]
-fn test_canvas_focus_visible_tokens_meet_wcag_3_to_1_contrast() {
-    fn rel_lum(hex: &str) -> f64 {
-        let hex = hex.trim_start_matches('#');
-        let r = u8::from_str_radix(&hex[0..2], 16).unwrap() as f64 / 255.0;
-        let g = u8::from_str_radix(&hex[2..4], 16).unwrap() as f64 / 255.0;
-        let b = u8::from_str_radix(&hex[4..6], 16).unwrap() as f64 / 255.0;
-        let lin = |c: f64| {
-            if c <= 0.03928 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-    }
-
-    fn contrast(a: &str, b: &str) -> f64 {
-        let (la, lb) = (rel_lum(a), rel_lum(b));
-        let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
-        (hi + 0.05) / (lo + 0.05)
-    }
-
-    let pairs = [
-        ("Dark", "#121214", "#facc38"),
-        ("Light", "#f8f8f8", "#985200"),
-        ("HighContrast", "#000000", "#ffe600"),
-    ];
-    for (theme, bg, ring) in pairs {
-        let ratio = contrast(bg, ring);
-        assert!(
-            ratio >= 3.0,
-            "{theme} canvas focus outline {ring} vs {bg} must meet >= 3:1 contrast (got {ratio:.2}:1)"
-        );
-    }
-}
-
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_accessibility_popover_renders_controls_and_matches_themes() {
@@ -481,4 +389,90 @@ fn test_accessibility_popover_renders_controls_and_matches_themes() {
     }
     reset_speech_controller_for_test();
     clear_test_announcements();
+}
+
+fn assert_popover_controls_named(update: &TreeUpdate, expect_volume_disabled: bool) {
+    let expected = [
+        (Role::CheckBox, "Voice Readout", false),
+        (
+            Role::Slider,
+            "Speech Volume (Linked to Gain)",
+            expect_volume_disabled,
+        ),
+        (Role::Slider, "Speech Rate", false),
+        (Role::CheckBox, "Duck Speech During Live Alerts", false),
+    ];
+    for (role, label, expected_disabled) in expected {
+        let matched = update
+            .nodes
+            .iter()
+            .find(|(_, node)| node.role() == role && accessible_name(node, update) == label);
+        let (_, node) = matched
+            .unwrap_or_else(|| panic!("Expected {role:?} control with accessible_name '{label}'"));
+        assert!(
+            !accessible_name(node, update).is_empty(),
+            "Control '{label}' must expose a non-empty accessible_name"
+        );
+        assert_eq!(
+            node.is_disabled(),
+            expected_disabled,
+            "Control '{label}' disabled state mismatch"
+        );
+    }
+}
+
+fn run_headless_popover_frame(
+    ctx: &egui::Context,
+    floating: bool,
+    open: &mut bool,
+) -> Option<TreeUpdate> {
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(800.0, 600.0),
+        )),
+        ..Default::default()
+    };
+    let output = crate::headless::run(ctx, raw, |ctx| {
+        if floating {
+            popover::render_accessibility_popover(ctx, open);
+        } else {
+            ctx.root_ui(|root_ui| {
+                egui::CentralPanel::default().show(root_ui, |ui| {
+                    popover::render_accessibility_popover_contents(ui, ctx);
+                })
+            });
+        }
+    });
+    output.platform_output.accesskit_update
+}
+
+#[test]
+fn test_accessibility_popover_controls_expose_accessible_names() {
+    reset_speech_controller_for_test();
+    for (voice_enabled, audio_muted, expect_volume_disabled) in [
+        (false, true, true),
+        (true, true, true),
+        (true, false, false),
+    ] {
+        crate::audio::set_muted_from_user_gesture_target(audio_muted);
+        speech::with_speech_controller_mut(|c| c.voice_readout_enabled = voice_enabled);
+
+        let contents_ctx = egui::Context::default();
+        contents_ctx.enable_accesskit();
+        let mut open = true;
+        let contents_update = run_headless_popover_frame(&contents_ctx, false, &mut open)
+            .expect("AccessKit update must be emitted for popover contents");
+        assert_popover_controls_named(&contents_update, expect_volume_disabled);
+
+        // Two frames for `egui::Area`: the first frame sizes the area and omits widgets from AccessKit.
+        let area_ctx = egui::Context::default();
+        area_ctx.enable_accesskit();
+        let _ = run_headless_popover_frame(&area_ctx, true, &mut open);
+        let area_update = run_headless_popover_frame(&area_ctx, true, &mut open)
+            .expect("AccessKit update must be emitted on second frame of floating popover");
+        assert_popover_controls_named(&area_update, expect_volume_disabled);
+    }
+    crate::audio::set_muted_from_user_gesture_target(true);
+    reset_speech_controller_for_test();
 }

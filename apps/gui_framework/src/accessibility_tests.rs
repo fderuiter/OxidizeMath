@@ -394,6 +394,43 @@ fn test_twin_slot_live_region_verbalizes_tex_and_preserves_snake_case() {
     );
 }
 
+#[test]
+fn test_canvas_focus_visible_tokens_meet_wcag_3_to_1_contrast() {
+    fn rel_lum(hex: &str) -> f64 {
+        let hex = hex.trim_start_matches('#');
+        let r = u8::from_str_radix(&hex[0..2], 16).unwrap() as f64 / 255.0;
+        let g = u8::from_str_radix(&hex[2..4], 16).unwrap() as f64 / 255.0;
+        let b = u8::from_str_radix(&hex[4..6], 16).unwrap() as f64 / 255.0;
+        let lin = |c: f64| {
+            if c <= 0.03928 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+
+    fn contrast(a: &str, b: &str) -> f64 {
+        let (la, lb) = (rel_lum(a), rel_lum(b));
+        let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
+        (hi + 0.05) / (lo + 0.05)
+    }
+
+    let pairs = [
+        ("Dark", "#121214", "#facc38"),
+        ("Light", "#f8f8f8", "#985200"),
+        ("HighContrast", "#000000", "#ffe600"),
+    ];
+    for (theme, bg, ring) in pairs {
+        let ratio = contrast(bg, ring);
+        assert!(
+            ratio >= 3.0,
+            "{theme} canvas focus outline {ring} vs {bg} must meet >= 3:1 contrast (got {ratio:.2}:1)"
+        );
+    }
+}
+
 #[path = "accessibility_live_and_overlay_tests.rs"]
 mod live_and_overlay_tests;
 
