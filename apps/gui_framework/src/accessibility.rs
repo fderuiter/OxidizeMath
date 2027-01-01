@@ -437,6 +437,9 @@ mod tests;
 #[cfg(test)]
 mod adapter_tests;
 
+#[cfg(test)]
+mod speech_tests;
+
 #[cfg(all(test, target_arch = "wasm32"))]
 mod wasm_tests {
     use super::*;

@@ -227,13 +227,17 @@ fn render_voice_toggle_row(
         "Active (Linked to Gain)"
     };
     ui.horizontal(|ui| {
-        ui.vertical(|ui| {
-            ui.label("Voice Readout");
-            ui.label(egui::RichText::new(status).small().weak());
-        });
+        let label_resp = ui
+            .vertical(|ui| {
+                let label_resp = ui.label("Voice Readout");
+                ui.label(egui::RichText::new(status).small().weak());
+                label_resp
+            })
+            .inner;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let resp = ui
                 .checkbox(&mut ctrl.voice_readout_enabled, "")
+                .labelled_by(label_resp.id)
                 .accessible_hover_text("Enable or disable spoken widget voice readout");
             if resp.changed() {
                 if !ctrl.voice_readout_enabled {
@@ -259,36 +263,43 @@ fn render_speech_volume_row(
         (master_gain.clamp(0.0, 1.0) * 100.0).round() as u32
     };
     ui.add_enabled_ui(ctrl.voice_readout_enabled && !audio_muted, |ui| {
-        ui.horizontal(|ui| {
-            ui.label("Speech Volume (Linked to Gain)");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(
-                    egui::RichText::new(format!("{effective_pct}%"))
-                        .monospace()
-                        .small(),
-                );
-            });
-        });
+        let label_resp = ui
+            .horizontal(|ui| {
+                let label_resp = ui.label("Speech Volume (Linked to Gain)");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(format!("{effective_pct}%"))
+                            .monospace()
+                            .small(),
+                    );
+                });
+                label_resp
+            })
+            .inner;
         ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(160.0);
         ui.add(
             egui::Slider::new(&mut ctrl.speech_volume, 0.0..=1.0)
                 .show_value(false)
                 .step_by(0.05),
-        );
+        )
+        .labelled_by(label_resp.id);
     });
 }
 
 fn render_speech_rate_row(ui: &mut egui::Ui, ctrl: &mut speech::SpeechController) {
-    ui.horizontal(|ui| {
-        ui.label("Speech Rate");
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                egui::RichText::new(format!("{:.1}x", ctrl.clamped_rate()))
-                    .monospace()
-                    .small(),
-            );
-        });
-    });
+    let label_resp = ui
+        .horizontal(|ui| {
+            let label_resp = ui.label("Speech Rate");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    egui::RichText::new(format!("{:.1}x", ctrl.clamped_rate()))
+                        .monospace()
+                        .small(),
+                );
+            });
+            label_resp
+        })
+        .inner;
     ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(160.0);
     ui.add(
         egui::Slider::new(
@@ -297,7 +308,8 @@ fn render_speech_rate_row(ui: &mut egui::Ui, ctrl: &mut speech::SpeechController
         )
         .show_value(false)
         .step_by(0.1),
-    );
+    )
+    .labelled_by(label_resp.id);
 }
 
 fn render_ducking_toggle_row(
@@ -306,10 +318,11 @@ fn render_ducking_toggle_row(
     ctrl: &mut speech::SpeechController,
 ) {
     ui.horizontal(|ui| {
-        ui.label("Duck Speech During Live Alerts");
+        let label_resp = ui.label("Duck Speech During Live Alerts");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let resp = ui
                 .checkbox(&mut ctrl.duck_during_live_alerts, "")
+                .labelled_by(label_resp.id)
                 .accessible_hover_text("Pause widget speech while polite or assertive alerts play");
             if resp.changed() {
                 let msg = if ctrl.duck_during_live_alerts {
