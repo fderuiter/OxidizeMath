@@ -15,6 +15,7 @@ use std::rc::Rc;
 pub(crate) struct TextAgent {
     input: HtmlInputElement,
     prev_ime: Cell<Option<egui::output::IMEOutput>>,
+    prev_zoom: Cell<f64>,
     listeners: Vec<ListenerHandle>,
 }
 
@@ -35,12 +36,12 @@ impl TextAgent {
         input.set_attribute("aria-hidden", "true")?;
         input.set_tab_index(-1);
         style_hidden_input(&input)?;
-        mount_input(&doc, &root_node, &input)?;
-
         let listeners = bind_ime_listeners(&input, core)?;
+        mount_input(&doc, &root_node, &input)?;
         Ok(Self {
             input,
             prev_ime: Cell::new(None),
+            prev_zoom: Cell::new(1.0),
             listeners,
         })
     }
@@ -63,19 +64,24 @@ impl TextAgent {
         &self,
         ime: Option<egui::output::IMEOutput>,
         canvas: &web_sys::HtmlCanvasElement,
+        zoom_factor: f32,
     ) {
         if is_shadow_text_control_focused(canvas) {
             self.prev_ime.set(None);
             return;
         }
-        if self.prev_ime.get() == ime {
+        let zoom = sanitize_zoom_factor(zoom_factor);
+        if self.prev_ime.get() == ime
+            && (ime.is_none() || self.prev_zoom.get().to_bits() == zoom.to_bits())
+        {
             return;
         }
         self.prev_ime.set(ime);
+        self.prev_zoom.set(zoom);
         if let Some(ime_out) = ime {
             let rect = canvas.get_bounding_client_rect();
-            let x = rect.left() + f64::from(ime_out.cursor_rect.min.x);
-            let y = rect.top() + f64::from(ime_out.cursor_rect.max.y);
+            let x = rect.left() + f64::from(ime_out.cursor_rect.min.x) * zoom;
+            let y = rect.top() + f64::from(ime_out.cursor_rect.max.y) * zoom;
             let style = self.input.style();
             let _ = style.set_property("left", &format!("{x}px"));
             let _ = style.set_property("top", &format!("{y}px"));
@@ -86,12 +92,25 @@ impl TextAgent {
         }
     }
 
-    /// Unsubscribes all listeners and removes the hidden `<input>` from the DOM.
+    /// Unsubscribes all listeners and removes the hidden `<input>` from the DOM (idempotent).
     pub(crate) fn destroy(&mut self) {
-        for handle in self.listeners.drain(..) {
-            handle.unsubscribe();
-        }
+        self.listeners.clear();
+        self.prev_ime.set(None);
         self.input.remove();
+    }
+}
+
+impl Drop for TextAgent {
+    fn drop(&mut self) {
+        self.destroy();
+    }
+}
+
+fn sanitize_zoom_factor(zoom_factor: f32) -> f64 {
+    if zoom_factor.is_finite() && zoom_factor > 0.0 {
+        f64::from(zoom_factor)
+    } else {
+        1.0
     }
 }
 

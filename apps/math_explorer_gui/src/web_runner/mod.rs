@@ -18,6 +18,8 @@ mod input;
 mod painter;
 #[cfg(all(test, target_arch = "wasm32"))]
 mod pointer_clipboard_wasm_tests;
+#[cfg(all(test, target_arch = "wasm32"))]
+mod rollback_ime_zoom_wasm_tests;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -187,11 +189,12 @@ impl RunnerCore {
     }
 
     fn handle_platform_output(&mut self, output: egui::PlatformOutput) {
+        let zoom_factor = self.egui_ctx.zoom_factor();
         if let Some(update) = output.accesskit_update {
-            self.a11y_dom
-                .apply_update(update, self.egui_ctx.zoom_factor());
+            self.a11y_dom.apply_update(update, zoom_factor);
         }
-        self.text_agent.update_ime(output.ime, &self.canvas);
+        self.text_agent
+            .update_ime(output.ime, &self.canvas, zoom_factor);
         apply_cursor_icon(&self.canvas, output.cursor_icon);
         for cmd in output.commands {
             match cmd {
@@ -266,8 +269,6 @@ impl WebRunner {
         )?;
         a11y_dom.set_shadow_focus_engaged(false);
 
-        install_repaint_hook(&self.core, &egui_ctx);
-
         let core_weak = Rc::downgrade(&self.core);
         let core_instance = RunnerCore {
             egui_ctx,
@@ -287,11 +288,12 @@ impl WebRunner {
             raf_closure: make_raf_closure(core_weak.clone()),
             timeout_closure: make_timeout_closure(core_weak),
         };
-        *self.core.borrow_mut() = Some(core_instance);
-
         let resize_handle = events::install_resize_observer(&canvas, &self.core)?;
-        *self.resize.borrow_mut() = Some(resize_handle);
         let dom_handles = events::install_dom_listeners(&window, &canvas, &self.core)?;
+
+        install_repaint_hook(&self.core, &core_instance.egui_ctx);
+        *self.core.borrow_mut() = Some(core_instance);
+        *self.resize.borrow_mut() = Some(resize_handle);
         *self.listeners.borrow_mut() = dom_handles;
 
         if let Some(runner) = self.core.borrow_mut().as_mut() {
