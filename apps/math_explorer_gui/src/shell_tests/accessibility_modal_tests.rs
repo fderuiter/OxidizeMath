@@ -4,6 +4,8 @@ use eframe::egui;
 
 use super::{escape_key_events, raw_frame_input};
 
+mod popover_reflow_tests;
+
 fn run_modal_escape_frame(
     ctx: &egui::Context,
     is_open: &mut bool,
@@ -372,25 +374,26 @@ fn test_accessibility_popover_dialog_semantics_close_button_and_focus_restore() 
 
     let (close_node_id, _) = find_ak_button_node(&out, "Close");
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
+    assert_eq!(
+        ak.focus, close_node_id,
+        "Popover must focus Close after sizing pass"
+    );
+    assert_ne!(ctx.memory(|m| m.focused()), Some(trigger_id));
     let (_, close_node) = ak
         .nodes
         .iter()
         .find(|(id, _)| *id == close_node_id)
-        .expect("Close button node");
-    assert!(
-        close_node.supports_action(egui::accesskit::Action::Focus),
-        "Popover Close button must be keyboard-focusable"
+        .unwrap();
+    assert!(close_node.supports_action(egui::accesskit::Action::Focus));
+    ctx.memory_mut(|m| m.request_focus(trigger_id));
+    let _ = run(Vec::new(), &mut popover_open, &mut trigger_id);
+    assert_eq!(
+        ctx.memory(|m| m.focused()),
+        Some(trigger_id),
+        "Later frames keep user focus"
     );
 
-    let click_ev = vec![egui::Event::AccessKitActionRequest(
-        egui::accesskit::ActionRequest {
-            action: egui::accesskit::Action::Click,
-            target_tree: eframe::egui::accesskit::TreeId::ROOT,
-            target_node: close_node_id,
-            data: None,
-        },
-    )];
-    let _ = run(click_ev, &mut popover_open, &mut trigger_id);
+    let _ = run(ak_click(close_node_id), &mut popover_open, &mut trigger_id);
     assert!(!popover_open, "Clicking Close button must dismiss popover");
     assert_eq!(
         ctx.memory(|m| m.focused()),
@@ -435,4 +438,15 @@ fn test_theory_portal_respects_active_modal_and_closes_after_modal_dismissal() {
         !fw.show_theory_portal,
         "Second Escape must close Theory portal cleanly after modal closed on prior pass"
     );
+}
+
+fn ak_click(target_node: egui::accesskit::NodeId) -> Vec<egui::Event> {
+    vec![egui::Event::AccessKitActionRequest(
+        egui::accesskit::ActionRequest {
+            action: egui::accesskit::Action::Click,
+            target_tree: egui::accesskit::TreeId::ROOT,
+            target_node,
+            data: None,
+        },
+    )]
 }
