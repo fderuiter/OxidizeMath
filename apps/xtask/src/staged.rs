@@ -34,6 +34,7 @@ pub(crate) struct StagedLintPlan {
     pub rustfmt_by_edition: BTreeMap<String, Vec<String>>,
     pub ruff_files: Vec<String>,
     pub shellcheck_files: Vec<String>,
+    pub biome_files: Vec<String>,
     pub run_workflows: bool,
     pub scan_all_markdown: bool,
     pub markdown_files: Vec<PathBuf>,
@@ -249,7 +250,7 @@ pub(crate) fn build_staged_plan_with_config_scope(
     config_scoped_packages: &BTreeSet<String>,
 ) -> StagedLintPlan {
     let rustfmt_by_edition = collect_rustfmt_by_edition(existing_staged, crates);
-    let (ruff_files, shellcheck_files) = collect_staged_script_targets(existing_staged);
+    let script_targets = collect_staged_script_targets(existing_staged);
     let markdown_files: Vec<PathBuf> = existing_staged
         .iter()
         .filter(|p| p.ends_with(".md"))
@@ -264,8 +265,9 @@ pub(crate) fn build_staged_plan_with_config_scope(
         return StagedLintPlan {
             full_workspace: true,
             rustfmt_by_edition,
-            ruff_files,
-            shellcheck_files,
+            ruff_files: script_targets.ruff_files,
+            shellcheck_files: script_targets.shellcheck_files,
+            biome_files: script_targets.biome_files,
             run_workflows: true,
             scan_all_markdown: true,
             markdown_files,
@@ -293,8 +295,9 @@ pub(crate) fn build_staged_plan_with_config_scope(
     StagedLintPlan {
         full_workspace: false,
         rustfmt_by_edition,
-        ruff_files,
-        shellcheck_files,
+        ruff_files: script_targets.ruff_files,
+        shellcheck_files: script_targets.shellcheck_files,
+        biome_files: script_targets.biome_files,
         run_workflows: all_staged.iter().any(|p| p.starts_with(".github/")),
         scan_all_markdown: has_deleted_or_renamed
             || all_staged.iter().any(|p| p == "papers/references.bib"),
@@ -432,7 +435,12 @@ pub fn lint_staged() {
         &snapshot_dir,
         &cargo_envs,
     );
-    run_staged_script_gates(&plan.ruff_files, &plan.shellcheck_files, &snapshot_dir);
+    run_staged_script_gates(
+        &plan.ruff_files,
+        &plan.shellcheck_files,
+        &plan.biome_files,
+        &snapshot_dir,
+    );
 
     println!("\n--- Staged Static & Single-Pass AST Checks ---");
     run_verification_in_dir_with_env("batch-staged", &[], &snapshot_dir, &target_dir, &verif_envs);
@@ -446,6 +454,7 @@ pub fn lint_staged() {
             &target_dir,
             &verif_envs,
         );
+        crate::external_lints::run_workflows_external_in_dir(&snapshot_dir);
     }
 
     run_staged_markdown_and_clippy_gates(&plan, &snapshot_dir, &cargo_envs);

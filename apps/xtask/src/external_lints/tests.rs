@@ -61,3 +61,93 @@ fn test_cargo_machete_probe_succeeds_under_cargo_env() {
             .expect("ensure_cargo_machete_available must succeed even when CARGO_PKG_NAME is set");
     }
 }
+
+#[test]
+fn test_external_lint_install_hints_pin_ci_versions_and_cross_platform_guidance() {
+    assert!(BIOME_INSTALL_HINT.contains("2.6.11"));
+    assert!(BIOME_INSTALL_HINT.contains("brew install biome"));
+    assert!(ACTIONLINT_INSTALL_HINT.contains("1.7.12"));
+    assert!(ACTIONLINT_INSTALL_HINT.contains("brew install actionlint"));
+    assert!(ZIZMOR_INSTALL_HINT.contains("1.33.1"));
+    assert!(ZIZMOR_INSTALL_HINT.contains("brew install zizmor"));
+}
+
+#[test]
+fn test_is_ci_biome_js_target_matches_ci_scope_only() {
+    for matching in [
+        "apps/math_explorer_gui/bootstrap.js",
+        "apps/math_explorer_gui/sw.js",
+        "docs/papers/paper-embed.js",
+        "scripts/test_web_shell_contract.mjs",
+        "scripts/test_web_shell_sw_contract.mjs",
+    ] {
+        assert!(
+            is_ci_biome_js_target(matching),
+            "expected CI Biome target: {matching}"
+        );
+    }
+    for excluded in [
+        "apps/math_explorer_gui/dist/bootstrap.js",
+        "apps/math_explorer_gui/src/main.rs",
+        "target/wasm-sdk-pkg/oxidize_wasm.js",
+        "scripts/other.js",
+        "docs/other.js",
+    ] {
+        assert!(
+            !is_ci_biome_js_target(excluded),
+            "expected non-Biome path to be excluded: {excluded}"
+        );
+    }
+}
+
+#[test]
+fn test_external_lint_command_planning_and_ci_script_parity() {
+    let files = vec![
+        "apps/math_explorer_gui/sw.js".to_string(),
+        "scripts/test_web_shell_contract.mjs".to_string(),
+    ];
+    assert_eq!(
+        biome_lint_args(&files),
+        vec![
+            "lint",
+            "--error-on-warnings",
+            "apps/math_explorer_gui/sw.js",
+            "scripts/test_web_shell_contract.mjs",
+        ]
+    );
+    assert_eq!(js_lint_script_args(), ["scripts/ci/lint_js.sh"]);
+    assert_eq!(
+        workflows_external_script_args(),
+        ["scripts/ci/lint_workflows_external.sh"]
+    );
+    assert_eq!(
+        wasm_sdk_js_script_args(),
+        ["scripts/ci/lint_wasm_sdk_js.sh"]
+    );
+
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for script in [
+        js_lint_script_args()[0],
+        workflows_external_script_args()[0],
+        wasm_sdk_js_script_args()[0],
+    ] {
+        assert!(
+            ws_root.join(script).is_file(),
+            "Expected CI lint script to exist: {script}"
+        );
+    }
+}
+
+#[test]
+fn test_ensure_tool_available_fails_closed_with_install_hint() {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let err = ensure_tool_available(
+        &ws_root,
+        "oxidizemath_nonexistent_linter_binary_test",
+        &["--version"],
+        BIOME_INSTALL_HINT,
+    )
+    .expect_err("missing tool must fail closed");
+    assert!(err.contains("oxidizemath_nonexistent_linter_binary_test"));
+    assert!(err.contains(BIOME_INSTALL_HINT));
+}

@@ -69,10 +69,52 @@ fn test_push_plan_rustdoc_args_escalates_on_root_config_edits() {
         let plan = build_push_plan(&changed, &crates);
 
         assert!(plan.full_workspace, "{root_cfg} must escalate");
+        assert!(plan.run_js_lint, "{root_cfg} must enable JS lint");
+        assert!(
+            plan.run_workflows_external,
+            "{root_cfg} must enable external workflow lint"
+        );
         assert_eq!(
             plan.rustdoc_args.as_deref(),
             Some(expected.as_slice()),
             "{root_cfg} must escalate rustdoc_args to CARGO_DOC_ARGS"
         );
     }
+}
+
+#[test]
+fn test_push_plan_triggers_js_and_external_workflow_lints_for_matching_paths() {
+    let crates = sample_crates();
+
+    for js_path in [
+        "apps/math_explorer_gui/sw.js",
+        "docs/papers/paper-embed.js",
+        "scripts/test_web_shell_contract.mjs",
+        "biome.json",
+        "scripts/ci/lint_js.sh",
+    ] {
+        let plan = build_push_plan(&[js_path.to_string()], &crates);
+        assert!(plan.run_js_lint, "{js_path} must trigger run_js_lint");
+        assert!(
+            !plan.run_workflows_external,
+            "{js_path} must not trigger run_workflows_external"
+        );
+    }
+
+    for wf_path in [
+        ".github/workflows/ci-preflight.yml",
+        ".github/actions/ci-binary-cache/action.yml",
+        "scripts/ci/lint_workflows_external.sh",
+    ] {
+        let plan = build_push_plan(&[wf_path.to_string()], &crates);
+        assert!(
+            plan.run_workflows_external,
+            "{wf_path} must trigger run_workflows_external"
+        );
+        assert!(!plan.run_js_lint, "{wf_path} must not trigger run_js_lint");
+    }
+
+    let rust_only = build_push_plan(&["apps/xtask/src/main.rs".to_string()], &crates);
+    assert!(!rust_only.run_js_lint);
+    assert!(!rust_only.run_workflows_external);
 }
