@@ -228,3 +228,65 @@ fn test_try_fitness_and_try_simulate_flat_with_strategy_validation() {
     assert_eq!(times.len(), 11);
     assert_eq!(states.len(), 22);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_edge_sizes_signed_non_uniform_parity_and_zero_alloc() {
+    for n in [1, 2, 3, 4, 5, 10, 64] {
+        let mut data = Vec::with_capacity(n * n);
+        for i in 0..n {
+            for j in 0..n {
+                let sign = if (i + j) % 2 == 0 { 1.0 } else { -1.0 };
+                let scale = 1.0 + ((i * 7 + j * 3) % 5) as f64;
+                data.push(sign * scale * (i as f64 * 1.37 - j as f64 * 0.91).sin());
+            }
+        }
+        let matrix = DMatrix::from_row_slice(n, n, &data);
+        let payoff = MatrixPayoff::new(matrix.clone()).unwrap();
+        let x = DVector::from_vec(
+            (0..n)
+                .map(|i| {
+                    let sign = if i % 3 == 0 { -1.0 } else { 1.0 };
+                    sign * (0.125 + ((i * 5 + 1) % 7) as f64 * 0.37)
+                })
+                .collect(),
+        );
+        let mut actual_fit = DVector::from_element(n, f64::NAN);
+        let mut expected_fit = DVector::from_element(n, f64::NAN);
+
+        let (_, _) = VerifiedEngine::run_verified(|| {
+            payoff.fitness(&x, &mut actual_fit);
+        });
+        matrix.mul_to(&x, &mut expected_fit);
+        for (a, e) in actual_fit.as_slice().iter().zip(expected_fit.as_slice()) {
+            assert_eq!(a.to_bits(), e.to_bits(), "bit-exact mismatch at n={n}");
+        }
+
+        let mut try_fit = DVector::from_element(n, f64::NAN);
+        payoff.try_fitness(&x, &mut try_fit).unwrap();
+        assert_eq!(try_fit.as_slice(), expected_fit.as_slice());
+
+        let system = ReplicatorDynamics::new(matrix).unwrap();
+        let expected_deriv = system.derivative(&x);
+        let mut actual_deriv = DVector::from_element(n, f64::NAN);
+        let (_, _) = VerifiedEngine::run_verified(|| {
+            system.derivative_in_place(&x, &mut actual_deriv);
+        });
+        assert_eq!(actual_deriv.as_slice(), expected_deriv.as_slice());
+
+        let ref_avg: f64 = x
+            .as_slice()
+            .iter()
+            .zip(expected_fit.as_slice())
+            .map(|(&xi, &fi)| xi * fi)
+            .sum();
+        for (i, (&xi, &fi)) in x.as_slice().iter().zip(expected_fit.as_slice()).enumerate() {
+            let ref_d = xi * (fi - ref_avg);
+            assert!(
+                (actual_deriv[i] - ref_d).abs() < math_commons::registry::TOLERANCE_STANDARD,
+                "derivative mismatch at n={n}, i={i}: actual={}, ref={ref_d}",
+                actual_deriv[i]
+            );
+        }
+    }
+}

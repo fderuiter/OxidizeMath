@@ -77,25 +77,67 @@ impl MatrixPayoff {
         Ok(())
     }
 
+    #[inline]
     #[verified_engine::verified]
     fn eval_fitness_checked(&self, n: usize, x: &DVector<f64>, out: &mut DVector<f64>) {
         if n == 0 {
             return;
         }
         if n <= SMALL_MATRIX_THRESHOLD {
-            let x_slice = x.as_slice();
-            let out_slice = out.as_mut_slice();
-            let rows = self.payoff_matrix.as_slice();
-            for (out_i, row) in out_slice.iter_mut().zip(rows.chunks_exact(n)) {
-                let mut acc = 0.0;
-                for (&a_ij, &x_j) in row.iter().zip(x_slice.iter()) {
-                    acc += a_ij * x_j;
-                }
-                *out_i = acc;
-            }
+            matvec_small_4row(
+                self.payoff_matrix.as_slice(),
+                x.as_slice(),
+                out.as_mut_slice(),
+            );
         } else {
             self.payoff_matrix.mul_to(x, out);
         }
+    }
+}
+
+#[inline]
+#[verified_engine::verified]
+fn matvec_small_4row(rows: &[f64], x: &[f64], out: &mut [f64]) {
+    let n = x.len();
+    let x = &x[..n];
+    let mut rem_rows = &rows[..n * n];
+    let mut rem_out = &mut out[..n];
+
+    while rem_out.len() >= 4 {
+        let (r0, rest) = rem_rows.split_at(n);
+        let (r1, rest) = rest.split_at(n);
+        let (r2, rest) = rest.split_at(n);
+        let (r3, rest) = rest.split_at(n);
+        rem_rows = rest;
+
+        let mut acc0 = 0.0;
+        let mut acc1 = 0.0;
+        let mut acc2 = 0.0;
+        let mut acc3 = 0.0;
+        for j in 0..n {
+            let xj = x[j];
+            acc0 += r0[j] * xj;
+            acc1 += r1[j] * xj;
+            acc2 += r2[j] * xj;
+            acc3 += r3[j] * xj;
+        }
+
+        let (out4, rest_out) = rem_out.split_at_mut(4);
+        out4[0] = acc0;
+        out4[1] = acc1;
+        out4[2] = acc2;
+        out4[3] = acc3;
+        rem_out = rest_out;
+    }
+
+    for out_i in rem_out {
+        let (r0, rest) = rem_rows.split_at(n);
+        rem_rows = rest;
+        let mut acc = 0.0;
+        for j in 0..n {
+            acc += r0[j] * x[j];
+        }
+        *out_i = acc;
     }
 }
 
