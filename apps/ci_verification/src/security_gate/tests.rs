@@ -245,6 +245,61 @@ pub(crate) unsafe fn validate_const_slice() {}
     );
 }
 
+#[test]
+fn test_ffi_boundary_gate_rejects_infallible_arena_constructors_in_ffi_and_py() {
+    let temp = TempTestDir::new("ffi_boundary_gate_arena_constructors");
+    let ffi_src = temp.join("crates/04_bindings/oxidize_ffi/src");
+    let py_src = temp.join("crates/04_bindings/oxidize_py/src");
+    fs::create_dir_all(&ffi_src).unwrap();
+    fs::create_dir_all(&py_src).unwrap();
+
+    fs::write(
+        ffi_src.join("bad_arena.rs"),
+        "pub fn f() { let _ = OwnedByteArena::with_capacity(64); }\n",
+    )
+    .unwrap();
+    fs::write(
+        py_src.join("bad_arena.rs"),
+        "pub fn g() { let _ = OwnedByteArena::from_layout(&layout); }\n",
+    )
+    .unwrap();
+    let errs = ffi_boundary::check_ffi_boundary_invariants(&temp).unwrap_err();
+    assert!(
+        errs.iter()
+            .any(|e| e.contains("OwnedByteArena::with_capacity(") && e.contains("oxidize_ffi")),
+        "expected FFI with_capacity violation, got: {errs:?}"
+    );
+    assert!(
+        errs.iter()
+            .any(|e| e.contains("OwnedByteArena::from_layout(") && e.contains("oxidize_py")),
+        "expected Py from_layout violation, got: {errs:?}"
+    );
+
+    fs::write(
+        ffi_src.join("bad_arena.rs"),
+        "pub fn f() { let _ = OwnedByteArena::from_layout(&layout); }\n",
+    )
+    .unwrap();
+    fs::write(
+        py_src.join("bad_arena.rs"),
+        "pub fn g() { let _ = OwnedByteArena::with_capacity(64); }\n",
+    )
+    .unwrap();
+    let errs_swapped = ffi_boundary::check_ffi_boundary_invariants(&temp).unwrap_err();
+    assert!(
+        errs_swapped
+            .iter()
+            .any(|e| e.contains("OwnedByteArena::from_layout(") && e.contains("oxidize_ffi")),
+        "expected FFI from_layout violation, got: {errs_swapped:?}"
+    );
+    assert!(
+        errs_swapped
+            .iter()
+            .any(|e| e.contains("OwnedByteArena::with_capacity(") && e.contains("oxidize_py")),
+        "expected Py with_capacity violation, got: {errs_swapped:?}"
+    );
+}
+
 #[cfg(all(not(target_arch = "wasm32"), not(feature = "advisories")))]
 #[test]
 fn test_static_only_check_security_fails_closed_without_skip_network() {
