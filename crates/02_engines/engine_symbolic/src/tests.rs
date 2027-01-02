@@ -378,3 +378,49 @@ fn test_wengert_tape_scalar_and_attention_operators() {
             .all(|g| g.is_finite())
     );
 }
+
+#[test]
+fn test_yun_square_free_bounds_and_finiteness_guards() {
+    let mut raw = [0_u8; 32_768];
+    let mut arena = ByteArena::new(&mut raw);
+    let mut pool = [0.0_f64; 16];
+    let mut factors = [SquareFreeFactor {
+        offset: 0,
+        len: 0,
+        multiplicity: 0,
+    }; 6];
+
+    // Perturbed cubic near multiple root terminates with DepthLimitExceeded { limit: 3 }
+    let perturbed = [-0.03125_f64 + 3e-8, 0.3125, -1.0, 1.0];
+    let err =
+        yun_square_free_into(&perturbed, &mut pool, &mut factors, 1e-6, &mut arena).unwrap_err();
+    assert_eq!(err, SymbolicError::DepthLimitExceeded { limit: 3 });
+
+    // Exact pure-power (x - 2)^4 = x^4 - 8x^3 + 24x^2 - 32x + 16 exits cleanly at mult == 4
+    arena.reset();
+    let pure_power = [16.0_f64, -32.0, 24.0, -8.0, 1.0];
+    let (lead, nfac) =
+        yun_square_free_into(&pure_power, &mut pool, &mut factors, 1e-9, &mut arena).unwrap();
+    assert!((lead - 1.0).abs() < 1e-12);
+    assert_eq!(nfac, 1);
+    assert_eq!(factors[0].multiplicity, 4);
+    assert_eq!(factors[0].len, 2);
+    assert!((pool[factors[0].offset] - (-2.0)).abs() < 1e-8);
+    assert!((pool[factors[0].offset + 1] - 1.0).abs() < 1e-8);
+
+    // Non-finite coefficients (NaN and +/-inf) are rejected immediately
+    for bad in [
+        [f64::NAN, 1.0, 0.0, 0.0],
+        [1.0, -2.0, f64::INFINITY, 1.0],
+        [1.0, f64::NEG_INFINITY, 1.0, 0.0],
+    ] {
+        arena.reset();
+        let res = yun_square_free_into(&bad, &mut pool, &mut factors, 1e-9, &mut arena);
+        assert_eq!(res, Err(SymbolicError::NonFiniteValue));
+    }
+    arena.reset();
+    assert_eq!(
+        yun_square_free_into(&[f64::NAN], &mut pool, &mut factors, 1e-9, &mut arena),
+        Err(SymbolicError::NonFiniteValue)
+    );
+}

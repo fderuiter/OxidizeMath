@@ -60,6 +60,7 @@ pub fn yun_square_free_into<T: RealField, W: SolverWorkspace + ?Sized>(
     if eff == 0 {
         return Ok((T::ZERO, 0));
     }
+    ensure_finite(&coeffs[..eff])?;
     let lead = coeffs[eff - 1];
     if eff == 1 {
         return Ok((lead, 0));
@@ -105,6 +106,7 @@ pub fn yun_square_free_into<T: RealField, W: SolverWorkspace + ?Sized>(
         tmp_r,
         shift,
         tol,
+        nf - 1,
         &mut sub_ws,
         coeff_pool,
         factors_out,
@@ -124,12 +126,18 @@ fn yun_extract_factors<T: RealField>(
     tmp_r: &mut [T],
     shift: i32,
     tol: T,
+    max_mult: usize,
     sub_ws: &mut math_memory::ByteArena<'_>,
     coeff_pool: &mut [T],
     factors_out: &mut [SquareFreeFactor],
 ) -> Result<usize, SymbolicError> {
     let (mut pool_pos, mut fac_count, mut mult) = (0usize, 0usize, 1usize);
     while nz > 0 && nw > 1 {
+        if mult >= max_mult {
+            return Err(SymbolicError::DepthLimitExceeded { limit: max_mult });
+        }
+        ensure_finite(&w[..nw])?;
+        ensure_finite(&z[..nz])?;
         let ng = poly_gcd_into(&w[..nw], &z[..nz], g, tol, sub_ws)?;
         if ng > 1 {
             (pool_pos, fac_count) = push_unscaled_factor(
@@ -237,4 +245,13 @@ fn push_factor<T: RealField>(
         multiplicity,
     };
     Ok((end, fac_count + 1))
+}
+
+#[inline]
+fn ensure_finite<T: RealField>(coeffs: &[T]) -> Result<(), SymbolicError> {
+    if coeffs.iter().all(T::is_finite) {
+        Ok(())
+    } else {
+        Err(SymbolicError::NonFiniteValue)
+    }
 }

@@ -352,3 +352,58 @@ fn dag_power_cancellation_guards_undefined_real_powers() {
     assert_eq!(ratio_int, neg_base);
     assert!((dag.eval(ratio_int, &[1.0]).unwrap() + 2.0).abs() < 1e-12);
 }
+
+#[test]
+fn yun_square_free_perturbed_multiple_root_and_non_finite_regression() {
+    let mut arena = OwnedByteArena::try_with_capacity(yun_workspace_bytes::<f64>(16)).unwrap();
+    let mut coeff_pool = [0.0_f64; 32];
+    let mut out = [SquareFreeFactor {
+        offset: 0,
+        len: 0,
+        multiplicity: 0,
+    }; 8];
+
+    let perturbed_cubic = [-0.03125_f64 + 3e-8, 0.3125, -1.0, 1.0];
+    assert_eq!(
+        yun_square_free_into(
+            &perturbed_cubic,
+            &mut coeff_pool,
+            &mut out,
+            1e-6,
+            &mut arena
+        ),
+        Err(SymbolicError::DepthLimitExceeded { limit: 3 })
+    );
+
+    // Exact pure power 3 * (x - 2)^4 preserves full multiplicity without tripping the bound
+    let scaled_fourth = [48.0_f64, -96.0, 72.0, -24.0, 3.0];
+    let (lead, count) =
+        yun_square_free_into(&scaled_fourth, &mut coeff_pool, &mut out, 1e-10, &mut arena).unwrap();
+    assert!((lead - 3.0).abs() < 1e-12);
+    assert_eq!(count, 1);
+    assert_eq!(out[0].multiplicity, 4);
+    assert_eq!(out[0].len, 2);
+    let fac = &coeff_pool[out[0].offset..out[0].offset + out[0].len];
+    assert!((fac[0] + 2.0).abs() < 1e-8 && (fac[1] - 1.0).abs() < 1e-8);
+
+    assert_eq!(
+        yun_square_free_into(
+            &[1.0_f64, f64::NAN, 1.0],
+            &mut coeff_pool,
+            &mut out,
+            1e-10,
+            &mut arena,
+        ),
+        Err(SymbolicError::NonFiniteValue)
+    );
+    assert_eq!(
+        yun_square_free_into(
+            &[1.0_f64, -2.0, f64::INFINITY],
+            &mut coeff_pool,
+            &mut out,
+            1e-10,
+            &mut arena,
+        ),
+        Err(SymbolicError::NonFiniteValue)
+    );
+}
