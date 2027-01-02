@@ -25,7 +25,7 @@ security_required = true
 default = []
 alloc = ["math_scalars/alloc"]
 serde = ["dep:serde", "math_diagnostics/serde", "math_scalars/serde"]
-std = ["alloc", "math_diagnostics/std", "math_scalars/std", "serde?/std"]
+std = ["alloc", "math_diagnostics/std", "math_scalars/std", "rand_chacha/std", "serde?/std"]
 
 [dependencies]
 math_diagnostics = { version = "0.1.0", path = "../math_diagnostics", default-features = false }

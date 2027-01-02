@@ -454,3 +454,42 @@ fn parallel_graph_auditing_matches_sequential_fingerprints_and_batches() {
         );
     }
 }
+
+#[test]
+fn math_rng_std_forwards_rand_chacha_and_ppv_lite86_without_leaking() {
+    let ws_root = workspace_root();
+    let check = |pkg: &str, args: &[&str], checks: &[(&str, bool)]| {
+        let out = run_cargo_tree(&ws_root, pkg, "normal", args).expect("cargo tree");
+        let fp = parse_feature_fingerprint(&out);
+        for &(dep, expect_std) in checks {
+            let prefix = format!("{dep} ");
+            let hits: Vec<_> = fp.iter().filter(|(k, _)| k.starts_with(&prefix)).collect();
+            assert!(!hits.is_empty(), "{pkg} {args:?}: missing `{dep}`");
+            let has_std = hits.iter().any(|(_, f)| f.contains("std"));
+            assert_eq!(has_std, expect_std, "{pkg} {args:?}: `{dep}/std` mismatch");
+        }
+    };
+
+    check(
+        "math_rng",
+        &["--no-default-features", "--features", "std"],
+        &[("rand_chacha", true), ("ppv-lite86", true)],
+    );
+    for args in [
+        &["--no-default-features"][..],
+        &["--no-default-features", "--features", "alloc"][..],
+        &["--no-default-features", "--features", "serde"][..],
+        &["--no-default-features", "--features", "alloc,serde"][..],
+    ] {
+        check(
+            "math_rng",
+            args,
+            &[("rand_chacha", false), ("ppv-lite86", false)],
+        );
+    }
+    check(
+        "oxidize_wasm",
+        &[],
+        &[("math_rng", false), ("rand_chacha", false)],
+    );
+}
