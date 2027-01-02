@@ -4,7 +4,7 @@ use pure_math::pure_math::analysis::pde::{
     greens::GreenFunctionSolver1D, heat::HeatEquation1D, laplace::LaplaceEquation2D,
     wave::WaveEquation1D,
 };
-use pure_math::pure_math::special_functions::{bessel, legendre, polynomials};
+use pure_math::pure_math::special_functions::{bessel, gamma_beta, legendre, polynomials};
 
 #[test]
 #[verified_engine::verified]
@@ -288,4 +288,122 @@ fn test_bessel_large_argument_asymptotic_accuracy() {
         40.0_f64.sin() / 40.0,
         epsilon = 1e-13
     );
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_spherical_harmonics_low_degree_and_poles() {
+    let x = 0.4_f64;
+    let phi = 0.7_f64;
+    let s = (1.0 - x * x).sqrt();
+    let pi = std::f64::consts::PI;
+
+    assert_abs_diff_eq!(
+        legendre::real_spherical_harmonic(1, 0, x, phi),
+        (3.0 / (4.0 * pi)).sqrt() * x,
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        legendre::real_spherical_harmonic(1, 1, x, phi),
+        (3.0 / (4.0 * pi)).sqrt() * s * phi.cos(),
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        legendre::real_spherical_harmonic(1, -1, x, phi),
+        (3.0 / (4.0 * pi)).sqrt() * s * phi.sin(),
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        legendre::real_spherical_harmonic(2, 0, x, phi),
+        (5.0 / (16.0 * pi)).sqrt() * (3.0 * x * x - 1.0),
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        legendre::real_spherical_harmonic(2, 1, x, phi),
+        (15.0 / (4.0 * pi)).sqrt() * x * s * phi.cos(),
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        legendre::real_spherical_harmonic(2, -2, x, phi),
+        (15.0 / (16.0 * pi)).sqrt() * (1.0 - x * x) * (2.0 * phi).sin(),
+        epsilon = 1e-12
+    );
+    assert_abs_diff_eq!(
+        legendre::legendre_p_associated(2, -2, x),
+        (1.0 / 24.0) * legendre::legendre_p_associated(2, 2, x),
+        epsilon = 1e-12
+    );
+
+    // Poles (|x| == 1) with m != 0 and invalid/non-finite inputs must return 0.0, never NaN.
+    for &l in &[1_u64, 2, 89, 151, 300] {
+        let m = l as i64;
+        assert_eq!(legendre::legendre_p_associated(l, -m, 1.0), 0.0);
+        assert_eq!(legendre::legendre_p_associated(l, -m, -1.0), 0.0);
+        assert_eq!(legendre::real_spherical_harmonic(l, m, 1.0, phi), 0.0);
+        assert_eq!(legendre::real_spherical_harmonic(l, -m, -1.0, phi), 0.0);
+    }
+    assert_eq!(legendre::legendre_p_associated(2, -3, 0.4), 0.0);
+    assert_eq!(legendre::legendre_p_associated(2, -1, f64::NAN), 0.0);
+    assert_eq!(legendre::real_spherical_harmonic(2, 3, 0.4, 0.1), 0.0);
+    assert_eq!(
+        legendre::real_spherical_harmonic(2, 1, f64::INFINITY, 0.1),
+        0.0
+    );
+    assert_eq!(legendre::real_spherical_harmonic(2, 1, 0.4, f64::NAN), 0.0);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_spherical_harmonics_and_negative_legendre_high_degree() {
+    let pi = std::f64::consts::PI;
+
+    for &l in &[89_u64, 90, 151, 300] {
+        let l_f = l as f64;
+        let m = l as i64;
+
+        // Closed form at equator: Y_{l,l}(0, 0) = sqrt((2l+1)/(2pi)) * sqrt((2l)!) / (2^l * l!)
+        let expected_y = (0.5 * ((2.0 * l_f + 1.0) / (2.0 * pi)).ln()
+            + 0.5 * gamma_beta::ln_gamma(2.0 * l_f + 1.0)
+            - l_f * std::f64::consts::LN_2
+            - gamma_beta::ln_gamma(l_f + 1.0))
+        .exp();
+        let y_pos = legendre::real_spherical_harmonic(l, m, 0.0, 0.0);
+        assert!(y_pos.is_finite() && y_pos > 0.0);
+        assert!((y_pos - expected_y).abs() / expected_y < 1e-11);
+
+        // Negative m sign via sin(|m| * phi)
+        let phi_q = std::f64::consts::FRAC_PI_2 / l_f;
+        let y_neg_pos = legendre::real_spherical_harmonic(l, -m, 0.0, phi_q);
+        let y_neg_neg = legendre::real_spherical_harmonic(l, -m, 0.0, -phi_q);
+        assert!((y_neg_pos - expected_y).abs() / expected_y < 1e-11);
+        assert!((y_neg_neg + expected_y).abs() / expected_y < 1e-11);
+
+        // m = 0 matches normalized Legendre P_l(x)
+        let y_m0 = legendre::real_spherical_harmonic(l, 0, 0.4, 1.2);
+        let expected_m0 = ((2.0 * l_f + 1.0) / (4.0 * pi)).sqrt() * legendre::legendre_p(l, 0.4);
+        assert_abs_diff_eq!(y_m0, expected_m0, epsilon = 1e-11);
+
+        // Negative-order diagonal: P_l^{-l}(0) = 1 / (2^l * l!)
+        let p_neg_diag = legendre::legendre_p_associated(l, -m, 0.0);
+        let expected_p_neg =
+            (-l_f * std::f64::consts::LN_2 - gamma_beta::ln_gamma(l_f + 1.0)).exp();
+        assert!(p_neg_diag.is_finite());
+        if expected_p_neg > 0.0 {
+            let tol = if expected_p_neg < f64::MIN_POSITIVE {
+                1e-9
+            } else {
+                1e-11
+            };
+            assert!((p_neg_diag - expected_p_neg).abs() / expected_p_neg < tol);
+        } else {
+            assert_eq!(p_neg_diag, 0.0);
+        }
+
+        // Non-diagonal negative order cross-check: P_l^{-1}(0.4) = -P_l^1(0.4) / (l * (l + 1))
+        let p_pos_1 = legendre::legendre_p_associated(l, 1, 0.4);
+        let p_neg_1 = legendre::legendre_p_associated(l, -1, 0.4);
+        let expected_neg_1 = -p_pos_1 / (l_f * (l_f + 1.0));
+        assert!(p_neg_1.is_finite());
+        assert_abs_diff_eq!(p_neg_1, expected_neg_1, epsilon = 1e-12);
+    }
 }

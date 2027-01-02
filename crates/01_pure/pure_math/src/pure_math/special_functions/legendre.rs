@@ -37,21 +37,57 @@ pub fn legendre_p_associated(l: u64, m: i64, x: f64) -> f64 {
         return 0.0;
     }
     let xc = x.clamp(-1.0, 1.0);
-    let p_pos = legendre_p_associated_nonneg(l, abs_m, xc);
     if m >= 0 {
-        return p_pos;
+        return legendre_p_associated_nonneg(l, abs_m, xc);
     }
-    let sign = if abs_m % 2 == 1 { -1.0 } else { 1.0 };
-    sign * factorial_ratio_minus_plus(l, abs_m) * p_pos
+    let p_norm = legendre_p_normalized(l, abs_m, xc);
+    if p_norm == 0.0 {
+        return 0.0;
+    }
+    let l_f = l as f64;
+    let m_f = abs_m as f64;
+    let log_scale = 0.5
+        * ((4.0 * std::f64::consts::PI / (2.0 * l_f + 1.0)).ln()
+            + super::gamma_beta::ln_gamma(l_f - m_f + 1.0)
+            - super::gamma_beta::ln_gamma(l_f + m_f + 1.0));
+    p_norm.signum() * (p_norm.abs().ln() + log_scale).exp()
 }
 
 #[verified_engine::verified]
-fn factorial_ratio_minus_plus(l: u64, abs_m: u64) -> f64 {
-    let mut ratio = 1.0;
-    for k in (l - abs_m + 1)..=(l + abs_m) {
-        ratio /= k as f64;
+fn legendre_p_normalized(l: u64, m: u64, x: f64) -> f64 {
+    let mut p_mm = 1.0 / (4.0 * std::f64::consts::PI).sqrt();
+    if m > 0 {
+        let somx2 = (1.0 - x * x).max(0.0).sqrt();
+        if somx2 == 0.0 {
+            return 0.0;
+        }
+        for k in 1..=m {
+            let k_f = k as f64;
+            p_mm *= ((2.0 * k_f + 1.0) / (2.0 * k_f)).sqrt() * somx2;
+        }
     }
-    ratio
+    if l == m {
+        return p_mm;
+    }
+    let m_f = m as f64;
+    let p_m1m = x * (2.0 * m_f + 3.0).sqrt() * p_mm;
+    if l == m + 1 {
+        return p_m1m;
+    }
+    let mut p_prev = p_mm;
+    let mut p_curr = p_m1m;
+    for ll in (m + 2)..=l {
+        let ll_f = ll as f64;
+        let a = (((2.0 * ll_f - 1.0) / (ll_f - m_f)) * ((2.0 * ll_f + 1.0) / (ll_f + m_f))).sqrt();
+        let b = (((2.0 * ll_f + 1.0) / (2.0 * ll_f - 3.0))
+            * ((ll_f - m_f - 1.0) / (ll_f - m_f))
+            * ((ll_f + m_f - 1.0) / (ll_f + m_f)))
+            .sqrt();
+        let p_next = a * x * p_curr - b * p_prev;
+        p_prev = p_curr;
+        p_curr = p_next;
+    }
+    p_curr
 }
 
 #[verified_engine::verified]
@@ -93,19 +129,16 @@ pub fn real_spherical_harmonic(l: u64, m: i64, cos_theta: f64, phi: f64) -> f64 
     if abs_m > l || !cos_theta.is_finite() || !phi.is_finite() {
         return 0.0;
     }
-    let norm_sq =
-        ((2 * l + 1) as f64 / (4.0 * std::f64::consts::PI)) * factorial_ratio_minus_plus(l, abs_m);
-    let p_lm = legendre_p_associated(l, abs_m as i64, cos_theta);
+    let p_norm = legendre_p_normalized(l, abs_m, cos_theta.clamp(-1.0, 1.0));
     if m == 0 {
-        return norm_sq.sqrt() * p_lm;
+        return p_norm;
     }
-    let cs_cancel = if abs_m % 2 == 1 { -1.0 } else { 1.0 };
     let angular = if m > 0 {
         (abs_m as f64 * phi).cos()
     } else {
         (abs_m as f64 * phi).sin()
     };
-    std::f64::consts::SQRT_2 * cs_cancel * norm_sq.sqrt() * p_lm * angular
+    std::f64::consts::SQRT_2 * p_norm * angular
 }
 
 /// Checks orthogonality of Legendre polynomials on [-1, 1].
