@@ -251,3 +251,171 @@ fn test_dense_try_companions_ok_and_err() {
         Err(LinalgError::DimensionMismatch)
     );
 }
+
+#[test]
+fn test_dense_matrix_complex_norm_squared_and_scaled_norm() {
+    use crate::Complex;
+
+    let c = DenseMatrix::from_row_slice(
+        2,
+        2,
+        &[
+            Complex::new(1.0_f64, 0.0),
+            Complex::new(0.0, 1.0),
+            Complex::new(0.0, 0.0),
+            Complex::new(0.0, 0.0),
+        ],
+    );
+    assert!((c.norm_squared() - 2.0).abs() < 1e-12);
+    assert!((c.norm() - core::f64::consts::SQRT_2).abs() < 1e-12);
+
+    let c_huge = DenseMatrix::from_row_slice(1, 1, &[Complex::new(3.0e200_f64, 4.0e200)]);
+    assert!((c_huge.norm() - 5.0e200).abs() / 5.0e200 < 1e-12);
+
+    let huge_f64 = DenseMatrix::from_row_slice(1, 2, &[3.0e200_f64, 4.0e200]);
+    assert!((huge_f64.norm() - 5.0e200).abs() / 5.0e200 < 1e-12);
+    let tiny_f64 = DenseMatrix::from_row_slice(1, 2, &[3.0e-200_f64, 4.0e-200]);
+    assert!((tiny_f64.norm() - 5.0e-200).abs() / 5.0e-200 < 1e-12);
+
+    let huge_f32 = DenseMatrix::from_row_slice(1, 2, &[3.0e30_f32, 4.0e30]);
+    assert!((huge_f32.norm() - 5.0e30_f32).abs() / 5.0e30_f32 < 1e-6);
+    let tiny_f32 = DenseMatrix::from_row_slice(1, 2, &[3.0e-30_f32, 4.0e-30]);
+    assert!((tiny_f32.norm() - 5.0e-30_f32).abs() / 5.0e-30_f32 < 1e-6);
+
+    assert_eq!(DenseMatrix::<f64>::zeros(0, 0).norm(), 0.0);
+    assert_eq!(DenseMatrix::<f64>::zeros(2, 2).norm(), 0.0);
+    assert!(
+        DenseMatrix::from_row_slice(1, 2, &[f64::NAN, 1.0])
+            .norm()
+            .is_nan()
+    );
+    assert!(
+        DenseMatrix::from_row_slice(1, 2, &[f64::INFINITY, f64::NAN])
+            .norm()
+            .is_nan()
+    );
+    assert!(
+        DenseMatrix::from_row_slice(1, 2, &[f64::INFINITY, 1.0])
+            .norm()
+            .is_infinite()
+    );
+    assert!(
+        DenseMatrix::from_row_slice(1, 2, &[f64::NEG_INFINITY, 0.0])
+            .norm()
+            .is_infinite()
+    );
+}
+
+#[test]
+fn test_dense_matrix_try_exp_hardening() {
+    assert_eq!(
+        DenseMatrix::<f64>::zeros(0, 0).try_exp(),
+        Ok(DenseMatrix::zeros(0, 0))
+    );
+    assert_eq!(
+        DenseMatrix::<f64>::zeros(2, 3).try_exp(),
+        Err(LinalgError::DimensionMismatch)
+    );
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let m = DenseMatrix::from_row_slice(1, 1, &[bad]);
+        assert_eq!(m.try_exp(), Err(LinalgError::InvalidInput));
+    }
+
+    let diag = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[1.0_f64, -1.0]));
+    let exp_diag = diag.try_exp().expect("diag exp");
+    assert!((exp_diag[(0, 0)] - core::f64::consts::E).abs() < 1e-12);
+    assert!((exp_diag[(1, 1)] - (-1.0_f64).exp()).abs() < 1e-12);
+
+    // Large positive diagonal overflows cleanly with NonConvergence instead of Ok(Inf/NaN).
+    let huge_pos = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[1.0e20_f64, 1.0e20]));
+    assert_eq!(huge_pos.try_exp(), Err(LinalgError::NonConvergence));
+
+    // Large negative diagonal exceeds 2^60 norm threshold and decays cleanly to zero.
+    let huge_neg = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[-1.0e20_f64, -1.0e20]));
+    let exp_neg = huge_neg.try_exp().expect("large negative diag exp");
+    assert!(
+        exp_neg
+            .as_slice()
+            .iter()
+            .all(|v| v.is_finite() && *v == 0.0)
+    );
+
+    // Large-norm f32 matrix also avoids norm overflow and reports NonConvergence on overflow.
+    let huge_f32 = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[1.0e25_f32, 1.0e25]));
+    assert_eq!(huge_f32.try_exp(), Err(LinalgError::NonConvergence));
+}
+
+#[test]
+fn test_dense_matrix_solve_linear_and_try_inverse_scales_f64() {
+    for scale in [1.0e-200_f64, 1.0e-16, 1.0e100, 1.0e200] {
+        let a = DenseMatrix::from_row_slice(
+            2,
+            2,
+            &[4.0 * scale, 7.0 * scale, 2.0 * scale, 6.0 * scale],
+        );
+        let inv = a.try_inverse().expect("scaled f64 matrix invertible");
+        let id = &a * &inv;
+        assert!((id[(0, 0)] - 1.0).abs() < 1e-12);
+        assert!(id[(0, 1)].abs() < 1e-12);
+        assert!(id[(1, 0)].abs() < 1e-12);
+        assert!((id[(1, 1)] - 1.0).abs() < 1e-12);
+
+        let x_true = DenseVector::from_slice(&[1.5_f64, -2.5]);
+        let b = &a * &x_true;
+        let x = a.solve_linear(&b).expect("scaled f64 linear solve");
+        assert!((x[0] - x_true[0]).abs() < 1e-12);
+        assert!((x[1] - x_true[1]).abs() < 1e-12);
+    }
+
+    // Zero rhs with invertible vs singular matrix.
+    let id = DenseMatrix::identity(2, 2);
+    let zero_rhs = DenseVector::zeros(2);
+    assert_eq!(id.solve_linear(&zero_rhs).unwrap().as_slice(), &[0.0, 0.0]);
+    let singular = DenseMatrix::from_row_slice(2, 2, &[1.0_f64, 2.0, 2.0, 4.0]);
+    assert!(singular.solve_linear(&zero_rhs).is_none());
+    assert!(singular.try_inverse().is_none());
+}
+
+#[test]
+fn test_dense_matrix_solve_linear_and_try_inverse_f32_and_rejections() {
+    for scale in [1.0e-30_f32, 1.0e-16, 1.0e20, 1.0e30] {
+        let a = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[scale, 2.0 * scale]));
+        let inv = a.try_inverse().expect("scaled f32 matrix invertible");
+        assert!((inv[(0, 0)] * scale - 1.0).abs() < 1e-5);
+        assert!((inv[(1, 1)] * (2.0 * scale) - 1.0).abs() < 1e-5);
+
+        let b = DenseVector::from_slice(&[3.0 * scale, -4.0 * scale]);
+        let x = a.solve_linear(&b).expect("scaled f32 linear solve");
+        assert!((x[0] - 3.0).abs() < 1e-5);
+        assert!((x[1] + 2.0).abs() < 1e-5);
+    }
+
+    // Numerically singular f32 matrix (with rounding error ~1e-7) must be rejected.
+    let singular_f32 = DenseMatrix::from_row_slice(2, 2, &[1.0_f32, 1.0 / 3.0, 3.0, 1.0]);
+    assert!(singular_f32.try_inverse().is_none());
+
+    // Non-finite inputs and overflowing outputs must return None.
+    let id = DenseMatrix::identity(2, 2);
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(
+            DenseMatrix::from_diagonal(&DenseVector::from_slice(&[bad, 1.0]))
+                .try_inverse()
+                .is_none()
+        );
+        assert!(
+            id.solve_linear(&DenseVector::from_slice(&[bad, 1.0]))
+                .is_none()
+        );
+    }
+    assert!(DenseMatrix::<f64>::zeros(2, 2).try_inverse().is_none());
+    assert!(DenseMatrix::<f64>::zeros(0, 0).try_inverse().is_none());
+
+    // Subnormal diagonal whose inverse overflows f64::MAX must return None.
+    let subnormal = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[1.0e-310_f64, 1.0e-310]));
+    assert!(subnormal.try_inverse().is_none());
+
+    // Overflowing solution vector (1e200 / 1e-200 = inf) must return None.
+    let tiny = DenseMatrix::from_diagonal(&DenseVector::from_slice(&[1.0e-200_f64, 1.0e-200]));
+    let huge_rhs = DenseVector::from_slice(&[1.0e200_f64, 1.0e200]);
+    assert!(tiny.solve_linear(&huge_rhs).is_none());
+}

@@ -3,10 +3,9 @@
 
 use crate::dense::vector::DenseVector;
 use crate::linalg_error::{LinalgError, mat_idx};
-use crate::traits::{ComplexField, Ring};
+use crate::traits::{ComplexField, RealField, Ring};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::ops::{Index, IndexMut};
 
 /// Owned dynamically-sized dense matrix stored in contiguous row-major order.
 ///
@@ -395,17 +394,6 @@ impl<T: Ring + Copy> DenseMatrix<T> {
         acc
     }
 
-    /// Squared Frobenius norm $\|A\|_F^2 = \sum_{i,j} A_{ij}^2$.
-    #[inline]
-    #[must_use]
-    pub fn norm_squared(&self) -> T {
-        let mut acc = T::zero();
-        for &v in &self.data {
-            acc += v * v;
-        }
-        acc
-    }
-
     /// Scales every entry by `s`.
     #[inline]
     #[must_use]
@@ -440,56 +428,44 @@ impl<T: Ring + Copy> DenseMatrix<T> {
 }
 
 impl<T: ComplexField + Copy> DenseMatrix<T> {
-    /// Frobenius norm $\|A\|_F$.
+    /// Squared Frobenius norm $\|A\|_F^2 = \sum_{i,j} |A_{ij}|^2$.
     #[inline]
     #[must_use]
-    pub fn norm(&self) -> T::Real {
-        let mut sum = T::Real::zero();
+    pub fn norm_squared(&self) -> T::Real {
+        let mut sum = T::Real::ZERO;
         for &v in &self.data {
             sum += v.norm_sqr();
         }
-        sum.sqrt()
+        sum
     }
-}
 
-impl<T> Index<(usize, usize)> for DenseMatrix<T> {
-    type Output = T;
+    /// Frobenius norm $\|A\|_F$ with overflow- and underflow-safe scaling.
     #[inline]
-    fn index(&self, (r, c): (usize, usize)) -> &Self::Output {
-        assert!(
-            r < self.nrows && c < self.ncols,
-            "DenseMatrix index ({r}, {c}) out of bounds for shape ({}, {})",
-            self.nrows,
-            self.ncols
-        );
-        &self.data[mat_idx(r, c, self.ncols)]
-    }
-}
-
-impl<T> IndexMut<(usize, usize)> for DenseMatrix<T> {
-    #[inline]
-    fn index_mut(&mut self, (r, c): (usize, usize)) -> &mut Self::Output {
-        assert!(
-            r < self.nrows && c < self.ncols,
-            "DenseMatrix index ({r}, {c}) out of bounds for shape ({}, {})",
-            self.nrows,
-            self.ncols
-        );
-        &mut self.data[mat_idx(r, c, self.ncols)]
-    }
-}
-
-impl<T> Index<usize> for DenseMatrix<T> {
-    type Output = T;
-    #[inline]
-    fn index(&self, idx: usize) -> &Self::Output {
-        &self.data[idx]
-    }
-}
-
-impl<T> IndexMut<usize> for DenseMatrix<T> {
-    #[inline]
-    fn index_mut(&mut self, idx: usize) -> &mut Self::Output {
-        &mut self.data[idx]
+    #[must_use]
+    pub fn norm(&self) -> T::Real {
+        let mut max_abs = T::Real::ZERO;
+        let mut has_inf = false;
+        for &v in &self.data {
+            if v.is_nan() {
+                return T::Real::NAN;
+            }
+            if !v.is_finite() {
+                has_inf = true;
+                continue;
+            }
+            max_abs = max_abs.max(v.modulus());
+        }
+        if has_inf {
+            return T::Real::INFINITY;
+        }
+        if max_abs == T::Real::ZERO {
+            return T::Real::ZERO;
+        }
+        let mut sum = T::Real::ZERO;
+        for &v in &self.data {
+            let s = v.modulus() / max_abs;
+            sum += s * s;
+        }
+        max_abs * sum.sqrt()
     }
 }

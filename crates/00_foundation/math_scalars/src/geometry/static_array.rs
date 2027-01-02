@@ -276,12 +276,40 @@ impl<T: Ring + Copy, const N: usize> StaticMat<T, N> {
 }
 
 impl<T: RealField + Copy, const N: usize> StaticMat<T, N> {
+    fn scaled_rows(&self) -> Option<(T, [[T; N]; N])> {
+        if N == 0 {
+            return None;
+        }
+        let mut scale = T::ZERO;
+        for row in &self.rows {
+            for &v in row {
+                if !v.is_finite() {
+                    return None;
+                }
+                scale = scale.max(v.abs());
+            }
+        }
+        if scale == T::ZERO {
+            return None;
+        }
+        let mut a = self.rows;
+        for row in &mut a {
+            for v in row {
+                *v /= scale;
+            }
+        }
+        Some((scale, a))
+    }
+
     /// Stack-allocated Gauss-Jordan inverse with partial pivoting (`0` heap allocations).
+    ///
+    /// Returns `None` if `N == 0`, any entry is non-finite, the matrix is numerically
+    /// singular, or rescaling overflows.
     #[must_use]
     pub fn try_inverse(&self) -> Option<Self> {
-        let mut a = self.rows;
+        let (scale, mut a) = self.scaled_rows()?;
         let mut inv = Self::identity().rows;
-        let eps = T::from_f64(1e-15);
+        let tol = T::from_usize(N).rel_tol();
         for col in 0..N {
             let mut pivot_row = col;
             let mut max_val = a[col][col].abs();
@@ -292,7 +320,7 @@ impl<T: RealField + Copy, const N: usize> StaticMat<T, N> {
                     pivot_row = r;
                 }
             }
-            if !max_val.is_finite() || max_val <= eps {
+            if !max_val.is_finite() || max_val <= tol {
                 return None;
             }
             if pivot_row != col {
@@ -314,6 +342,14 @@ impl<T: RealField + Copy, const N: usize> StaticMat<T, N> {
                     let iv = inv[col][j];
                     a[r][j] -= factor * av;
                     inv[r][j] -= factor * iv;
+                }
+            }
+        }
+        for row in &mut inv {
+            for v in row {
+                *v /= scale;
+                if !v.is_finite() {
+                    return None;
                 }
             }
         }
@@ -379,104 +415,11 @@ impl<T> StaticMat<T, 3> {
     }
 }
 
-impl<T: Copy> From<crate::geometry::Vec4<T>> for StaticVec<T, 4> {
-    #[inline]
-    fn from(v: crate::geometry::Vec4<T>) -> Self {
-        Self {
-            data: [v.x, v.y, v.z, v.w],
-        }
-    }
-}
-
-impl<T: Copy> From<StaticVec<T, 4>> for crate::geometry::Vec4<T> {
-    #[inline]
-    fn from(v: StaticVec<T, 4>) -> Self {
-        Self::new(v.data[0], v.data[1], v.data[2], v.data[3])
-    }
-}
-
-impl<T: Copy> From<crate::geometry::Mat4<T>> for StaticMat<T, 4> {
-    #[inline]
-    fn from(m: crate::geometry::Mat4<T>) -> Self {
-        Self { rows: m.data }
-    }
-}
-
-impl<T: Copy> From<StaticMat<T, 4>> for crate::geometry::Mat4<T> {
-    #[inline]
-    fn from(m: StaticMat<T, 4>) -> Self {
-        Self::from_rows(m.rows)
-    }
-}
-
-impl<T: Ring + Copy, const N: usize> Add for StaticMat<T, N> {
-    type Output = Self;
-    #[inline]
-    fn add(self, rhs: Self) -> Self {
-        Self::from_fn(|r, c| self.rows[r][c] + rhs.rows[r][c])
-    }
-}
-
-impl<T: Ring + Copy, const N: usize> Sub for StaticMat<T, N> {
-    type Output = Self;
-    #[inline]
-    fn sub(self, rhs: Self) -> Self {
-        Self::from_fn(|r, c| self.rows[r][c] - rhs.rows[r][c])
-    }
-}
-
-impl<T: Ring + Copy, const N: usize> Mul<T> for StaticMat<T, N> {
-    type Output = Self;
-    #[inline]
-    fn mul(self, rhs: T) -> Self {
-        Self::from_fn(|r, c| self.rows[r][c] * rhs)
-    }
-}
-
-impl<T: core::ops::Div<Output = T> + Copy, const N: usize> Div<T> for StaticMat<T, N> {
-    type Output = Self;
-    #[inline]
-    fn div(self, rhs: T) -> Self {
-        Self {
-            rows: core::array::from_fn(|r| core::array::from_fn(|c| self.rows[r][c] / rhs)),
-        }
-    }
-}
-
-impl<T, const N: usize> Index<(usize, usize)> for StaticMat<T, N> {
-    type Output = T;
-    #[inline]
-    fn index(&self, (r, c): (usize, usize)) -> &Self::Output {
-        &self.rows[r][c]
-    }
-}
-
-impl<T, const N: usize> IndexMut<(usize, usize)> for StaticMat<T, N> {
-    #[inline]
-    fn index_mut(&mut self, (r, c): (usize, usize)) -> &mut Self::Output {
-        &mut self.rows[r][c]
-    }
-}
-
 impl<T> StaticVec<T, 2> {
     /// Constructs a 2-component static vector.
     #[inline]
     pub const fn new(x: T, y: T) -> Self {
         Self { data: [x, y] }
-    }
-}
-
-impl<T: Ring + Copy, const N: usize> Mul<StaticMat<T, N>> for StaticMat<T, N> {
-    type Output = Self;
-    #[inline]
-    fn mul(self, rhs: Self) -> Self {
-        Self::from_fn(|r, c| {
-            let mut acc = T::zero();
-            for k in 0..N {
-                acc += self.rows[r][k] * rhs.rows[k][c];
-            }
-            acc
-        })
     }
 }
 

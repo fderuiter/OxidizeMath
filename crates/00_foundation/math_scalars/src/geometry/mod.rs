@@ -17,6 +17,7 @@ pub mod point;
 pub mod quat;
 /// Fixed-size const-generic stack vector [`StaticVec`] and square matrix [`StaticMat`].
 pub mod static_array;
+mod static_array_ops;
 /// Fixed-size 2D, 3D, and 4D Euclidean vectors [`Vec2`], [`Vec3`], and [`Vec4`].
 pub mod vec;
 mod vec_ops;
