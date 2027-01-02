@@ -51,6 +51,9 @@
         "signature": "pub use certificate_crypto :: is_lowercase_hex_len"
       },
       {
+        "signature": "pub use certificate_crypto :: resolve_safe_relative_artifact_path"
+      },
+      {
         "signature": "pub use certificate_crypto :: sign_certificate_with_seed"
       },
       {
@@ -272,6 +275,9 @@
       },
       {
         "signature": "pub fn is_lowercase_hex_len (_ : & str , _ : usize) -> bool"
+      },
+      {
+        "signature": "pub fn resolve_safe_relative_artifact_path (_ : & std :: path :: Path , _ : & str ,) -> Result < std :: path :: PathBuf , String >"
       },
       {
         "signature": "pub fn sign_certificate_with_seed (_ : & mut VerificationCertificate , _ : & [u8 ; 32])"

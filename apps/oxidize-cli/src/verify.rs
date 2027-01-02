@@ -2,8 +2,8 @@
 
 use oxidize_traceability::traceability::{
     PINNED_RELEASE_PUBLIC_KEY_HEX, TraceabilityManifestPayload, VerificationCertificate,
-    is_lowercase_hex_len, sha256_hex, verify_certificate_artifact_digests,
-    verify_certificate_signature,
+    is_lowercase_hex_len, resolve_safe_relative_artifact_path, sha256_hex,
+    verify_certificate_artifact_digests, verify_certificate_signature,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -40,6 +40,16 @@ pub(crate) struct VerifySummary {
     pub(crate) verified_checksum_files: usize,
 }
 
+pub(crate) fn resolve_base_dir(input_path: &Path, explicit_base_dir: Option<&Path>) -> PathBuf {
+    if let Some(dir) = explicit_base_dir {
+        return dir.to_path_buf();
+    }
+    match input_path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
 /// Runs air-gapped verification on any combination of certificate, manifest, and `SHA256SUMS`.
 pub(crate) fn run_offline_verification(
     report_path: Option<&Path>,
@@ -63,7 +73,8 @@ pub(crate) fn run_offline_verification(
     let mut errors = Vec::new();
 
     if let Some(path) = report_path {
-        match verify_standalone_report(path, expected_pk, base_dir) {
+        let root = resolve_base_dir(path, base_dir);
+        match verify_standalone_report(path, expected_pk, &root) {
             Ok(digests) => {
                 summary.verified_reports += 1;
                 summary.verified_checksum_files += digests;
@@ -72,7 +83,8 @@ pub(crate) fn run_offline_verification(
         }
     }
     if let Some(path) = manifest_path {
-        match verify_manifest_report(path, expected_pk, base_dir) {
+        let root = resolve_base_dir(path, base_dir);
+        match verify_manifest_report(path, expected_pk, &root) {
             Ok(digests) => {
                 summary.checked_manifest_files += 1;
                 summary.verified_reports += 1;
@@ -82,10 +94,7 @@ pub(crate) fn run_offline_verification(
         }
     }
     if let Some(path) = sums_path {
-        let root = base_dir
-            .map(PathBuf::from)
-            .or_else(|| path.parent().map(PathBuf::from))
-            .unwrap_or_else(|| PathBuf::from("."));
+        let root = resolve_base_dir(path, base_dir);
         match verify_sha256sums_file(path, &root) {
             Ok(count) => summary.verified_checksum_files += count,
             Err(errs) => errors.extend(errs),
@@ -102,7 +111,7 @@ pub(crate) fn run_offline_verification(
 fn verify_standalone_report(
     path: &Path,
     expected_pk: &str,
-    base_dir: Option<&Path>,
+    base_dir: &Path,
 ) -> Result<usize, Vec<String>> {
     let raw = fs::read_to_string(path)
         .map_err(|e| vec![format!("Failed to read `{}`: {e}", path.display())])?;
@@ -121,7 +130,7 @@ fn verify_standalone_report(
 fn verify_manifest_report(
     path: &Path,
     expected_pk: &str,
-    base_dir: Option<&Path>,
+    base_dir: &Path,
 ) -> Result<usize, Vec<String>> {
     let raw = fs::read_to_string(path)
         .map_err(|e| vec![format!("Failed to read `{}`: {e}", path.display())])?;
@@ -173,7 +182,7 @@ fn validate_report_invariants(
     report: &VerificationCertificate,
     path: &Path,
     expected_pk: &str,
-    base_dir: Option<&Path>,
+    base_dir: &Path,
 ) -> Result<usize, Vec<String>> {
     let mut errors = Vec::new();
     if !report.passed {
@@ -187,13 +196,13 @@ fn validate_report_invariants(
             path.display()
         ));
     }
-    let mut verified_digests = 0;
-    if let Some(dir) = base_dir {
-        match verify_certificate_artifact_digests(report, dir) {
-            Ok(()) => verified_digests = report.artifact_digests.len(),
-            Err(digest_errs) => errors.extend(digest_errs),
+    let verified_digests = match verify_certificate_artifact_digests(report, base_dir) {
+        Ok(()) => report.artifact_digests.len(),
+        Err(digest_errs) => {
+            errors.extend(digest_errs);
+            0
         }
-    }
+    };
     if errors.is_empty() {
         Ok(verified_digests)
     } else {
@@ -261,10 +270,14 @@ fn validate_pyramid_fields(cert: &VerificationCertificate, errors: &mut Vec<Stri
             errors.push(format!("Invalid interval enclosure `{name}`: [{lo}, {hi}]"));
         }
     }
+    validate_lean4_proofs(cert, errors);
+}
+
+fn validate_lean4_proofs(cert: &VerificationCertificate, errors: &mut Vec<String>) {
     for (proof, digest) in &cert.lean4_proof_digests {
-        if !is_sha256_hex(digest) {
+        if !is_lowercase_hex_len(digest, 64) {
             errors.push(format!(
-                "Invalid SHA-256 digest for Lean 4 proof `{proof}`: `{digest}`"
+                "Invalid lowercase SHA-256 digest for Lean 4 proof `{proof}`: `{digest}`"
             ));
         }
         if !cert.lean4_proof_bindings.contains_key(proof) {
@@ -273,10 +286,67 @@ fn validate_pyramid_fields(cert: &VerificationCertificate, errors: &mut Vec<Stri
             ));
         }
     }
+    for (proof, binding) in &cert.lean4_proof_bindings {
+        if !cert.lean4_proof_digests.contains_key(proof) {
+            errors.push(format!(
+                "Orphan `lean4_proof_bindings` entry without matching `lean4_proof_digests` key: `{proof}`"
+            ));
+        }
+        if !binding.kernel_verified {
+            errors.push(format!(
+                "Lean 4 proof binding `{proof}` must have `kernel_verified == true`"
+            ));
+        }
+        if binding.rust_modules.is_empty() {
+            errors.push(format!(
+                "Lean 4 proof binding `{proof}` must declare non-empty `rust_modules`"
+            ));
+        }
+        if binding.theorems.is_empty() {
+            errors.push(format!(
+                "Lean 4 proof binding `{proof}` must declare non-empty `theorems`"
+            ));
+        }
+    }
 }
 
-fn is_sha256_hex(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+fn verify_sha256sums_entry(
+    sums_path: &Path,
+    base_dir: &Path,
+    line_no: usize,
+    trimmed: &str,
+) -> Result<(), String> {
+    let Some((expected, rel_path)) = parse_sha256sums_line(trimmed) else {
+        return Err(format!(
+            "{}:{}: Malformed SHA256SUMS line",
+            sums_path.display(),
+            line_no
+        ));
+    };
+    if !is_lowercase_hex_len(expected, 64) {
+        return Err(format!(
+            "{}:{}: Invalid 64-lowercase-hex SHA-256 digest `{expected}`",
+            sums_path.display(),
+            line_no
+        ));
+    }
+    let target = resolve_safe_relative_artifact_path(base_dir, rel_path)
+        .map_err(|err| format!("{}:{}: {err}", sums_path.display(), line_no))?;
+    let bytes = fs::read(&target).map_err(|e| {
+        format!(
+            "Missing checksum target `{}` referenced by `{}`: {e}",
+            target.display(),
+            sums_path.display()
+        )
+    })?;
+    let actual = sha256_hex(&bytes);
+    if actual == expected {
+        Ok(())
+    } else {
+        Err(format!(
+            "SHA-256 mismatch for `{rel_path}`: expected {expected}, got {actual}"
+        ))
+    }
 }
 
 fn verify_sha256sums_file(sums_path: &Path, base_dir: &Path) -> Result<usize, Vec<String>> {
@@ -289,39 +359,9 @@ fn verify_sha256sums_file(sums_path: &Path, base_dir: &Path) -> Result<usize, Ve
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        let Some((expected, rel_path)) = parse_sha256sums_line(trimmed) else {
-            errors.push(format!(
-                "{}:{}: Malformed SHA256SUMS line",
-                sums_path.display(),
-                idx + 1
-            ));
-            continue;
-        };
-        if !is_sha256_hex(expected) {
-            errors.push(format!(
-                "{}:{}: Invalid 64-hex SHA-256 digest `{expected}`",
-                sums_path.display(),
-                idx + 1
-            ));
-            continue;
-        }
-        let target = base_dir.join(rel_path);
-        match fs::read(&target) {
-            Ok(bytes) => {
-                let actual = sha256_hex(&bytes);
-                if actual.eq_ignore_ascii_case(expected) {
-                    verified += 1;
-                } else {
-                    errors.push(format!(
-                        "SHA-256 mismatch for `{rel_path}`: expected {expected}, got {actual}"
-                    ));
-                }
-            }
-            Err(e) => errors.push(format!(
-                "Missing checksum target `{}` referenced by `{}`: {e}",
-                target.display(),
-                sums_path.display()
-            )),
+        match verify_sha256sums_entry(sums_path, base_dir, idx + 1, trimmed) {
+            Ok(()) => verified += 1,
+            Err(err) => errors.push(err),
         }
     }
     if verified == 0 && errors.is_empty() {

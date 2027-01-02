@@ -254,6 +254,86 @@ pub fn verify_certificate_signature(
     Ok(())
 }
 
+fn validate_relative_artifact_path(rel_path: &str) -> Result<&std::path::Path, String> {
+    if rel_path.is_empty()
+        || rel_path.contains('\0')
+        || rel_path.contains('\\')
+        || rel_path.starts_with('/')
+        || rel_path.ends_with('/')
+    {
+        return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
+    }
+    let rel = std::path::Path::new(rel_path);
+    let mut saw_component = false;
+    for component in rel.components() {
+        if !matches!(component, std::path::Component::Normal(_)) {
+            return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
+        }
+        saw_component = true;
+    }
+    if !saw_component {
+        return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
+    }
+    Ok(rel)
+}
+
+/// Resolves `rel_path` strictly inside `base_dir`, rejecting traversal segments, symlinks, and non-regular files.
+pub fn resolve_safe_relative_artifact_path(
+    base_dir: &std::path::Path,
+    rel_path: &str,
+) -> Result<std::path::PathBuf, String> {
+    let rel = validate_relative_artifact_path(rel_path)?;
+    let canonical_base = std::fs::canonicalize(base_dir).map_err(|err| {
+        format!(
+            "Failed to resolve base directory `{}`: {err}",
+            base_dir.display()
+        )
+    })?;
+    let mut current = canonical_base.clone();
+    let mut final_meta = None;
+    for component in rel.components() {
+        let std::path::Component::Normal(segment) = component else {
+            return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
+        };
+        current.push(segment);
+        let meta = std::fs::symlink_metadata(&current).map_err(|err| {
+            format!(
+                "Missing or unreadable artifact `{rel_path}` at {}: {err}",
+                current.display()
+            )
+        })?;
+        if meta.file_type().is_symlink() {
+            return Err(format!(
+                "Refusing symlink in artifact path `{rel_path}` at {}",
+                current.display()
+            ));
+        }
+        final_meta = Some(meta);
+    }
+    let Some(meta) = final_meta else {
+        return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
+    };
+    if !meta.file_type().is_file() {
+        return Err(format!(
+            "Refusing non-regular file for artifact path `{rel_path}` at {}",
+            current.display()
+        ));
+    }
+    let canonical_target = std::fs::canonicalize(&current).map_err(|err| {
+        format!(
+            "Failed to canonicalize artifact `{rel_path}` at {}: {err}",
+            current.display()
+        )
+    })?;
+    if !canonical_target.starts_with(&canonical_base) {
+        return Err(format!(
+            "Refusing artifact path `{rel_path}` escaping base directory `{}`",
+            base_dir.display()
+        ));
+    }
+    Ok(canonical_target)
+}
+
 /// Verifies every SHA-256 entry in `cert.artifact_digests` against files rooted at `base_dir`.
 pub fn verify_certificate_artifact_digests(
     cert: &VerificationCertificate,
@@ -261,11 +341,13 @@ pub fn verify_certificate_artifact_digests(
 ) -> Result<(), Vec<String>> {
     let mut errors = Vec::new();
     for (rel_path, expected_hex) in &cert.artifact_digests {
-        if rel_path.starts_with('/') || rel_path.contains("..") || rel_path.contains('\\') {
-            errors.push(format!("Refusing unsafe artifact path `{rel_path}`"));
-            continue;
-        }
-        let full = base_dir.join(rel_path);
+        let full = match resolve_safe_relative_artifact_path(base_dir, rel_path) {
+            Ok(path) => path,
+            Err(err) => {
+                errors.push(err);
+                continue;
+            }
+        };
         match std::fs::read(&full) {
             Ok(bytes) => {
                 let actual = sha256_hex(&bytes);
@@ -291,94 +373,4 @@ pub fn verify_certificate_artifact_digests(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::BTreeMap;
-
-    fn sample_signed_cert() -> VerificationCertificate {
-        let mut artifact_digests = BTreeMap::new();
-        artifact_digests.insert(
-            "verification_trust.json".to_string(),
-            sha256_hex(b"{\"trust\":true}"),
-        );
-        let mut cert = VerificationCertificate {
-            native_execution_coverage_pct: 82.5,
-            wasm_path_coverage_pct: 75.0,
-            total_assertion_density: 0.72,
-            verified_modules_density: 0.65,
-            unverified_modules_density: 0.80,
-            total_production_assertion_density: 0.05,
-            verified_production_assertion_density: 0.14,
-            test_assertion_density: 3.10,
-            passed: true,
-            certified_solvers: 55,
-            max_interval_width: 1e-14,
-            tier_counts: BTreeMap::new(),
-            interval_bounds: BTreeMap::new(),
-            lean4_proof_digests: BTreeMap::new(),
-            lean4_proof_bindings: BTreeMap::new(),
-            schema_version: CERTIFICATE_SCHEMA_VERSION,
-            git_commit_sha: "0123456789abcdef0123456789abcdef01234567".to_string(),
-            commit_timestamp: "2026-12-09T12:00:00Z".to_string(),
-            artifact_digests,
-            public_key: String::new(),
-            signature: String::new(),
-        };
-        let seed = derive_deterministic_signing_seed(&cert.git_commit_sha);
-        sign_certificate_with_seed(&mut cert, &seed);
-        cert
-    }
-
-    #[test]
-    fn signed_certificate_verifies_and_rejects_tampering() {
-        let cert = sample_signed_cert();
-        assert!(is_lowercase_hex_len(PINNED_RELEASE_PUBLIC_KEY_HEX, 64));
-        assert!(verify_certificate_signature(&cert, None).is_ok());
-        assert!(
-            cert.verify_signature_with_key(Some(&cert.public_key))
-                .is_ok()
-        );
-
-        // Commit-derived local signing key must NEVER pass pinned release verification
-        assert_eq!(
-            cert.verify_signature(),
-            Err(CertificateVerificationError::PublicKeyMismatch)
-        );
-        assert!(!cert.is_cryptographically_verified());
-
-        // Tamper with metric
-        let mut tampered_metric = cert.clone();
-        tampered_metric.native_execution_coverage_pct = 99.9;
-        assert_eq!(
-            verify_certificate_signature(&tampered_metric, None),
-            Err(CertificateVerificationError::SignatureMismatch)
-        );
-        assert!(!tampered_metric.is_cryptographically_verified());
-
-        // Tamper with artifact digest
-        let mut tampered_digest = cert.clone();
-        tampered_digest.artifact_digests.insert(
-            "verification_trust.json".to_string(),
-            sha256_hex(b"altered"),
-        );
-        assert_eq!(
-            verify_certificate_signature(&tampered_digest, None),
-            Err(CertificateVerificationError::SignatureMismatch)
-        );
-
-        // Unsigned certificate fails closed
-        let mut unsigned = cert.clone();
-        unsigned.signature.clear();
-        assert_eq!(
-            verify_certificate_signature(&unsigned, None),
-            Err(CertificateVerificationError::InvalidSignatureEncoding)
-        );
-
-        // Wrong pinned public key fails closed
-        let other_pk = "f".repeat(64);
-        assert_eq!(
-            verify_certificate_signature(&cert, Some(&other_pk)),
-            Err(CertificateVerificationError::PublicKeyMismatch)
-        );
-    }
-}
+mod tests;
