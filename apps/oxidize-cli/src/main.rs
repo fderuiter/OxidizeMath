@@ -14,6 +14,8 @@ mod contract_tests;
 mod export_calibrate_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod verify_tests;
 
 use cli::{CliCommand, OutputFormat, parse_args, usage_text};
 use io::{format_solver_output, load_input_payload, write_output};

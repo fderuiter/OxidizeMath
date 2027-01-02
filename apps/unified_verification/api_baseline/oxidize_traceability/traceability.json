@@ -33,6 +33,9 @@
         "signature": "pub use cache :: CachedRustFile"
       },
       {
+        "signature": "pub use certificate_crypto :: ArtifactPathError"
+      },
+      {
         "signature": "pub use certificate_crypto :: CERTIFICATE_SCHEMA_VERSION"
       },
       {
@@ -49,6 +52,9 @@
       },
       {
         "signature": "pub use certificate_crypto :: is_lowercase_hex_len"
+      },
+      {
+        "signature": "pub use certificate_crypto :: resolve_safe_relative_artifact_path"
       },
       {
         "signature": "pub use certificate_crypto :: sign_certificate_with_seed"
@@ -281,6 +287,20 @@
       },
       {
         "signature": "pub fn verify_certificate_signature (_ : & VerificationCertificate , _ : Option < & str > ,) -> Result < () , CertificateVerificationError >"
+      },
+      {
+        "signature": "pub use artifact_path :: ArtifactPathError"
+      },
+      {
+        "signature": "pub use artifact_path :: resolve_safe_relative_artifact_path"
+      }
+    ],
+    "oxidize_traceability:src/traceability/certificate_crypto/artifact_path.rs": [
+      {
+        "signature": "pub enum ArtifactPathError"
+      },
+      {
+        "signature": "pub fn resolve_safe_relative_artifact_path (_ : & Path , _ : & str ,) -> Result < PathBuf , ArtifactPathError >"
       }
     ],
     "oxidize_traceability:src/traceability/debt_floors.rs": [
