@@ -1,5 +1,8 @@
 //! Cryptographic Ed25519 signing and verification for [`super::VerificationCertificate`].
 
+mod artifact_path;
+pub use artifact_path::{ArtifactPathError, resolve_safe_relative_artifact_path};
+
 use super::ed25519::{
     decode_hex_fixed, ed25519_public_key, ed25519_sign, ed25519_verify, encode_hex_lower,
 };
@@ -254,86 +257,6 @@ pub fn verify_certificate_signature(
     Ok(())
 }
 
-fn validate_relative_artifact_path(rel_path: &str) -> Result<&std::path::Path, String> {
-    if rel_path.is_empty()
-        || rel_path.contains('\0')
-        || rel_path.contains('\\')
-        || rel_path.starts_with('/')
-        || rel_path.ends_with('/')
-    {
-        return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
-    }
-    let rel = std::path::Path::new(rel_path);
-    let mut saw_component = false;
-    for component in rel.components() {
-        if !matches!(component, std::path::Component::Normal(_)) {
-            return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
-        }
-        saw_component = true;
-    }
-    if !saw_component {
-        return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
-    }
-    Ok(rel)
-}
-
-/// Resolves `rel_path` strictly inside `base_dir`, rejecting traversal segments, symlinks, and non-regular files.
-pub fn resolve_safe_relative_artifact_path(
-    base_dir: &std::path::Path,
-    rel_path: &str,
-) -> Result<std::path::PathBuf, String> {
-    let rel = validate_relative_artifact_path(rel_path)?;
-    let canonical_base = std::fs::canonicalize(base_dir).map_err(|err| {
-        format!(
-            "Failed to resolve base directory `{}`: {err}",
-            base_dir.display()
-        )
-    })?;
-    let mut current = canonical_base.clone();
-    let mut final_meta = None;
-    for component in rel.components() {
-        let std::path::Component::Normal(segment) = component else {
-            return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
-        };
-        current.push(segment);
-        let meta = std::fs::symlink_metadata(&current).map_err(|err| {
-            format!(
-                "Missing or unreadable artifact `{rel_path}` at {}: {err}",
-                current.display()
-            )
-        })?;
-        if meta.file_type().is_symlink() {
-            return Err(format!(
-                "Refusing symlink in artifact path `{rel_path}` at {}",
-                current.display()
-            ));
-        }
-        final_meta = Some(meta);
-    }
-    let Some(meta) = final_meta else {
-        return Err(format!("Refusing unsafe artifact path `{rel_path}`"));
-    };
-    if !meta.file_type().is_file() {
-        return Err(format!(
-            "Refusing non-regular file for artifact path `{rel_path}` at {}",
-            current.display()
-        ));
-    }
-    let canonical_target = std::fs::canonicalize(&current).map_err(|err| {
-        format!(
-            "Failed to canonicalize artifact `{rel_path}` at {}: {err}",
-            current.display()
-        )
-    })?;
-    if !canonical_target.starts_with(&canonical_base) {
-        return Err(format!(
-            "Refusing artifact path `{rel_path}` escaping base directory `{}`",
-            base_dir.display()
-        ));
-    }
-    Ok(canonical_target)
-}
-
 /// Verifies every SHA-256 entry in `cert.artifact_digests` against files rooted at `base_dir`.
 pub fn verify_certificate_artifact_digests(
     cert: &VerificationCertificate,
@@ -344,7 +267,7 @@ pub fn verify_certificate_artifact_digests(
         let full = match resolve_safe_relative_artifact_path(base_dir, rel_path) {
             Ok(path) => path,
             Err(err) => {
-                errors.push(err);
+                errors.push(err.to_string());
                 continue;
             }
         };

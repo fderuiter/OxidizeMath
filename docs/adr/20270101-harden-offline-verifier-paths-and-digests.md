@@ -16,7 +16,7 @@ Offline verification across `crates/01_pure/oxidize_traceability/src/traceabilit
 ## Decision
 
 1. **Add shared safe relative path resolution in `oxidize_traceability`**:
-   - Add and re-export `resolve_safe_relative_artifact_path(base_dir: &Path, rel_path: &str) -> Result<PathBuf, String>` in `crates/01_pure/oxidize_traceability/src/traceability/certificate_crypto.rs` and `crates/01_pure/oxidize_traceability/src/traceability.rs`.
+   - Add and re-export `ArtifactPathError` and `resolve_safe_relative_artifact_path(base_dir: &Path, rel_path: &str) -> Result<PathBuf, ArtifactPathError>` in `crates/01_pure/oxidize_traceability/src/traceability/certificate_crypto/artifact_path.rs`, `certificate_crypto.rs`, and `traceability.rs`.
    - Reject empty paths, NUL bytes, backslashes, leading/trailing slashes, and any non-`Component::Normal` segment.
    - Canonicalize `base_dir`, walk each normal component with `std::fs::symlink_metadata` to reject file and directory symlinks, require a regular file, and verify canonical containment under `base_dir`.
    - Use `resolve_safe_relative_artifact_path` in both `verify_certificate_artifact_digests` and `verify_sha256sums_file`.
