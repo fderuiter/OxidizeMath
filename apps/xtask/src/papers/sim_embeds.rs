@@ -3,7 +3,8 @@
 //! Links every manuscript stem to a verified `(tab, tool)` pair in `math_explorer_gui`
 //! derived from `traceability.toml`, and supports custom `\oxidizesim` directives in `.tex`.
 
-use super::index_html::escape_html;
+use super::html_compiler::HOSTED_MATH_EXPLORER_URL;
+use super::index_html::{IndexTarget, encode_uri_component, escape_html};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct SimEmbedSpec {
@@ -320,8 +321,45 @@ fn take_braced(s: &str) -> Option<(&str, &str)> {
     None
 }
 
-/// Renders an accessible lazy-loaded same-origin `<figure class="sim-sandbox">` element.
-pub(super) fn render_sim_sandbox_figure(spec: &SimEmbedSpec, figure_index: usize) -> String {
+/// Builds the hosted Math Explorer deep-link URL matching `buildSameOriginEmbedUrl` in `paper-embed.js`.
+pub(super) fn build_hosted_explorer_url(spec: &SimEmbedSpec) -> String {
+    let mut params = Vec::new();
+    let tab = spec.tab.trim();
+    let tool = spec.tool.trim();
+    let preset = spec.preset.trim();
+    let state = spec.state.trim();
+    if !tab.is_empty() {
+        params.push(format!("tab={}", encode_uri_component(tab)));
+    }
+    if !tool.is_empty() {
+        params.push(format!("tool={}", encode_uri_component(tool)));
+    }
+    if !preset.is_empty() && preset != "default" {
+        params.push(format!("preset={}", encode_uri_component(preset)));
+    }
+    if !state.is_empty() {
+        params.push(format!("state={}", encode_uri_component(state)));
+    }
+    if params.is_empty() {
+        HOSTED_MATH_EXPLORER_URL.to_string()
+    } else {
+        format!("{HOSTED_MATH_EXPLORER_URL}#{}", params.join("&"))
+    }
+}
+
+/// Renders an accessible `<figure class="sim-sandbox">` element for the given compilation target.
+pub(super) fn render_sim_sandbox_figure(
+    spec: &SimEmbedSpec,
+    figure_index: usize,
+    target: IndexTarget,
+) -> String {
+    match target {
+        IndexTarget::GitHubPages => render_pages_sim_sandbox_figure(spec, figure_index),
+        IndexTarget::Archive => render_archive_sim_sandbox_figure(spec, figure_index),
+    }
+}
+
+fn render_pages_sim_sandbox_figure(spec: &SimEmbedSpec, figure_index: usize) -> String {
     let tab = escape_html(&spec.tab);
     let tool = escape_html(&spec.tool);
     let preset = escape_html(&spec.preset);
@@ -345,6 +383,37 @@ pub(super) fn render_sim_sandbox_figure(spec: &SimEmbedSpec, figure_index: usize
   </div>
   <div id="{fig_id}-viewport" class="sim-viewport" data-sim-viewport="true">
     <p class="sim-placeholder">Simulation stays dormant until launched to conserve WebGL contexts (at most one active frame per page).</p>
+  </div>
+  <figcaption class="sim-caption">{caption}</figcaption>
+</figure>
+"#
+    )
+}
+
+fn render_archive_sim_sandbox_figure(spec: &SimEmbedSpec, figure_index: usize) -> String {
+    let tab = escape_html(&spec.tab);
+    let tool = escape_html(&spec.tool);
+    let preset = escape_html(&spec.preset);
+    let state = escape_html(&spec.state);
+    let title = escape_html(&spec.title);
+    let caption = escape_html(&spec.caption);
+    let hosted_href = escape_html(&build_hosted_explorer_url(spec));
+    let fig_id = format!("sim-figure-{figure_index}");
+
+    format!(
+        r#"<figure id="{fig_id}" class="sim-sandbox" data-tab="{tab}" data-tool="{tool}" data-preset="{preset}" data-state="{state}">
+  <div class="sim-header">
+    <div>
+      <span class="sim-badge">Hosted Math Explorer Simulation</span>
+      <h3 class="sim-title">{title}</h3>
+      <div class="sim-meta">Tab: <code>{tab}</code> &bull; Tool: <code>{tool}</code> &bull; Preset: <code>{preset}</code></div>
+    </div>
+    <div class="sim-controls">
+      <a class="sim-btn sim-external-link" href="{hosted_href}" target="_blank" rel="noopener noreferrer">Open in Hosted Math Explorer</a>
+    </div>
+  </div>
+  <div id="{fig_id}-viewport" class="sim-viewport" data-sim-viewport="true">
+    <p class="sim-placeholder">Archive snapshots omit the WebAssembly bundle to keep downloads compact. Use &ldquo;Open in Hosted Math Explorer&rdquo; to run this pre-configured simulation online.</p>
   </div>
   <figcaption class="sim-caption">{caption}</figcaption>
 </figure>

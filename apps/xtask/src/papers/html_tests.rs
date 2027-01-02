@@ -1,6 +1,10 @@
+mod embed_js_tests;
+
 use super::bib_parser::parse_bibtex;
 use super::collect_tex_inputs;
-use super::html_compiler::{compile_all_papers_html, compile_tex_to_html};
+use super::html_compiler::{
+    HOSTED_MATH_EXPLORER_URL, compile_all_papers_html, compile_tex_to_html,
+};
 use super::index_html::IndexTarget;
 use super::latex_math::render_mathml;
 use super::paper_embed_js::PAPER_EMBED_JS;
@@ -128,6 +132,56 @@ Hello.
 }
 
 #[test]
+fn test_archive_hosted_explorer_launch_cards_and_pages_inline_embeds() {
+    let bib = parse_bibtex("");
+    let tex = r#"
+\documentclass{article}
+\title{Nested Sim Paper}
+\begin{document}
+\begin{example}
+\oxidizesim{quantum}{WavePacketTool}{tunneling}{k0=5.0&n=10}
+\end{example}
+\end{document}
+"#;
+    let archive = compile_tex_to_html("quantum_mechanics", tex, &bib, IndexTarget::Archive);
+    let expected_href = format!(
+        r#"href="{HOSTED_MATH_EXPLORER_URL}#tab=quantum&amp;tool=WavePacketTool&amp;preset=tunneling&amp;state=k0%3D5.0%26n%3D10""#
+    );
+    assert!(
+        archive.contains(&expected_href),
+        "missing deep link:\n{archive}"
+    );
+    assert!(
+        archive.contains(
+            r#"target="_blank" rel="noopener noreferrer">Open in Hosted Math Explorer</a>"#
+        )
+    );
+    assert!(!archive.contains(r#"data-app-base="..""#));
+    assert!(!archive.contains("sim-launch-btn"));
+
+    let pages = compile_tex_to_html("quantum_mechanics", tex, &bib, IndexTarget::GitHubPages);
+    assert!(pages.contains(r#"data-app-base="..""#));
+    assert!(pages.contains("Launch Simulation"));
+    assert!(!pages.contains("Open in Hosted Math Explorer"));
+
+    let fallback_tex = r#"\documentclass{article}\begin{document}Body.\end{document}"#;
+    let splat_archive = compile_tex_to_html(
+        "gaussian_splatting",
+        fallback_tex,
+        &bib,
+        IndexTarget::Archive,
+    );
+    let expected_splat =
+        format!(r#"href="{HOSTED_MATH_EXPLORER_URL}#tab=ai&amp;tool=Gaussian%20Splatting""#);
+    assert!(
+        splat_archive.contains(&expected_splat),
+        "default preset must be omitted and spaces percent-encoded:\n{splat_archive}"
+    );
+    assert!(!splat_archive.contains("preset=default"));
+    assert!(!splat_archive.contains(r#"data-app-base="..""#));
+}
+
+#[test]
 fn test_abstract_citations_number_first_and_include_abstract_only_references() {
     let bib = parse_bibtex(
         r#"
@@ -189,6 +243,39 @@ Foundation \cite{body_key} and follow-up \cite{shared_key}.
     );
 }
 
+fn assert_sim_cards_and_csp(h1: &str, hp1: &str, stem: &str) {
+    assert!(
+        h1.contains("class=\"sim-sandbox\""),
+        "missing sandbox in {stem}"
+    );
+    assert!(
+        !h1.contains(r#"data-app-base="..""#),
+        "archive HTML must not emit data-app-base=\"..\" in {stem}"
+    );
+    assert!(
+        !h1.contains("sim-launch-btn"),
+        "archive HTML must not emit inline iframe launch buttons in {stem}"
+    );
+    assert!(
+        h1.contains(&format!(r#"href="{HOSTED_MATH_EXPLORER_URL}#tab="#))
+            && h1.contains(
+                r#"target="_blank" rel="noopener noreferrer">Open in Hosted Math Explorer</a>"#,
+            ),
+        "archive HTML missing hosted Math Explorer deep link in {stem}"
+    );
+    assert!(
+        hp1.contains(r#"data-app-base="..""#) && hp1.contains("Launch Simulation"),
+        "pages HTML must retain data-app-base=\"..\" and Launch Simulation in {stem}"
+    );
+    assert!(
+        h1.contains("frame-src 'self'")
+            && h1.contains("script-src 'self'")
+            && h1.contains("base-uri 'none'")
+            && h1.contains("form-action 'none'"),
+        "CSP guardrails must be preserved in {stem}"
+    );
+}
+
 fn assert_compiled_paper_outputs(out1: &Path, out2: &Path, docs_out: &Path, stem: &str) {
     let h1 = fs::read_to_string(out1.join(format!("html/{stem}.html"))).unwrap();
     let h2 = fs::read_to_string(out2.join(format!("html/{stem}.html"))).unwrap();
@@ -215,10 +302,7 @@ fn assert_compiled_paper_outputs(out1: &Path, out2: &Path, docs_out: &Path, stem
         hp1.contains(r#"href="./index.html">&larr; Papers Catalog</a>"#),
         "pages HTML missing ./index.html catalog link in {stem}"
     );
-    assert!(
-        h1.contains("class=\"sim-sandbox\""),
-        "missing sandbox in {stem}"
-    );
+    assert_sim_cards_and_csp(&h1, &hp1, stem);
     assert!(
         h1.contains("paper-embed.js"),
         "missing paper-embed.js in {stem}"
@@ -313,96 +397,5 @@ fn test_paper_embed_js_sandbox_focus_escape_and_docs_sync() {
     assert_eq!(
         committed_js, PAPER_EMBED_JS,
         "docs/papers/paper-embed.js must stay in sync with PAPER_EMBED_JS"
-    );
-}
-
-const PAPER_EMBED_URL_HARNESS: &str = r#"
-const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const scriptCode = process.env.PAPER_EMBED_JS;
-
-function runLaunch(attrs, pageHref = 'https://fderuiter.github.io/OxidizeMath/papers/quantum_mechanics.html') {
-  const pageUrl = new URL(pageHref);
-  let clickHandler = null;
-  let appendedIframe = null;
-  const viewport = {
-    innerHTML: '',
-    querySelector: () => appendedIframe,
-    appendChild(node) { appendedIframe = node; return node; },
-  };
-  const launchBtn = {
-    disabled: false,
-    textContent: '',
-    setAttribute() {},
-    addEventListener(ev, fn) { if (ev === 'click') clickHandler = fn; },
-    focus() {},
-  };
-  const closeBtn = { hidden: true, addEventListener() {} };
-  const figure = {
-    getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
-    setAttribute() {},
-    removeAttribute() {},
-    querySelector(sel) {
-      if (sel === '[data-sim-viewport]') return viewport;
-      if (sel === '.sim-launch-btn') return launchBtn;
-      if (sel === '.sim-close-btn') return closeBtn;
-      if (sel === '.sim-title') return { textContent: 'Wave Simulator' };
-      return null;
-    },
-  };
-  const sandbox = {
-    URL,
-    Error,
-    encodeURIComponent,
-    window: { location: { href: pageUrl.href, origin: pageUrl.origin } },
-    document: {
-      readyState: 'complete',
-      getElementById: () => null,
-      querySelectorAll: () => [figure],
-      addEventListener() {},
-      createElement: () => ({ setAttribute() {}, remove() {} }),
-    },
-  };
-  vm.runInNewContext(scriptCode, sandbox);
-  clickHandler();
-  return appendedIframe.src;
-}
-
-const okDefault = runLaunch({ 'data-app-base': '..', 'data-tab': 'quantum', 'data-tool': 'WavePacketTool', 'data-state': 'k0=5.0' });
-assert.equal(okDefault, 'https://fderuiter.github.io/OxidizeMath/index.html#tab=quantum&tool=WavePacketTool&state=k0%3D5.0');
-
-const okTrailingSlash = runLaunch({ 'data-app-base': '../', 'data-tab': 'chaos', 'data-tool': 'AttractorPlotter' });
-assert.equal(okTrailingSlash, 'https://fderuiter.github.io/OxidizeMath/index.html#tab=chaos&tool=AttractorPlotter');
-
-for (const badBase of [
-  'javascript:alert(1)',
-  'data:text/html,<script>alert(1)</script>',
-  'https://evil.example',
-  '//evil.example',
-  '/absolute/path',
-  '..\\evil',
-  '  ',
-]) {
-  assert.throws(() => runLaunch({ 'data-app-base': badBase, 'data-tab': 'quantum' }), /Refusing/, `expected rejection for ${badBase}`);
-}
-assert.throws(
-  () => runLaunch({ 'data-app-base': '..', 'data-tab': 'quantum' }, 'file:///tmp/papers/quantum.html'),
-  /Refusing cross-origin or non-HTTP\(S\)/,
-);
-"#;
-
-#[test]
-fn test_paper_embed_js_build_same_origin_embed_url_validation() {
-    let output = std::process::Command::new("node")
-        .arg("-e")
-        .arg(PAPER_EMBED_URL_HARNESS)
-        .env("PAPER_EMBED_JS", PAPER_EMBED_JS)
-        .output()
-        .expect("node must be available to verify PAPER_EMBED_JS");
-    assert!(
-        output.status.success(),
-        "paper-embed.js URL validation harness failed:\nstdout:\n{}\nstderr:\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
     );
 }
