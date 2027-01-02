@@ -7,12 +7,32 @@ use eframe::egui;
 #[derive(Clone, Default)]
 struct PopoverFocusState {
     was_open: bool,
+    initial_focus_applied: bool,
     prior_focus: Option<egui::Id>,
     pending_trigger: Option<egui::Id>,
 }
 
 fn popover_focus_state_id() -> egui::Id {
     egui::Id::unique("accessibility_speech_popover_focus_state")
+}
+
+fn record_pending_trigger_and_announce(ctx: &egui::Context, trigger_id: egui::Id, is_open: bool) {
+    if is_open {
+        ctx.data_mut(|d| {
+            let state_id = popover_focus_state_id();
+            let mut state = d
+                .get_temp::<PopoverFocusState>(state_id)
+                .unwrap_or_default();
+            state.pending_trigger = Some(trigger_id);
+            d.insert_temp(state_id, state);
+        });
+    }
+    let msg = if is_open {
+        "Accessibility and speech controls opened"
+    } else {
+        "Accessibility and speech controls closed"
+    };
+    announce_live_status(ctx, msg);
 }
 
 fn dismiss_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool, state_id: egui::Id) {
@@ -22,6 +42,7 @@ fn dismiss_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool, s
             .get_temp::<PopoverFocusState>(state_id)
             .unwrap_or_default();
         state.was_open = false;
+        state.initial_focus_applied = false;
         state.pending_trigger = None;
         let prior = state.prior_focus.take();
         d.insert_temp(state_id, state);
@@ -56,22 +77,7 @@ pub fn render_domain_bar_accessibility_button(
         .accessible_hover_text("Open Accessibility & Speech controls");
     if resp.clicked() {
         *show_popover = !*show_popover;
-        if *show_popover {
-            ctx.data_mut(|d| {
-                let state_id = popover_focus_state_id();
-                let mut state = d
-                    .get_temp::<PopoverFocusState>(state_id)
-                    .unwrap_or_default();
-                state.pending_trigger = Some(resp.id);
-                d.insert_temp(state_id, state);
-            });
-        }
-        let msg = if *show_popover {
-            "Accessibility and speech controls opened"
-        } else {
-            "Accessibility and speech controls closed"
-        };
-        announce_live_status(ctx, msg);
+        record_pending_trigger_and_announce(ctx, resp.id, *show_popover);
     }
 }
 
@@ -81,17 +87,23 @@ pub fn render_menu_bar_accessibility_button(
     show_popover: &mut bool,
     ctx: &egui::Context,
 ) {
-    ui.menu_button("Accessibility", |ui| {
-        ui.set_min_width(290.0);
+    let menu_min_w = (ctx.content_rect().width() - 32.0).clamp(120.0, 290.0);
+    let mut pinned_toggled = false;
+    let menu_resp = ui.menu_button("Accessibility", |ui| {
+        ui.set_min_width(menu_min_w);
         render_accessibility_popover_contents(ui, ctx);
         ui.separator();
         if ui
             .checkbox(show_popover, "Pin Floating Accessibility & Speech Popover")
             .clicked()
         {
+            pinned_toggled = true;
             ui.close();
         }
     });
+    if pinned_toggled {
+        record_pending_trigger_and_announce(ctx, menu_resp.response.id, *show_popover);
+    }
 }
 
 fn restore_closed_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
@@ -103,6 +115,7 @@ fn restore_closed_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
             return None;
         }
         state.was_open = false;
+        state.initial_focus_applied = false;
         state.pending_trigger = None;
         let prior = state.prior_focus.take();
         d.insert_temp(state_id, state);
@@ -115,7 +128,7 @@ fn restore_closed_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
     }
 }
 
-fn record_open_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
+fn record_open_popover_focus(ctx: &egui::Context, state_id: egui::Id) -> (Option<egui::Id>, bool) {
     let current_focus = ctx.memory(|m| m.focused());
     ctx.data_mut(|d| {
         let mut state = d
@@ -123,9 +136,30 @@ fn record_open_popover_focus(ctx: &egui::Context, state_id: egui::Id) {
             .unwrap_or_default();
         if !state.was_open {
             state.was_open = true;
+            state.initial_focus_applied = false;
             state.prior_focus = state.pending_trigger.take().or(current_focus);
-            d.insert_temp(state_id, state);
+            d.insert_temp(state_id, state.clone());
         }
+        (state.prior_focus, state.initial_focus_applied)
+    })
+}
+
+fn apply_popover_initial_focus(
+    ctx: &egui::Context,
+    state_id: egui::Id,
+    prior_focus: Option<egui::Id>,
+    close_id: egui::Id,
+) {
+    if let Some(prev) = prior_focus {
+        ctx.memory_mut(|m| m.surrender_focus(prev));
+    }
+    ctx.memory_mut(|m| m.request_focus(close_id));
+    ctx.data_mut(|d| {
+        let mut state = d
+            .get_temp::<PopoverFocusState>(state_id)
+            .unwrap_or_default();
+        state.initial_focus_applied = true;
+        d.insert_temp(state_id, state);
     });
 }
 
@@ -137,7 +171,7 @@ pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool
         return;
     }
 
-    record_open_popover_focus(ctx, state_id);
+    let (prior_focus, initial_focus_applied) = record_open_popover_focus(ctx, state_id);
 
     let can_escape =
         plot_workbench::active_top_modal_layer(ctx).is_none() && !egui::Popup::is_any_open(ctx);
@@ -147,19 +181,44 @@ pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool
     }
 
     let screen = ctx.content_rect();
-    let anchor = egui::pos2((screen.max.x - 324.0).max(12.0), screen.min.y + 72.0);
+    let frame_margin = egui::Margin::same(12);
+    let outer_w = 320.0_f32.min((screen.width() - 16.0).max(0.0));
+    let inner_w = (outer_w - frame_margin.sum().x).max(0.0);
+    let min_x = screen.min.x + 8.0;
+    let max_x = (screen.max.x - outer_w - 8.0).max(min_x);
+    let anchor = egui::pos2(
+        (screen.max.x - outer_w - 8.0).clamp(min_x, max_x),
+        screen.min.y + 72.0,
+    );
+    let scroll_max_h = (screen.max.y - anchor.y - frame_margin.sum().y - 12.0).max(96.0);
     let popover_id = egui::Id::unique("accessibility_speech_popover");
     let mut close_clicked = false;
     egui::Area::new(popover_id)
         .order(egui::Order::Foreground)
         .fixed_pos(anchor)
         .show(ctx, |ui| {
+            let apply_focus = !initial_focus_applied && !ui.is_sizing_pass();
             let frame = egui::Frame::popup(ui.style())
-                .inner_margin(egui::Margin::same(12))
+                .inner_margin(frame_margin)
                 .corner_radius(egui::CornerRadius::same(8));
             frame.show(ui, |ui| {
-                ui.set_width(296.0);
-                render_popover_contents_inner(ui, ctx, Some(&mut close_clicked));
+                ui.set_width(inner_w);
+                ui.set_max_width(inner_w);
+                let close_id = egui::ScrollArea::vertical()
+                    .id_salt(popover_id.with("scroll"))
+                    .max_height(scroll_max_h)
+                    .show(ui, |ui| {
+                        let content_w = ui.available_width().min(inner_w);
+                        ui.set_width(content_w);
+                        ui.set_max_width(content_w);
+                        render_popover_contents_inner(ui, ctx, Some(&mut close_clicked))
+                    })
+                    .inner;
+                if apply_focus {
+                    if let Some(close_id) = close_id {
+                        apply_popover_initial_focus(ctx, state_id, prior_focus, close_id);
+                    }
+                }
             });
         });
     ctx.accesskit_node_builder(popover_id, |builder| {
@@ -173,24 +232,25 @@ pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool
 
 /// Renders the core `Accessibility & Speech` controls inside a menu or floating popover.
 pub fn render_accessibility_popover_contents(ui: &mut egui::Ui, ctx: &egui::Context) {
-    render_popover_contents_inner(ui, ctx, None);
+    let _ = render_popover_contents_inner(ui, ctx, None);
 }
 
 fn render_popover_contents_inner(
     ui: &mut egui::Ui,
     ctx: &egui::Context,
     close_requested: Option<&mut bool>,
-) {
+) -> Option<egui::Id> {
     let audio_state = crate::audio::snapshot_ui_state();
+    let mut close_id = None;
     ui.horizontal(|ui| {
         ui.label(egui::RichText::new("Accessibility & Speech").strong());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if let Some(close_flag) = close_requested {
-                if ui
+                let close_resp = ui
                     .button("Close")
-                    .accessible_hover_text("Close Accessibility & Speech controls")
-                    .clicked()
-                {
+                    .accessible_hover_text("Close Accessibility & Speech controls");
+                close_id = Some(close_resp.id);
+                if close_resp.clicked() {
                     *close_flag = true;
                 }
             }
@@ -211,6 +271,7 @@ fn render_popover_contents_inner(
 
     ui.add_space(6.0);
     render_last_announcement_box(ui);
+    close_id
 }
 
 fn render_voice_toggle_row(
@@ -276,7 +337,7 @@ fn render_speech_volume_row(
                 label_resp
             })
             .inner;
-        ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(160.0);
+        ui.spacing_mut().slider_width = (ui.available_width() - 8.0).clamp(0.0, 288.0);
         ui.add(
             egui::Slider::new(&mut ctrl.speech_volume, 0.0..=1.0)
                 .show_value(false)
@@ -300,7 +361,7 @@ fn render_speech_rate_row(ui: &mut egui::Ui, ctrl: &mut speech::SpeechController
             label_resp
         })
         .inner;
-    ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(160.0);
+    ui.spacing_mut().slider_width = (ui.available_width() - 8.0).clamp(0.0, 288.0);
     ui.add(
         egui::Slider::new(
             &mut ctrl.speech_rate,
