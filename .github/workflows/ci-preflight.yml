@@ -106,6 +106,18 @@ jobs:
       - name: Run Doc Tests
         if: inputs.docs_only != 'true'
         run: cargo test --doc --workspace --all-features
+      - name: Verify Architectural Decision Records (Docs-Only)
+        if: inputs.docs_only == 'true'
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+        run: cargo run -p unified_verification -- verify-records
+      - name: Check Documentation Contracts (Docs-Only)
+        if: inputs.docs_only == 'true'
+        run: cargo run -p unified_verification -- check-docs
+      - name: Check Targeted Docs & Doctests (Docs-Only)
+        if: inputs.docs_only == 'true'
+        run: cargo run -p xtask -- check-targeted-docs
       - name: Check Markdown Links
         run: cargo run -p xtask -- check-markdown-links
       - name: Check System Overview Freshness

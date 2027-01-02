@@ -259,7 +259,7 @@ fn extract_rs_doc_comments(content: &str) -> String {
     out
 }
 
-fn extract_rs_doc_include_paths(content: &str) -> Vec<String> {
+pub(crate) fn extract_rs_doc_include_paths(content: &str) -> Vec<String> {
     let mut paths = Vec::new();
     let mut in_raw_str = false;
     for line in content.lines() {
