@@ -214,7 +214,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, timeout_minutes: 75 }
-          - { os: macos-latest, timeout_minutes: 45 }
+          - { os: macos-latest, timeout_minutes: 60 }
 ";
         assert_eq!(check(valid), Ok(()));
 
@@ -227,10 +227,10 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, timeout_minutes: 75 }
-          - { os: macos-latest, timeout_minutes: 75 }
+          - { os: macos-latest, timeout_minutes: 61 }
 ";
         let err = check(mac_too_high).unwrap_err();
-        assert!(err.contains("60") && err.contains("75"), "err: {err}");
+        assert!(err.contains("60") && err.contains("61"), "err: {err}");
 
         let missing_field = "\
 jobs:
@@ -259,5 +259,33 @@ jobs:
 ";
         let err = check(extra_axis).unwrap_err();
         assert!(err.contains("non-include axes"), "err: {err}");
+    }
+
+    #[test]
+    fn test_ci_workflow_build_desktop_matrix_timeouts() {
+        let ci_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(".github/workflows/ci.yml");
+        let raw = std::fs::read_to_string(&ci_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", ci_path.display()));
+        let yaml: Value = serde_saphyr::from_str(&raw).expect("ci.yml must parse as YAML");
+        assert_eq!(validate_job_timeouts(&yaml), Ok(()));
+
+        let job = &yaml["jobs"]["build-desktop"];
+        assert_eq!(
+            job["timeout-minutes"].as_str(),
+            Some("${{ matrix.timeout_minutes }}")
+        );
+        let includes = job["strategy"]["matrix"]["include"]
+            .as_array()
+            .expect("build-desktop must define strategy.matrix.include");
+        let timeout_for = |os: &str| {
+            includes
+                .iter()
+                .find(|entry| entry["os"].as_str() == Some(os))
+                .and_then(|entry| entry["timeout_minutes"].as_u64())
+        };
+        assert_eq!(timeout_for("windows-latest"), Some(75));
+        assert_eq!(timeout_for("macos-latest"), Some(60));
     }
 }
