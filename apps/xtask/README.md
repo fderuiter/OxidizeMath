@@ -29,6 +29,7 @@ The `xtask` binary (`apps/xtask`) implements the cargo-xtask automation pattern 
 | `check-scripts` | Runs `ruff check scripts` and `shellcheck` across `scripts/*.sh`, `scripts/ci/*.sh`, `.githooks/pre-commit`, and `.githooks/pre-push` as the single target list for local and CI runs. | Active |
 | `check-security` | Verifies `Cargo.lock` registry sources, SHA-256 checksums, duplicate crate family ceilings, external SPDX licenses, audited OSV advisories, and Tier 5 `tests/security_*.rs` suites across all eight math crates. | Active |
 | `check-staged-duplicates` | Checks for duplicated patterns in git staging (non-blocking helper). | Active |
+| `check-targeted-docs` | Dynamically discovers all workspace crates embedding `docs/` files via `#[doc = include_str!(...)]` and runs `-D warnings` rustdoc plus doctests for those crates and `markdown_tests`. | Active |
 | `check-vulnerabilities` | Scans workspace dependencies for known OSV vulnerabilities. | Active |
 | `ci-detect-changes` | Emits JSON domain feature matrix, cache-seed feature, WiX pre-release metadata, and scoped CI change flags (`--github-output` supported). | Active |
 | `compile-papers` | Compiles all 32 academic papers with multi-pass TeXLive `pdflatex` and `bibtex`, emits archive and GitHub Pages HTML catalogs (`index.html` and `pages-index.html`), and packages `papers-bundle.tar.gz` (staging `--cert-path <path>` or an existing `verify-suite` certificate, or omitting the certificate with `--no-cert`) with `SHA256SUMS`. | Active |

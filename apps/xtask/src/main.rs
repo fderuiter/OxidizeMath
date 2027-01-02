@@ -13,6 +13,7 @@ mod release;
 mod setup;
 mod smoke;
 mod staged;
+mod targeted_docs;
 mod wasm;
 
 use gates::resolve_workspace_root;
@@ -72,6 +73,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "check-scripts" => external_lints::check_scripts(rest),
         "check-security" => gates::check_security(rest),
         "check-staged-duplicates" => gates::check_staged_duplicates(),
+        "check-targeted-docs" => targeted_docs::check_targeted_docs(),
         "check-vulnerabilities" => gates::check_vulnerabilities(),
         "test-policy-audit" => gates::test_policy_audit(),
         "test-wasm" => gates::test_wasm(rest),
@@ -135,6 +137,9 @@ fn print_check_gates_help() {
         "  check-security           - Verify Cargo.lock sources, SPDX licenses, advisories, and Tier 5 security_* suites"
     );
     println!("  check-staged-duplicates  - Run staged duplicates check");
+    println!(
+        "  check-targeted-docs      - Run -D warnings rustdoc and doctests for crates embedding docs/ snippets and markdown_tests"
+    );
     println!("  check-vulnerabilities    - Scan workspace dependencies for known vulnerabilities");
 }
 
